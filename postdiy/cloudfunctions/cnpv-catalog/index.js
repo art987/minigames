@@ -12,7 +12,7 @@ const HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-  'Cache-Control': 'public, max-age=120'
+  'Cache-Control': 'no-cache'
 }
 
 function response(success, dataOrMessage) {
@@ -51,9 +51,11 @@ exports.main = async (event) => {
     let maxUpdated = 0
     const catalog = (cats.data || []).map(c => ({
       name: c.name,
+      pwd: c.pwd || '',   // 访问密码的 SHA256，空 = 无密码
       sections: (sectionsByCat[c._id] || []).map(s => ({
         id: s._id,
         title: s.title,
+        pwd: s.pwd || '',   // 栏目级密码，空 = 无密码（沿用类目级）
         items: (videosBySec[s._id] || []).map(v => {
           if (v.updatedAt && v.updatedAt > maxUpdated) maxUpdated = v.updatedAt
           if (c.updatedAt && c.updatedAt > maxUpdated) maxUpdated = c.updatedAt

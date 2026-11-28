@@ -75,6 +75,13 @@
     .status.ok { color: var(--ok); }
     .status.err { color: var(--danger); }
 
+    /* 上传拖拽区 */
+    #u-drop { margin-top: 10px; border: 2px dashed var(--line); border-radius: 12px; min-height: 150px;
+              display: flex; align-items: center; justify-content: center; text-align: center;
+              cursor: pointer; transition: all .15s ease; background: #fafcfe; }
+    #u-drop:hover, #u-drop.drag { border-color: var(--blue); background: var(--blue-light); }
+    #u-drop .drop-inner { font-size: 15px; color: var(--text); pointer-events: none; padding: 24px; }
+    #u-file { display: none; }
     /* 上传 */
     #up-files { margin-top: 12px; }
     .up-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line);
@@ -112,6 +119,18 @@
     </header>
     <main>
         <div id="msg" class="status"></div>
+
+        <!-- 密码设置弹窗 -->
+        <div id="pwdset-mask" style="position:fixed;inset:0;background:rgba(10,15,22,.5);z-index:600;display:none;align-items:center;justify-content:center;">
+            <div style="background:#fff;border-radius:12px;padding:24px 26px;width:min(86vw,380px);box-shadow:0 12px 40px rgba(0,0,0,.25);">
+                <h4 id="pwdset-tip" style="font-size:14px;margin:0 0 14px;line-height:1.6;"></h4>
+                <input id="pwdset-input" type="text" placeholder="输入访问密码（留空=清除）" style="width:100%;padding:9px 12px;border:1px solid #e8eef5;border-radius:8px;font-size:14px;outline:none;">
+                <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+                    <button id="pwdset-cancel" style="border:1px solid #e8eef5;background:#fff;border-radius:8px;padding:7px 18px;font-size:13px;cursor:pointer;">取消</button>
+                    <button id="pwdset-ok" style="background:#2b7de9;border:1px solid #2b7de9;color:#fff;border-radius:8px;padding:7px 18px;font-size:13px;cursor:pointer;">确定</button>
+                </div>
+            </div>
+        </div>
 
         <!-- 类目与栏目 -->
         <div class="panel active" id="panel-catalog">
@@ -165,11 +184,39 @@
                 <h2>上传到栏目（双云：R2 主源 + 七牛备用）</h2>
                 <div class="row">
                     <select id="u-cat" style="min-width:150px"></select>
+                    <button class="ghost" id="add-u-cat" title="新建一级分类">＋类目</button>
                     <select id="u-sec" style="min-width:180px"></select>
+                    <button class="ghost" id="add-u-sec" title="在左侧所选类目下新建二级栏目">＋栏目</button>
+                </div>
+                <div id="u-drop">
                     <input type="file" id="u-file" multiple accept="video/*,image/*">
+                    <div class="drop-inner">📁 点击选择或拖拽 视频 / 图片 到此处
+                        <div class="muted" style="margin-top:6px">支持多选；文件名（去扩展名）将作为标题，上传后可改</div>
+                    </div>
+                </div>
+                <div class="row" style="margin-top:8px">
+                    <span class="muted">上传到：</span>
+                    <label style="cursor:pointer"><input type="checkbox" id="u-r2" checked> R2（主源）</label>
+                    <label style="cursor:pointer"><input type="checkbox" id="u-qn" checked> 七牛（备用）</label>
                 </div>
                 <div class="muted" style="margin-top:8px">文件名（去扩展名）将作为视频标题，上传后可在「视频管理」改标题。单个文件建议 ≤ 200MB。</div>
                 <div id="up-files"></div>
+            </div>
+        </div>
+
+        <!-- 新建二级栏目弹窗（可选设置访问密码） -->
+        <div id="sec-mask" style="position:fixed;inset:0;background:rgba(10,15,22,.5);z-index:600;display:none;align-items:center;justify-content:center;">
+            <div style="background:#fff;border-radius:12px;padding:24px 26px;width:min(86vw,380px);box-shadow:0 12px 40px rgba(0,0,0,.25);">
+                <h4 id="sec-tip" style="font-size:14px;margin:0 0 14px;"></h4>
+                <input id="sec-name" type="text" placeholder="输入栏目名称" style="width:100%;padding:9px 12px;border:1px solid #e8eef5;border-radius:8px;font-size:14px;outline:none;">
+                <label style="display:flex;align-items:center;gap:6px;margin-top:14px;font-size:13px;cursor:pointer;user-select:none;">
+                    <input type="checkbox" id="sec-lock"> 🔒 设置访问密码（前台进入该栏目需输密码）
+                </label>
+                <input id="sec-pwd" type="password" placeholder="输入访问密码" style="display:none;width:100%;margin-top:10px;padding:9px 12px;border:1px solid #e8eef5;border-radius:8px;font-size:14px;outline:none;">
+                <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+                    <button id="sec-cancel" style="border:1px solid #e8eef5;background:#fff;border-radius:8px;padding:7px 18px;font-size:13px;cursor:pointer;">取消</button>
+                    <button id="sec-ok" style="background:#2b7de9;border:1px solid #2b7de9;color:#fff;border-radius:8px;padding:7px 18px;font-size:13px;cursor:pointer;">创建</button>
+                </div>
             </div>
         </div>
     </main>
@@ -185,6 +232,11 @@ let sections = [];     // [{_id,categoryId,title,order}]
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// 访问密码摘要（与前台 index.html 解锁比对逻辑一致）
+const sha256Hex = async s => {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+};
 
 function showMsg(text, ok) {
     const el = $('msg');
@@ -265,7 +317,9 @@ function renderTree() {
             <div class="head">
                 <input class="cat-name" type="text" value="${esc(c.name)}" style="width:160px;font-weight:600">
                 <input class="cat-order" type="number" value="${c.order || 0}" style="width:70px" title="排序值（小的在前）">
+                <span class="muted">${c.pwd ? '🔒 已加密' : '未加密'}</span>
                 <span class="grow"></span>
+                <button class="ghost pwd-cat">密码</button>
                 <button class="ghost save-cat">保存</button>
                 <button class="danger del-cat">删除类目</button>
             </div>
@@ -276,8 +330,9 @@ function renderTree() {
                     <select class="sec-move-cat" title="移动到其它类目" style="max-width:130px">
                         <option value="">移到类目…</option>${catOpts}
                     </select>
-                    <span class="muted">${(videosCountCache[s._id] || '')}</span>
+                    <span class="muted">${(videosCountCache[s._id] || '')}${s.pwd ? ' 🔒' : ''}</span>
                     <span class="grow"></span>
+                    <button class="ghost pwd-sec">密码</button>
                     <button class="ghost rename-sec">改名</button>
                     <button class="ghost save-sec" style="display:none">保存</button>
                     <button class="danger del-sec">删除</button>
@@ -303,6 +358,22 @@ function renderTree() {
                 showMsg('类目已保存', true); loadCatalog();
             } catch (e) { showMsg(e.message); }
         });
+        // 设置/清除类目访问密码（存 SHA256，前台比对解锁）
+        item.querySelector('.pwd-cat').addEventListener('click', async () => {
+            const cat = categories.find(c => c._id === catId);
+            const input = await askPwd(
+                `类目「${cat.name}」${cat.pwd ? '当前已设访问密码' : '当前未设密码'}。\n` +
+                `输入新密码并确定 = 设置/修改密码；\n留空并确定 = 清除密码保护；取消 = 不变。`);
+            if (input === null) return;
+            try {
+                const name = item.querySelector('.cat-name').value.trim() || cat.name;
+                const order = Number(item.querySelector('.cat-order').value) || 0;
+                const pwd = input.trim() ? await sha256Hex(input.trim()) : '';
+                await manage('updateCategory', { id: catId, name, order, pwd });
+                showMsg(input.trim() ? '密码已设置' : '密码保护已清除', true);
+                loadCatalog();
+            } catch (e) { showMsg(e.message); }
+        });
         item.querySelector('.del-cat').addEventListener('click', async () => {
             if (!confirm('确定删除该类目？其下所有栏目和视频都会被删除！')) return;
             try { await manage('deleteCategory', { id: catId }); showMsg('已删除', true); loadCatalog(); }
@@ -322,6 +393,21 @@ function renderTree() {
                 try {
                     await manage('updateSection', { id: secId, title: secEl.querySelector('.sec-title').value.trim() });
                     showMsg('栏目已保存', true); loadCatalog();
+                } catch (e) { showMsg(e.message); }
+            });
+            // 设置/清除栏目访问密码（存 SHA256，前台比对解锁）
+            secEl.querySelector('.pwd-sec').addEventListener('click', async () => {
+                const sec = sections.find(s => s._id === secId);
+                const input = await askPwd(
+                    `栏目「${sec.title}」${sec.pwd ? '当前已设访问密码' : '当前未设密码'}。\n` +
+                    `输入新密码并确定 = 设置/修改密码；\n留空并确定 = 清除密码保护（沿用类目密码，若有）；取消 = 不变。`);
+                if (input === null) return;
+                try {
+                    const title = secEl.querySelector('.sec-title').value.trim() || sec.title;
+                    const pwd = input.trim() ? await sha256Hex(input.trim()) : '';
+                    await manage('updateSection', { id: secId, title, pwd });
+                    showMsg(input.trim() ? '密码已设置' : '密码保护已清除', true);
+                    loadCatalog();
                 } catch (e) { showMsg(e.message); }
             });
             secEl.querySelector('.del-sec').addEventListener('click', async () => {
@@ -410,8 +496,8 @@ async function loadVideos() {
         tbody.innerHTML = vids.map(v => `<tr data-id="${v._id}">
             <td><input type="checkbox" class="sel"></td>
             <td>${v.type === 'v'
-                ? `<video class="inline-video" src="${esc(v.r2Url)}" muted preload="none" onerror="this.src='${esc(v.qiniuUrl)}'" onmouseover="this.play().catch(()=>{});" onmouseleave="this.pause();"></video>`
-                : `<img class="inline-video" src="${esc(v.r2Url)}" loading="lazy">`}</td>
+                ? `<video class="inline-video" src="${esc(v.r2Url)}" muted preload="none" ${v.qiniuUrl ? `onerror="this.onerror=null;this.src='${esc(v.qiniuUrl)}'"` : ''} onmouseover="this.play().catch(()=>{});" onmouseleave="this.pause();"></video>`
+                : `<img class="inline-video" src="${esc(v.r2Url || v.qiniuUrl)}" loading="lazy">`}</td>
             <td><input class="title" value="${esc(v.title)}"></td>
             <td class="muted" style="font-size:12px">${esc(v.fileKey || '')}</td>
             <td><input class="online" type="checkbox" ${v.online !== false ? 'checked' : ''}></td>
@@ -472,12 +558,71 @@ $('mv-btn').addEventListener('click', async () => {
     } catch (e) { showMsg(e.message); }
 });
 
+// ===== 上传页快捷新建：一级分类 / 二级栏目 =====
+$('add-u-cat').addEventListener('click', async () => {
+    const name = await uiPrompt('新建一级分类', '输入分类名称（如：书法入门）');
+    if (name === null) return;
+    const v = name.trim();
+    if (!v) return showMsg('名称不能为空');
+    try {
+        const newId = await manage('addCategory', { name: v, order: 0 });
+        showMsg(`类目「${v}」已创建`, true);
+        await loadCatalog();
+        $('u-cat').value = newId;
+        onCatChange('u');
+    } catch (e) { showMsg(e.message); }
+});
+$('add-u-sec').addEventListener('click', async () => {
+    const catId = $('u-cat').value;
+    if (!catId) return showMsg('请先选择一级分类');
+    const catName = ($('u-cat').selectedOptions[0] || {}).textContent || '';
+    const r = await askSection(catName);
+    if (r === null) return;
+    try {
+        const newId = await manage('addSection', {
+            categoryId: catId, title: r.name, order: 0,
+            pwd: r.pwd ? await sha256Hex(r.pwd) : ''
+        });
+        showMsg(`栏目「${r.name}」已创建${r.pwd ? '（已设密码）' : ''}`, true);
+        await loadCatalog();
+        $('u-cat').value = catId;      // 恢复类目选择
+        onCatChange('u');
+        $('u-sec').value = newId;      // 选中新栏目
+    } catch (e) { showMsg(e.message); }
+});
+// 新建栏目弹窗：名称 + 可选访问密码
+function askSection(catName) {
+    return new Promise(resolve => {
+        const mask = document.getElementById('sec-mask');
+        document.getElementById('sec-tip').textContent = `在「${catName}」下新建二级栏目`;
+        const name = document.getElementById('sec-name');
+        const lock = document.getElementById('sec-lock');
+        const pwd = document.getElementById('sec-pwd');
+        name.value = ''; lock.checked = false; pwd.value = ''; pwd.style.display = 'none';
+        mask.style.display = 'flex';
+        setTimeout(() => name.focus(), 50);
+        lock.onchange = () => {
+            pwd.style.display = lock.checked ? 'block' : 'none';
+            if (lock.checked) pwd.focus();
+        };
+        const submit = () => {
+            const n = name.value.trim();
+            if (!n) { name.focus(); return; }
+            if (lock.checked && !pwd.value.trim()) { pwd.focus(); return; }
+            mask.style.display = 'none';
+            resolve({ name: n, pwd: lock.checked ? pwd.value.trim() : '' });
+        };
+        document.getElementById('sec-ok').onclick = submit;
+        document.getElementById('sec-cancel').onclick = () => { mask.style.display = 'none'; resolve(null); };
+        [name, pwd].forEach(el => el.onkeydown = e => { if (e.key === 'Enter') submit(); if (e.key === 'Escape') { mask.style.display = 'none'; resolve(null); } });
+    });
+}
+
 // ===== 上传 =====
-$('u-file').addEventListener('change', async () => {
+async function handleUploadFiles(files) {
     const sectionId = $('u-sec').value;
     if (!sectionId) { showMsg('请先选择类目和栏目'); return; }
     const sec = sections.find(s => s._id === sectionId);
-    const files = [...$('u-file').files];
     if (!files.length) return;
 
     // 已有视频数，新视频排在后面
@@ -501,14 +646,31 @@ $('u-file').addEventListener('change', async () => {
         try {
             // 1. 取凭证
             const cred = await api('cnpv-upload-token', { key });
+            // 上传目标（R2 / 七牛 可单选或双选）
+            const toR2 = $('u-r2').checked, toQn = $('u-qn').checked;
+            if (!toR2 && !toQn) { item.remove(); showMsg('请至少选择一个上传目标（R2 或 七牛）'); return; }
+            const total = (toR2 ? 1 : 0) + (toQn ? 1 : 0);
+            let done = 0;
             // 2. R2 主源（XHR 以获得进度）
-            await uploadPut(cred.r2.uploadUrl, f, p => { bar.style.width = (p * 50) + '%'; st.textContent = `R2 ${Math.round(p * 100)}%`; });
+            if (toR2) {
+                await uploadPut(cred.r2.uploadUrl, f, p => {
+                    bar.style.width = ((done + p) / total * 100) + '%';
+                    st.textContent = `R2 ${Math.round(p * 100)}%`;
+                });
+                done++;
+            }
             // 3. 七牛备用（表单上传）
-            await uploadQiniu(cred.qiniu.uploadUrl, cred.qiniu.token, key, f, p => { bar.style.width = (50 + p * 50) + '%'; st.textContent = `七牛 ${Math.round(p * 100)}%`; });
-            // 4. 落库
+            if (toQn) {
+                await uploadQiniu(cred.qiniu.uploadUrl, cred.qiniu.token, key, f, p => {
+                    bar.style.width = ((done + p) / total * 100) + '%';
+                    st.textContent = `七牛 ${Math.round(p * 100)}%`;
+                });
+            }
+            // 4. 落库（未选择的目标不写地址）
             await manage('addVideo', {
                 categoryId: sec.categoryId, sectionId, title, fileKey: key, type,
-                r2Url: cred.r2.fileUrl, qiniuUrl: cred.qiniu.fileUrl,
+                r2Url: toR2 ? cred.r2.fileUrl : '',
+                qiniuUrl: toQn ? cred.qiniu.fileUrl : '',
                 online: true, order: baseOrder + files.indexOf(f),
             });
             item.classList.add('ok');
@@ -521,7 +683,20 @@ $('u-file').addEventListener('change', async () => {
     }
     $('u-file').value = '';
     showMsg('上传批次完成', true);
-});
+}
+
+// 点击选择 + 拖拽上传
+$('u-drop').addEventListener('click', () => $('u-file').click());
+$('u-file').addEventListener('change', e => handleUploadFiles([...e.target.files]));
+['dragenter', 'dragover'].forEach(ev => $('u-drop').addEventListener(ev, e => {
+    e.preventDefault();
+    $('u-drop').classList.add('drag');
+}));
+['dragleave', 'drop'].forEach(ev => $('u-drop').addEventListener(ev, e => {
+    e.preventDefault();
+    $('u-drop').classList.remove('drag');
+}));
+$('u-drop').addEventListener('drop', e => handleUploadFiles([...e.dataTransfer.files]));
 
 function uploadPut(url, file, onProgress) {
     return new Promise((resolve, reject) => {
@@ -565,6 +740,29 @@ function uploadQiniu(uploadUrl, token, key, file, onProgress) {
         }
     } catch (e) { sessionStorage.removeItem(SS_KEY); }
 })();
+
+// ===== 通用输入弹窗（替代 prompt()，兼容内嵌浏览器） =====
+function uiPrompt(title, placeholder = '', mask = false) {
+    return new Promise(resolve => {
+        const maskEl = document.getElementById('pwdset-mask');
+        document.getElementById('pwdset-tip').textContent = title;
+        const input = document.getElementById('pwdset-input');
+        input.value = '';
+        input.type = mask ? 'password' : 'text';
+        input.placeholder = placeholder;
+        maskEl.style.display = 'flex';
+        setTimeout(() => input.focus(), 50);
+        const close = val => { maskEl.style.display = 'none'; resolve(val); };
+        document.getElementById('pwdset-ok').onclick = () => close(input.value);
+        document.getElementById('pwdset-cancel').onclick = () => close(null);
+        input.onkeydown = e => {
+            if (e.key === 'Enter') close(input.value);
+            if (e.key === 'Escape') close(null);
+        };
+    });
+}
+// 密码设置弹窗（掩码显示）
+const askPwd = title => uiPrompt(title, '输入访问密码（留空=清除）', true);
 </script>
 </body>
 </html>

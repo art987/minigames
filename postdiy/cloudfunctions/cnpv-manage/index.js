@@ -189,14 +189,18 @@ exports.main = async (event) => {
       case 'addCategory':
         return response(true, await addDoc('cnpv_categories', {
           name: String(actionData.name || '').trim().slice(0, 30),
+          pwd: typeof actionData.pwd === 'string' ? actionData.pwd.slice(0, 64) : '',
           order: Number(actionData.order) || 0,
           createdAt: now(), updatedAt: now()
         }))
-      case 'updateCategory':
-        return response(true, await updateDoc('cnpv_categories', actionData.id, {
+      case 'updateCategory': {
+        const catPatch = {
           name: String(actionData.name || '').trim().slice(0, 30),
           order: Number(actionData.order) || 0
-        }))
+        }
+        if (typeof actionData.pwd === 'string') catPatch.pwd = actionData.pwd.slice(0, 64)
+        return response(true, await updateDoc('cnpv_categories', actionData.id, catPatch))
+      }
       case 'deleteCategory': {
         // 级联删除栏目与视频
         const sections = await listAll('cnpv_sections', { categoryId: actionData.id })
@@ -221,14 +225,18 @@ exports.main = async (event) => {
         return response(true, await addDoc('cnpv_sections', {
           categoryId: actionData.categoryId,
           title: String(actionData.title || '').trim().slice(0, 60),
+          pwd: typeof actionData.pwd === 'string' ? actionData.pwd.slice(0, 64) : '',
           order: Number(actionData.order) || 0,
           createdAt: now(), updatedAt: now()
         }))
-      case 'updateSection':
-        return response(true, await updateDoc('cnpv_sections', actionData.id, {
+      case 'updateSection': {
+        const secPatch = {
           title: String(actionData.title || '').trim().slice(0, 60),
           order: Number(actionData.order) || 0
-        }))
+        }
+        if (typeof actionData.pwd === 'string') secPatch.pwd = actionData.pwd.slice(0, 64)
+        return response(true, await updateDoc('cnpv_sections', actionData.id, secPatch))
+      }
       case 'deleteSection':
         await withCollection('cnpv_videos', async () => {
           let r
