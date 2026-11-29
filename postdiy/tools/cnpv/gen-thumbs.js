@@ -78,7 +78,7 @@ function r2BaseOf(rec) {
 
 async function processOne(rec, tmpDir) {
   const rel = String(rec.fileKey || '').replace(/^(cnpv\/)?videos\//, '');
-  if (!rel || rec.type === 'i') return { skip: true };
+  if (!rel || rec.type === 'i' || rec.type === 'x') return { skip: true }; // 图片/文本卡片无封面
   const thumbKey = `cnpv/thumbs/${rel.replace(/\.[^.]+$/, '')}.jpg`;
 
   // 源视频：优先本地（若还在），否则从 R2 下载（该 ffmpeg 构建不支持非 ASCII 路径，统一用 ASCII 临时名）
