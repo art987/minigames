@@ -285,9 +285,18 @@ exports.main = async (event) => {
         if (actionData.order != null) patch.order = Number(actionData.order) || 0
         if (actionData.r2Url != null) patch.r2Url = String(actionData.r2Url).trim().slice(0, 600)
         if (actionData.qiniuUrl != null) patch.qiniuUrl = String(actionData.qiniuUrl).trim().slice(0, 600)
+        if (actionData.thumbUrl != null) patch.thumbUrl = String(actionData.thumbUrl).trim().slice(0, 600)
         if (actionData.sectionId != null) patch.sectionId = actionData.sectionId
         if (actionData.categoryId != null) patch.categoryId = actionData.categoryId
         return response(true, await updateDoc('cnpv_videos', actionData.id, patch))
+      }
+      // 全量视频（管理用：批量抽帧封面等）
+      case 'listAllVideos': {
+        const all = await listAll('cnpv_videos', {})
+        return response(true, all.map(v => ({
+          _id: v._id, title: v.title, type: v.type, fileKey: v.fileKey,
+          r2Url: v.r2Url, qiniuUrl: v.qiniuUrl, thumbUrl: v.thumbUrl || ''
+        })))
       }
       // 全局搜索视频（按标题，跨所有类目/栏目）
       case 'searchVideos': {

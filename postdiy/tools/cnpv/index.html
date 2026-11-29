@@ -869,6 +869,7 @@ function attachVideoFallback(v, item) {
         switched = true;
         const t = v.currentTime;
         v.src = item.f;
+        if (item.p && !v.getAttribute('poster')) v.poster = item.p; // 切备用源时保留封面
         v.load();
         v.addEventListener('loadedmetadata', () => { try { v.currentTime = t; } catch (e) {} }, { once: true });
     };
@@ -936,8 +937,10 @@ function loadSection(ci, si, menuItem) {
         cell.className = 'cell';
         if (it.t === 'v') {
             const v = document.createElement('video');
-            // 带宽优化：preload=none，不点播不产生任何流量（每页 18 个视频不会批量拉流）
-            v.controls = true; v.muted = true; v.loop = true; v.preload = 'none'; v.playsInline = true;
+            v.controls = true; v.muted = true; v.loop = true; v.playsInline = true;
+            // 封面：有缩略图用 poster（零视频流量）；没有则实时抽帧兜底（只拉首帧元数据 ~几十KB）
+            if (it.p) { v.poster = it.p; v.preload = 'none'; }
+            else { v.preload = 'metadata'; }
             v.src = it.s;
             attachVideoFallback(v, it);
             // 播放提示遮罩：首次播放后隐藏
@@ -1096,7 +1099,9 @@ function renderSearchResults(q, hits) {
         cell.className = 'cell';
         if (hit.it.t === 'v') {
             const v = document.createElement('video');
-            v.controls = true; v.muted = true; v.loop = true; v.preload = 'none'; v.playsInline = true;
+            v.controls = true; v.muted = true; v.loop = true; v.playsInline = true;
+            if (hit.it.p) { v.poster = hit.it.p; v.preload = 'none'; }
+            else { v.preload = 'metadata'; }
             v.src = hit.it.s;
             attachVideoFallback(v, hit.it);
             const hint = document.createElement('div');
@@ -1236,6 +1241,7 @@ function openPlayer(ci, si, start) {
         if (item.t === 'v') {
             const v = document.createElement('video');
             v.controls = true; v.playsInline = true; v.preload = 'auto';
+            if (item.p) v.poster = item.p; // 大屏播放器加载期间先显示封面
             // 顺序播放模式：播完自动接下一个
             v.addEventListener('ended', () => {
                 if (pmLoopMode === 'seq' && pmIdx === i && pm.classList.contains('show')) goTo(pmIdx + 1);

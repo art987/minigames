@@ -64,7 +64,8 @@ exports.main = async (event) => {
             t: v.type || 'v',
             s: v.r2Url,      // 主源：R2
             f: v.qiniuUrl,   // 备用：七牛
-            l: v.title
+            l: v.title,
+            p: v.thumbUrl || '' // 封面图（抽帧缩略图，空 = 前台实时抽帧兜底）
           }
         })
       }))
