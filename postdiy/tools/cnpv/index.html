@@ -54,7 +54,6 @@
             }
 
             header .extra {
-                margin-left: auto;
                 display: flex;
                 gap: 10px;
             }
@@ -73,6 +72,18 @@
                 color: var(--blue);
                 border-color: var(--blue);
             }
+
+            /* 顶栏搜索 */
+            .search-wrap { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+            #search-box { width: 240px; padding: 7px 14px; border: 1px solid var(--line); border-radius: 16px;
+                          font-size: 13px; outline: none; background: #fff; color: var(--text);
+                          transition: border-color .2s ease; }
+            #search-box:focus { border-color: var(--blue); }
+            #search-clear { display: none; border: none; background: none; cursor: pointer;
+                            color: var(--text-sub); font-size: 14px; padding: 2px 6px; }
+            #search-toggle { display: none; background: none; border: 1px solid var(--line); border-radius: 14px;
+                             padding: 5px 12px; font-size: 14px; color: var(--text-sub); cursor: pointer; }
+            #search-toggle.active { color: var(--blue); border-color: var(--blue); }
 
             /* 左侧菜单 */
             nav {
@@ -392,7 +403,15 @@
                 color: var(--blue);
             }
 
-            /* 移动端 */
+            /* 上次播放浮动按钮 */
+    #last-play { position: fixed; right: 24px; bottom: 80px; z-index: 90; display: none;
+                 background: #fff; border: 1px solid var(--blue); color: var(--blue);
+                 border-radius: 22px; padding: 10px 18px; font-size: 13px; cursor: pointer;
+                 box-shadow: 0 4px 14px rgba(43,125,233,.25); max-width: 320px;
+                 overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #last-play:hover { background: var(--blue-light); }
+
+    /* 移动端 */
             #side-toggle {
                 display: none;
             }
@@ -428,6 +447,26 @@
                 .cell video, .cell img {
                     height: 300px;
                 }
+
+                #last-play {
+                    right: 14px;
+                    bottom: 70px;
+                    max-width: 60vw;
+                }
+
+                /* 移动端搜索：点🔍展开输入框 */
+                #search-box { display: none; width: auto; }
+                .search-wrap.open #search-box {
+                    display: block;
+                    position: absolute;
+                    top: 60px;
+                    left: 12px;
+                    right: 12px;
+                    width: auto;
+                    z-index: 120;
+                    box-shadow: 0 6px 20px rgba(0,0,0,.12);
+                }
+                #search-toggle { display: block; }
             }
 
             /* ===== 全屏播放弹窗（3D 横排卡片） ===== */
@@ -692,10 +731,18 @@
 <header>
     <button id="side-toggle">目录</button>
     <div class="logo">国画<span>视频教程库</span></div>
+    <div class="search-wrap">
+        <input id="search-box" placeholder="搜索视频 / 栏目 / 类目…" autocomplete="off">
+        <button id="search-clear" title="清空">✕</button>
+        <button id="search-toggle" title="搜索">🔍</button>
+    </div>
     <div class="extra"><a href="admin.html" target="_blank">视频管理</a></div>
 </header>
 
 <nav id="sidebar"></nav>
+
+<!-- 上次播放浮动按钮 -->
+<button id="last-play" style="display:none"></button>
 
 <main>
     <div id="sec-title">欢迎使用</div>
@@ -711,10 +758,10 @@
     <button class="pm-btn" id="pm-next">⇒</button>
     <button class="pm-btn" id="pm-mode">顺序播放</button>
     <div id="pm-bar">
-        <button id="pm-rew" title="快退：点按5秒，长按3倍速">⏪</button>
-        <button id="pm-fwd" title="快进：点按5秒，长按3倍速">⏩</button>
-        <button id="pm-volup" title="音量+（全局）">🔊＋</button>
-        <button id="pm-voldn" title="音量-（全局）">🔊－</button>
+        <button id="pm-rew" title="快退：点按5秒，长按3倍速">«</button>
+        <button id="pm-fwd" title="快进：点按5秒，长按3倍速">»</button>
+        <button id="pm-volup" title="音量+（全局）">＋</button>
+        <button id="pm-voldn" title="音量-（全局）">－</button>
         <button id="pm-mute" title="全体静音 / 取消静音（全局）">🔊</button>
     </div>
     <div id="pm-toast"></div>
@@ -909,6 +956,7 @@ function loadSection(ci, si, menuItem) {
                 e.stopPropagation();
                 document.querySelectorAll('#grid video').forEach(o => { if (o !== v) o.pause(); });
                 v.muted = false;
+                recordPlaying(sec, ci, si, it);
                 v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
             });
             const bBig = document.createElement('button');
@@ -938,14 +986,26 @@ function loadSection(ci, si, menuItem) {
         grid.appendChild(cell);
     });
     window.scrollTo({ top: 0 });
+    lastView = { ci, si };
+    updateLastPlayBtn(ci, si);
     // 移动端：加载后收起侧栏
     nav.classList.remove('show');
 }
+
+// ===== 视频搜索状态（声明须在 renderHome() 调用之前，避免 TDZ） =====
+const searchBox = document.getElementById('search-box');
+const searchClear = document.getElementById('search-clear');
+const searchToggle = document.getElementById('search-toggle');
+let searchActive = false;
+let lastView = 'home'; // 搜索结束后返回的视图：'home' 或 {ci, si}
+let searchTimer = null;
 
 // ===== 首页：大类卡片，自动列出各二级分类入口 =====
 function renderHome() {
     document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
     document.getElementById('sec-title').innerHTML = '欢迎使用<em>点击类目卡片中的栏目开始学习</em>';
+    document.getElementById('last-play').style.display = 'none';
+    lastView = 'home';
     const grid = document.getElementById('grid');
     grid.innerHTML = '';
     DATA.forEach((cat, ci) => {
@@ -980,12 +1040,152 @@ const logo = document.querySelector('header .logo');
 logo.style.cursor = 'pointer';
 logo.addEventListener('click', renderHome);
 
+// ===== 视频搜索（纯前端过滤：标题 > 栏目 > 类目 三级权重） =====
+searchBox.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    const q = searchBox.value.trim();
+    searchClear.style.display = q ? 'block' : 'none';
+    searchTimer = setTimeout(() => doSearch(q), 300);
+});
+searchBox.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { searchBox.value = ''; searchClear.style.display = 'none'; doSearch(''); }
+});
+searchClear.addEventListener('click', () => {
+    searchBox.value = ''; searchClear.style.display = 'none';
+    searchBox.focus(); doSearch('');
+});
+// 移动端：🔍 展开/收起输入框
+searchToggle.addEventListener('click', () => {
+    searchBox.parentElement.classList.toggle('open');
+    searchToggle.classList.toggle('active');
+    if (searchBox.parentElement.classList.contains('open')) searchBox.focus();
+});
+
+function doSearch(q) {
+    if (!q) {
+        if (searchActive) { searchActive = false; restoreLastView(); }
+        return;
+    }
+    searchActive = true;
+    const kws = q.toLowerCase().split(/\s+/).filter(Boolean);
+    const allMatch = (text, ks) => { const t = (text || '').toLowerCase(); return ks.every(k => t.includes(k)); };
+    const hits = [];
+    DATA.forEach((cat, ci) => cat.sections.forEach((sec, si) => {
+        const secHit = allMatch(sec.title, kws) || allMatch(cat.name, kws);
+        sec.items.forEach((it, idx) => {
+            const titleHit = allMatch(it.l, kws);
+            if (titleHit || secHit) hits.push({ cat, sec, ci, si, it, idx, w: titleHit ? 0 : 1 });
+        });
+    }));
+    hits.sort((a, b) => a.w - b.w);
+    renderSearchResults(q, hits);
+}
+
+function renderSearchResults(q, hits) {
+    document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+    document.getElementById('last-play').style.display = 'none';
+    const st = document.getElementById('sec-title');
+    st.textContent = `搜索「${q}」`;
+    const em = document.createElement('em');
+    em.textContent = `${hits.length} 个结果${hits.length > 100 ? '（显示前 100 个）' : ''}`;
+    st.appendChild(em);
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+    hits.slice(0, 100).forEach(hit => {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        if (hit.it.t === 'v') {
+            const v = document.createElement('video');
+            v.controls = true; v.muted = true; v.loop = true; v.preload = 'none'; v.playsInline = true;
+            v.src = hit.it.s;
+            attachVideoFallback(v, hit.it);
+            const hint = document.createElement('div');
+            hint.className = 'play-hint'; hint.textContent = '▶';
+            v.addEventListener('play', () => hint.remove(), { once: true });
+            cell.appendChild(v); cell.appendChild(hint);
+            const btns = document.createElement('div');
+            btns.className = 'vbtns';
+            const bSmall = document.createElement('button');
+            bSmall.textContent = '小屏播放';
+            bSmall.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                if (!await requireAccess(hit.cat, hit.sec)) return;
+                document.querySelectorAll('#grid video').forEach(o => { if (o !== v) o.pause(); });
+                v.muted = false;
+                recordPlaying(hit.sec, hit.ci, hit.si, hit.it);
+                v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+            });
+            const bBig = document.createElement('button');
+            bBig.textContent = '大屏播放';
+            bBig.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                if (!await requireAccess(hit.cat, hit.sec)) return;
+                openPlayer(hit.ci, hit.si, hit.idx);
+            });
+            btns.appendChild(bSmall); btns.appendChild(bBig);
+            cell.appendChild(btns);
+        } else {
+            const img = document.createElement('img');
+            img.src = hit.it.s; img.loading = 'lazy';
+            if (hit.it.f) img.addEventListener('error', () => { if (!img.dataset.fb) { img.dataset.fb = '1'; img.src = hit.it.f; } });
+            img.style.cursor = 'pointer';
+            img.addEventListener('click', async () => {
+                if (!await requireAccess(hit.cat, hit.sec)) return;
+                openPlayer(hit.ci, hit.si, hit.idx);
+            });
+            cell.appendChild(img);
+        }
+        // 面包屑角标：类目 · 栏目
+        const cap = document.createElement('div');
+        cap.className = 'cap';
+        cap.textContent = `${hit.cat.name} · ${hit.sec.title}${hit.it.l ? ' · ' + hit.it.l : ''}`;
+        cell.appendChild(cap);
+        grid.appendChild(cell);
+    });
+}
+
+function restoreLastView() {
+    if (lastView === 'home') renderHome();
+    else if (lastView) loadSection(lastView.ci, lastView.si);
+}
+
+// ===== 上次播放记忆（localStorage，按子分类记录最后播放的视频） =====
+const LASTPLAY_KEY = 'cnpv-lastplay';
+function loadLastPlay() {
+    try { return JSON.parse(localStorage.getItem(LASTPLAY_KEY) || '{}'); } catch (e) { return {}; }
+}
+function saveLastPlay(secId, data) {
+    const m = loadLastPlay();
+    if (data) m[secId] = data; else delete m[secId];
+    try { localStorage.setItem(LASTPLAY_KEY, JSON.stringify(m)); } catch (e) {}
+}
+function secKey(sec, ci, si) { return sec._id || sec.id || `${ci}-${si}`; }
+function recordPlaying(sec, ci, si, item) {
+    if (!item || item.t !== 'v') return;
+    saveLastPlay(secKey(sec, ci, si), { s: item.s, l: item.l || '', ts: Date.now() });
+}
+function updateLastPlayBtn(ci, si) {
+    const btn = document.getElementById('last-play');
+    const sec = DATA[ci].sections[si];
+    const last = loadLastPlay()[secKey(sec, ci, si)];
+    const idx = last ? sec.items.findIndex(it => it.s === last.s) : -1;
+    if (last && idx >= 0 && sec.items[idx].t === 'v') {
+        btn.style.display = 'block';
+        btn.textContent = `⏮ 上次播放：${last.l || '第 ' + (idx + 1) + ' 个'}`;
+        btn.onclick = () => openPlayer(ci, si, idx);
+    } else {
+        btn.style.display = 'none';
+        if (last) saveLastPlay(secKey(sec, ci, si), null); // 记录的视频已不存在，清除
+    }
+}
+
 // ===== 全屏播放弹窗：3D 横排卡片 + 图片/视频混合轮播 =====
 const pm = document.getElementById('pm');
 const pmStage = document.getElementById('pm-stage');
 const pmTitle = document.getElementById('pm-title');
 const pmToast = document.getElementById('pm-toast');
 let pmCatName = '', pmSecTitle = '', pmItems = [], pmEls = [], pmIdx = 0;
+let pmCi = 0, pmSi = 0;
 let pmLoopMode = 'seq'; // 'seq' 顺序播放 | 'single' 单个循环
 const pmModeBtn = document.getElementById('pm-mode');
 const PM_IMG_SECONDS = 5; // 图片停留倒计时（秒）
@@ -1022,6 +1222,7 @@ function openPlayer(ci, si, start) {
     const sec = DATA[ci].sections[si];
     pmCatName = DATA[ci].name;
     pmSecTitle = sec.title;
+    pmCi = ci; pmSi = si;
     pmItems = sec.items; // 视频 + 图片混合轮播
     if (!pmItems.length) return;
     // 每次打开弹窗重置为顺序播放
@@ -1068,6 +1269,7 @@ function openPlayer(ci, si, start) {
     pmIdx = start;
     pm.classList.add('show');
     renderPM();
+    if (pmItems[start] && pmItems[start].t === 'v') recordPlaying(sec, ci, si, pmItems[start]);
 }
 
 // 图片倒计时：走完自动切下一个；暂停则停留（基于时间戳，不受浏览器节流影响）
@@ -1114,6 +1316,7 @@ function closePM() {
         if (el.isVideo) { el.v.pause(); el.v.removeAttribute('src'); el.v.load(); }
         else { stopImgCountdown(el); el.img.removeAttribute('src'); }
     });
+    updateLastPlayBtn(pmCi, pmSi);
 }
 
 function goTo(i) {
@@ -1169,6 +1372,7 @@ function renderPM() {
     });
     const cur = pmItems[pmIdx];
     setPmTitle(`${pmCatName} · ${pmSecTitle}${cur.l ? ' · ' + cur.l : ''}（${pmIdx + 1}/${n}）`);
+    if (cur.t === 'v') recordPlaying(DATA[pmCi].sections[pmSi], pmCi, pmSi, cur);
 }
 
 document.getElementById('pm-prev').addEventListener('click', () => goTo(pmIdx - 1));

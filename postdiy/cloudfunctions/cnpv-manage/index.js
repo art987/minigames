@@ -194,10 +194,10 @@ exports.main = async (event) => {
           createdAt: now(), updatedAt: now()
         }))
       case 'updateCategory': {
-        const catPatch = {
-          name: String(actionData.name || '').trim().slice(0, 30),
-          order: Number(actionData.order) || 0
-        }
+        // 按需合并：只更新调用方传入的字段，避免部分更新时清空其它字段
+        const catPatch = {}
+        if (actionData.name != null) catPatch.name = String(actionData.name).trim().slice(0, 30)
+        if (actionData.order != null) catPatch.order = Number(actionData.order) || 0
         if (typeof actionData.pwd === 'string') catPatch.pwd = actionData.pwd.slice(0, 64)
         return response(true, await updateDoc('cnpv_categories', actionData.id, catPatch))
       }
@@ -230,10 +230,10 @@ exports.main = async (event) => {
           createdAt: now(), updatedAt: now()
         }))
       case 'updateSection': {
-        const secPatch = {
-          title: String(actionData.title || '').trim().slice(0, 60),
-          order: Number(actionData.order) || 0
-        }
+        // 按需合并：只更新调用方传入的字段，避免部分更新时清空其它字段
+        const secPatch = {}
+        if (actionData.title != null) secPatch.title = String(actionData.title).trim().slice(0, 60)
+        if (actionData.order != null) secPatch.order = Number(actionData.order) || 0
         if (typeof actionData.pwd === 'string') secPatch.pwd = actionData.pwd.slice(0, 64)
         return response(true, await updateDoc('cnpv_sections', actionData.id, secPatch))
       }
@@ -288,6 +288,22 @@ exports.main = async (event) => {
         if (actionData.sectionId != null) patch.sectionId = actionData.sectionId
         if (actionData.categoryId != null) patch.categoryId = actionData.categoryId
         return response(true, await updateDoc('cnpv_videos', actionData.id, patch))
+      }
+      // 全局搜索视频（按标题，跨所有类目/栏目）
+      case 'searchVideos': {
+        const kw = String(actionData.keyword || '').trim().toLowerCase()
+        if (!kw) return response(true, [])
+        const all = await listAll('cnpv_videos', {})
+        const cats = await listAll('cnpv_categories', {})
+        const secs = await listAll('cnpv_sections', {})
+        const catName = Object.fromEntries(cats.map(c => [c._id, c.name]))
+        const secTitle = Object.fromEntries(secs.map(s => [s._id, s.title]))
+        const hits = all
+          .filter(v => String(v.title || '').toLowerCase().includes(kw))
+          .sort((a, b) => (a.order - b.order))
+          .slice(0, 100)
+          .map(v => ({ ...v, categoryName: catName[v.categoryId] || '', sectionTitle: secTitle[v.sectionId] || '' }))
+        return response(true, hits)
       }
       // 批量移动视频到其它类目/栏目（支持单个或多个）
       case 'moveVideos': {

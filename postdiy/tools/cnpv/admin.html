@@ -91,6 +91,9 @@
     .up-item .st { width: 150px; text-align: right; color: var(--text-sub); }
     .up-item.ok .st { color: var(--ok); }
     .up-item.fail .st { color: var(--danger); }
+    .up-item .retry { display: none; background: var(--blue); color: #fff; border: none; border-radius: 6px;
+                      padding: 4px 14px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+    .up-item .retry:hover { opacity: .85; }
     .inline-video { width: 120px; height: 80px; object-fit: contain; background: #000; border-radius: 6px; }
 </style>
 </head>
@@ -156,6 +159,11 @@
                     <button class="act" id="v-load">查看视频</button>
                     <span class="muted">新增视频请用「上传视频」页</span>
                 </div>
+                <div class="row" style="margin-top:8px">
+                    <input id="v-search" placeholder="全局搜索视频标题（跨所有类目/栏目）"
+                           style="flex:1;min-width:200px;padding:8px 12px;border:1px solid #e8eef5;border-radius:8px;font-size:13px;outline:none;">
+                    <button class="act" id="v-search-btn">搜索</button>
+                </div>
             </div>
             <div class="card" id="v-move-bar" style="display:none">
                 <h2>移动所选视频</h2>
@@ -197,7 +205,7 @@
                 <div class="row" style="margin-top:8px">
                     <span class="muted">上传到：</span>
                     <label style="cursor:pointer"><input type="checkbox" id="u-r2" checked> R2（主源）</label>
-                    <label style="cursor:pointer"><input type="checkbox" id="u-qn" checked> 七牛（备用）</label>
+                    <label style="cursor:pointer"><input type="checkbox" id="u-qn"> 七牛（备用）</label>
                 </div>
                 <div class="muted" style="margin-top:8px">文件名（去扩展名）将作为视频标题，上传后可在「视频管理」改标题。单个文件建议 ≤ 200MB。</div>
                 <div id="up-files"></div>
@@ -492,13 +500,20 @@ async function loadVideos() {
     try {
         const vids = await manage('listVideos', { sectionId });
         vids.sort((a, b) => (a.order - b.order));
-        const tbody = $('v-tbody');
-        tbody.innerHTML = vids.map(v => `<tr data-id="${v._id}">
+        renderVideoRows(vids, '视频列表');
+    } catch (e) { showMsg(e.message); }
+}
+
+// 渲染视频行（loadVideos 与全局搜索共用）
+function renderVideoRows(vids, heading) {
+    $('v-list-card').querySelector('h2').textContent = heading;
+    const tbody = $('v-tbody');
+    tbody.innerHTML = vids.map(v => `<tr data-id="${v._id}">
             <td><input type="checkbox" class="sel"></td>
             <td>${v.type === 'v'
                 ? `<video class="inline-video" src="${esc(v.r2Url)}" muted preload="none" ${v.qiniuUrl ? `onerror="this.onerror=null;this.src='${esc(v.qiniuUrl)}'"` : ''} onmouseover="this.play().catch(()=>{});" onmouseleave="this.pause();"></video>`
                 : `<img class="inline-video" src="${esc(v.r2Url || v.qiniuUrl)}" loading="lazy">`}</td>
-            <td><input class="title" value="${esc(v.title)}"></td>
+            <td><input class="title" value="${esc(v.title)}">${v.categoryName ? `<div class="muted" style="font-size:11px;margin-top:4px">${esc(v.categoryName)} · ${esc(v.sectionTitle || '')}</div>` : ''}</td>
             <td class="muted" style="font-size:12px">${esc(v.fileKey || '')}</td>
             <td><input class="online" type="checkbox" ${v.online !== false ? 'checked' : ''}></td>
             <td><input class="order" type="number" value="${v.order || 0}" style="width:70px"></td>
@@ -506,31 +521,43 @@ async function loadVideos() {
                 <button class="ghost save-v">保存</button>
                 <button class="danger del-v">删除</button>
             </td>
-        </tr>`).join('') || '<tr><td colspan="7" class="muted">该栏目暂无视频</td></tr>';
-        $('v-list-card').style.display = '';
-        $('v-move-bar').style.display = '';
-        updateMvCount();
-        tbody.querySelectorAll('tr[data-id]').forEach(tr => {
-            const id = tr.dataset.id;
-            tr.querySelector('.sel').addEventListener('change', updateMvCount);
-            tr.querySelector('.save-v').addEventListener('click', async () => {
-                try {
-                    await manage('updateVideo', {
-                        id, title: tr.querySelector('.title').value.trim(),
-                        online: tr.querySelector('.online').checked,
-                        order: Number(tr.querySelector('.order').value)
-                    });
-                    showMsg('已保存', true);
-                } catch (e) { showMsg(e.message); }
-            });
-            tr.querySelector('.del-v').addEventListener('click', async () => {
-                if (!confirm('确定删除该视频记录？（不会删除云端文件）')) return;
-                try { await manage('deleteVideo', { id }); showMsg('已删除', true); loadVideos(); }
-                catch (e) { showMsg(e.message); }
-            });
+        </tr>`).join('') || '<tr><td colspan="7" class="muted">无匹配视频</td></tr>';
+    $('v-list-card').style.display = '';
+    $('v-move-bar').style.display = '';
+    updateMvCount();
+    tbody.querySelectorAll('tr[data-id]').forEach(tr => {
+        const id = tr.dataset.id;
+        tr.querySelector('.sel').addEventListener('change', updateMvCount);
+        tr.querySelector('.save-v').addEventListener('click', async () => {
+            try {
+                await manage('updateVideo', {
+                    id, title: tr.querySelector('.title').value.trim(),
+                    online: tr.querySelector('.online').checked,
+                    order: Number(tr.querySelector('.order').value)
+                });
+                showMsg('已保存', true);
+            } catch (e) { showMsg(e.message); }
         });
+        tr.querySelector('.del-v').addEventListener('click', async () => {
+            if (!confirm('确定删除该视频记录？（不会删除云端文件）')) return;
+            try { await manage('deleteVideo', { id }); showMsg('已删除', true); loadVideos(); }
+            catch (e) { showMsg(e.message); }
+        });
+    });
+}
+
+// 全局搜索视频（按标题，跨所有类目/栏目）
+async function doVideoSearch() {
+    const kw = $('v-search').value.trim();
+    if (!kw) return showMsg('请输入搜索关键词');
+    try {
+        const hits = await manage('searchVideos', { keyword: kw });
+        renderVideoRows(hits, `搜索「${kw}」：${hits.length} 个结果`);
+        window.scrollTo({ top: 0 });
     } catch (e) { showMsg(e.message); }
 }
+$('v-search-btn').addEventListener('click', doVideoSearch);
+$('v-search').addEventListener('keydown', e => { if (e.key === 'Enter') doVideoSearch(); });
 
 // ===== 移动所选视频（单个/多个） =====
 function updateMvCount() {
@@ -629,7 +656,8 @@ async function handleUploadFiles(files) {
     let baseOrder = 0;
     try { baseOrder = (await manage('listVideos', { sectionId })).length; } catch (e) {}
 
-    for (const f of files) {
+    // 第一步：所有文件立即列入清单（无论是否开始上传），用户可确认都拖进来了
+    const tasks = files.map((f, idx) => {
         const item = document.createElement('div');
         item.className = 'up-item';
         const title = f.name.replace(/\.[^.]+$/, '');
@@ -638,51 +666,72 @@ async function handleUploadFiles(files) {
         const date = new Date();
         const pad = n => String(n).padStart(2, '0');
         const key = `cnpv/videos/${date.getFullYear()}${pad(date.getMonth()+1)}${pad(date.getDate())}-${Date.now()}-${Math.random().toString(36).slice(2,8)}.${ext}`;
-        item.innerHTML = `<span style="width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(f.name)}">${esc(f.name)}</span>
-            <div class="bar"><i></i></div><span class="st">准备上传...</span>`;
+        item.innerHTML = `<span style="width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(f.name)}">${esc(f.name)}</span>
+            <div class="bar"><i></i></div><span class="st">排队中...</span>
+            <button class="retry">重试</button>`;
         $('up-files').prepend(item);
-        const bar = item.querySelector('.bar i'), st = item.querySelector('.st');
+        const t = {
+            f, title, type, key, ext,
+            item, bar: item.querySelector('.bar i'), st: item.querySelector('.st'),
+            retry: item.querySelector('.retry'),
+            sec, order: baseOrder + idx,
+        };
+        t.retry.addEventListener('click', () => uploadOne(t));
+        return t;
+    });
 
-        try {
-            // 1. 取凭证
-            const cred = await api('cnpv-upload-token', { key });
-            // 上传目标（R2 / 七牛 可单选或双选）
-            const toR2 = $('u-r2').checked, toQn = $('u-qn').checked;
-            if (!toR2 && !toQn) { item.remove(); showMsg('请至少选择一个上传目标（R2 或 七牛）'); return; }
-            const total = (toR2 ? 1 : 0) + (toQn ? 1 : 0);
-            let done = 0;
-            // 2. R2 主源（XHR 以获得进度）
-            if (toR2) {
-                await uploadPut(cred.r2.uploadUrl, f, p => {
-                    bar.style.width = ((done + p) / total * 100) + '%';
-                    st.textContent = `R2 ${Math.round(p * 100)}%`;
-                });
-                done++;
-            }
-            // 3. 七牛备用（表单上传）
-            if (toQn) {
-                await uploadQiniu(cred.qiniu.uploadUrl, cred.qiniu.token, key, f, p => {
-                    bar.style.width = ((done + p) / total * 100) + '%';
-                    st.textContent = `七牛 ${Math.round(p * 100)}%`;
-                });
-            }
-            // 4. 落库（未选择的目标不写地址）
-            await manage('addVideo', {
-                categoryId: sec.categoryId, sectionId, title, fileKey: key, type,
-                r2Url: toR2 ? cred.r2.fileUrl : '',
-                qiniuUrl: toQn ? cred.qiniu.fileUrl : '',
-                online: true, order: baseOrder + files.indexOf(f),
-            });
-            item.classList.add('ok');
-            bar.style.width = '100%';
-            st.textContent = '✅ 上传成功';
-        } catch (e) {
-            item.classList.add('fail');
-            st.textContent = '❌ ' + e.message;
-        }
-    }
+    // 第二步：逐个上传
+    for (const t of tasks) await uploadOne(t);
     $('u-file').value = '';
     showMsg('上传批次完成', true);
+}
+
+// 上传单个文件（失败后可重试）
+async function uploadOne(t) {
+    const { item, bar, st, retry, f, key } = t;
+    item.classList.remove('fail', 'ok');
+    retry.style.display = 'none';
+    bar.style.width = '0%';
+    st.textContent = '准备上传...';
+    try {
+        // 1. 取凭证
+        const cred = await api('cnpv-upload-token', { key });
+        // 上传目标（R2 / 七牛 可单选或双选）
+        const toR2 = $('u-r2').checked, toQn = $('u-qn').checked;
+        if (!toR2 && !toQn) throw new Error('请至少选择一个上传目标（R2 或 七牛）');
+        const total = (toR2 ? 1 : 0) + (toQn ? 1 : 0);
+        let done = 0;
+        // 2. R2 主源（XHR 以获得进度）
+        if (toR2) {
+            await uploadPut(cred.r2.uploadUrl, f, p => {
+                bar.style.width = ((done + p) / total * 100) + '%';
+                st.textContent = `R2 ${Math.round(p * 100)}%`;
+            });
+            done++;
+        }
+        // 3. 七牛备用（表单上传）
+        if (toQn) {
+            await uploadQiniu(cred.qiniu.uploadUrl, cred.qiniu.token, key, f, p => {
+                bar.style.width = ((done + p) / total * 100) + '%';
+                st.textContent = `七牛 ${Math.round(p * 100)}%`;
+            });
+        }
+        // 4. 落库（未选择的目标不写地址）
+        await manage('addVideo', {
+            categoryId: t.sec.categoryId, sectionId: t.sec._id, title: t.title,
+            fileKey: key, type: t.type,
+            r2Url: toR2 ? cred.r2.fileUrl : '',
+            qiniuUrl: toQn ? cred.qiniu.fileUrl : '',
+            online: true, order: t.order,
+        });
+        item.classList.add('ok');
+        bar.style.width = '100%';
+        st.textContent = '✅ 上传成功';
+    } catch (e) {
+        item.classList.add('fail');
+        st.textContent = '❌ ' + e.message;
+        retry.style.display = '';
+    }
 }
 
 // 点击选择 + 拖拽上传
