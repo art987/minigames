@@ -474,6 +474,70 @@
                 display: block;
             }
 
+            .pm-card img {
+                width: 100%;
+                height: 100%;
+                object-fit: contain;
+                display: block;
+                background: #000;
+            }
+
+            /* 图片倒计时角标 */
+            .pm-count {
+                position: absolute;
+                top: 12px;
+                left: 12px;
+                z-index: 6;
+                background: rgba(0,0,0,.6);
+                color: #fff;
+                font-size: 13px;
+                padding: 4px 14px;
+                border-radius: 14px;
+                letter-spacing: 1px;
+            }
+            .pm-count.paused { background: rgba(226,92,32,.9); }
+
+            /* 底部控制条：快退/快进/音量 */
+            #pm-bar {
+                position: absolute;
+                bottom: 10px;
+                left: 50%;
+                transform: translateX(-50%);
+                z-index: 130;
+                display: flex;
+                gap: 10px;
+            }
+            #pm-bar button {
+                background: rgba(255,255,255,.12);
+                color: #fff;
+                border: 1px solid rgba(255,255,255,.28);
+                font-size: 14px;
+                padding: 10px 16px;
+                border-radius: 10px;
+                cursor: pointer;
+                transition: background .2s ease;
+                user-select: none;
+                touch-action: none;
+            }
+            #pm-bar button:hover { background: rgba(255,255,255,.28); }
+
+            #pm-toast {
+                position: absolute;
+                bottom: 84px;
+                left: 50%;
+                transform: translateX(-50%);
+                z-index: 140;
+                background: rgba(0,0,0,.72);
+                color: #fff;
+                padding: 6px 18px;
+                border-radius: 16px;
+                font-size: 13px;
+                opacity: 0;
+                transition: opacity .25s ease;
+                pointer-events: none;
+            }
+            #pm-toast.show { opacity: 1; }
+
             #pm-title {
                 position: absolute;
                 top: 16px;
@@ -486,6 +550,14 @@
                 overflow: hidden;
     width: 50%;
                 white-space: nowrap;
+            }
+            #pm-title .roll { display: inline-block; }
+            /* 标题超宽时左右循环滚动 */
+            #pm-title .roll.rolling { animation: pmRoll var(--roll-dur, 10s) ease-in-out infinite; }
+            @keyframes pmRoll {
+                0%, 12%   { transform: translateX(0); }
+                50%, 62%  { transform: translateX(var(--roll-x, -100px)); }
+                100%      { transform: translateX(0); }
             }
 
             .pm-btn {
@@ -586,6 +658,9 @@
                     height: 80vh;
                 }
 
+                #pm-bar { bottom: 10px; }
+                #pm-bar button { padding: 8px 12px; font-size: 13px; }
+
                 .pm-btn {
                     padding: 8px 5px;
                     font-size: 13px;
@@ -630,11 +705,19 @@
 <!-- 全屏播放弹窗 -->
 <div id="pm">
     <div id="pm-title"></div>
-    <button id="pm-close">关闭</button>
+    <button id="pm-close">✖</button>
     <div id="pm-stage"></div>
-    <button class="pm-btn" id="pm-prev">上一个</button>
-    <button class="pm-btn" id="pm-next">下一个</button>
+    <button class="pm-btn" id="pm-prev">⇐</button>
+    <button class="pm-btn" id="pm-next">⇒</button>
     <button class="pm-btn" id="pm-mode">顺序播放</button>
+    <div id="pm-bar">
+        <button id="pm-rew" title="快退：点按5秒，长按3倍速">⏪</button>
+        <button id="pm-fwd" title="快进：点按5秒，长按3倍速">⏩</button>
+        <button id="pm-volup" title="音量+（全局）">🔊＋</button>
+        <button id="pm-voldn" title="音量-（全局）">🔊－</button>
+        <button id="pm-mute" title="全体静音 / 取消静音（全局）">🔊</button>
+    </div>
+    <div id="pm-toast"></div>
 </div>
 
 <!-- 访问密码弹窗 -->
@@ -801,13 +884,10 @@ function loadSection(ci, si, menuItem) {
         `${cat.name} · ${sec.title}<em>${sec.items.filter(i => i.t === 'v').length} 个视频</em>`;
     const grid = document.getElementById('grid');
     grid.innerHTML = '';
-    let videoIdx = -1;
-    sec.items.forEach(it => {
+    sec.items.forEach((it, itemIdx) => {
         const cell = document.createElement('div');
         cell.className = 'cell';
         if (it.t === 'v') {
-            videoIdx++;
-            const vIdx = videoIdx; // 捕获当前索引，避免闭包读到循环结束后的值
             const v = document.createElement('video');
             // 带宽优化：preload=none，不点播不产生任何流量（每页 18 个视频不会批量拉流）
             v.controls = true; v.muted = true; v.loop = true; v.preload = 'none'; v.playsInline = true;
@@ -835,7 +915,7 @@ function loadSection(ci, si, menuItem) {
             bBig.textContent = '大屏播放';
             bBig.addEventListener('click', (e) => {
                 e.stopPropagation();
-                openPlayer(ci, si, vIdx);
+                openPlayer(ci, si, itemIdx);
             });
             btns.appendChild(bSmall);
             btns.appendChild(bBig);
@@ -844,6 +924,9 @@ function loadSection(ci, si, menuItem) {
             const img = document.createElement('img');
             img.src = it.s; img.loading = 'lazy';
             if (it.f) img.addEventListener('error', () => { if (!img.dataset.fb) { img.dataset.fb = '1'; img.src = it.f; } });
+            img.style.cursor = 'pointer';
+            img.title = '点击大屏查看';
+            img.addEventListener('click', () => openPlayer(ci, si, itemIdx));
             cell.appendChild(img);
         }
         if (it.l) {
@@ -897,13 +980,41 @@ const logo = document.querySelector('header .logo');
 logo.style.cursor = 'pointer';
 logo.addEventListener('click', renderHome);
 
-// ===== 全屏播放弹窗：3D 横排卡片 + 左右切换 + 手势滑动 =====
+// ===== 全屏播放弹窗：3D 横排卡片 + 图片/视频混合轮播 =====
 const pm = document.getElementById('pm');
 const pmStage = document.getElementById('pm-stage');
 const pmTitle = document.getElementById('pm-title');
-let pmCatName = '', pmSecTitle = '', pmVids = [], pmEls = [], pmIdx = 0;
+const pmToast = document.getElementById('pm-toast');
+let pmCatName = '', pmSecTitle = '', pmItems = [], pmEls = [], pmIdx = 0;
 let pmLoopMode = 'seq'; // 'seq' 顺序播放 | 'single' 单个循环
 const pmModeBtn = document.getElementById('pm-mode');
+const PM_IMG_SECONDS = 5; // 图片停留倒计时（秒）
+
+let toastTimer = null;
+function showToast(msg) {
+    pmToast.textContent = msg;
+    pmToast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => pmToast.classList.remove('show'), 1200);
+}
+
+// 标题超宽时左右循环滚动（固定宽度容器内确保能看全）
+const pmRoll = document.createElement('span');
+pmRoll.className = 'roll';
+pmTitle.appendChild(pmRoll);
+function setPmTitle(text) {
+    pmRoll.textContent = text;
+    pmRoll.classList.remove('rolling');
+    requestAnimationFrame(() => {
+        const box = pmTitle.clientWidth;
+        const w = pmRoll.scrollWidth;
+        if (w > box + 2) {
+            pmRoll.style.setProperty('--roll-x', (box - w) + 'px');
+            pmRoll.style.setProperty('--roll-dur', Math.max(6, Math.round(w / 28)) + 's');
+            pmRoll.classList.add('rolling');
+        }
+    });
+}
 
 function openPlayer(ci, si, start) {
     // 弹窗播放时，暂停列表里所有正在播的视频
@@ -911,28 +1022,80 @@ function openPlayer(ci, si, start) {
     const sec = DATA[ci].sections[si];
     pmCatName = DATA[ci].name;
     pmSecTitle = sec.title;
-    pmVids = sec.items.filter(it => it.t === 'v');
-    if (!pmVids.length) return;
+    pmItems = sec.items; // 视频 + 图片混合轮播
+    if (!pmItems.length) return;
     // 每次打开弹窗重置为顺序播放
     pmLoopMode = 'seq';
     pmModeBtn.textContent = '顺序播放';
     pmStage.innerHTML = '';
-    pmEls = pmVids.map((item, i) => {
+    pmEls = pmItems.map((item, i) => {
         const card = document.createElement('div');
         card.className = 'pm-card';
-        const v = document.createElement('video');
-        v.controls = true; v.playsInline = true; v.preload = 'auto';
-        // 顺序播放模式：播完自动接下一个
-        v.addEventListener('ended', () => {
-            if (pmLoopMode === 'seq' && pmIdx === i && pm.classList.contains('show')) goTo(pmIdx + 1);
-        });
-        card.appendChild(v);
+        const el = { card, isVideo: item.t === 'v' };
+        if (item.t === 'v') {
+            const v = document.createElement('video');
+            v.controls = true; v.playsInline = true; v.preload = 'auto';
+            // 顺序播放模式：播完自动接下一个
+            v.addEventListener('ended', () => {
+                if (pmLoopMode === 'seq' && pmIdx === i && pm.classList.contains('show')) goTo(pmIdx + 1);
+            });
+            card.appendChild(v);
+            el.v = v;
+        } else {
+            const img = document.createElement('img');
+            img.addEventListener('error', () => {
+                if (item.f && !img.dataset.fb) { img.dataset.fb = '1'; img.src = item.f; }
+            });
+            // 点击中间图片卡：暂停/继续倒计时
+            img.addEventListener('click', (e) => {
+                if (pmIdx !== i) return;
+                e.stopPropagation();
+                toggleImgPause(el);
+            });
+            const cnt = document.createElement('div');
+            cnt.className = 'pm-count';
+            card.appendChild(img);
+            card.appendChild(cnt);
+            el.img = img;
+            el.cnt = cnt;
+            el.remaining = PM_IMG_SECONDS;
+            el.paused = false;
+            el.timer = null;
+        }
         pmStage.appendChild(card);
-        return { card, v };
+        return el;
     });
     pmIdx = start;
     pm.classList.add('show');
     renderPM();
+}
+
+// 图片倒计时：走完自动切下一个；暂停则停留（基于时间戳，不受浏览器节流影响）
+function startImgCountdown(el) {
+    stopImgCountdown(el);
+    if (el.paused) { renderImgCount(el); return; }
+    el.deadline = Date.now() + el.remaining * 1000;
+    el.timer = setInterval(() => {
+        el.remaining = (el.deadline - Date.now()) / 1000;
+        if (el.remaining <= 0) {
+            if (pmLoopMode === 'single') { el.remaining = PM_IMG_SECONDS; el.deadline = Date.now() + PM_IMG_SECONDS * 1000; }
+            else { stopImgCountdown(el); goTo(pmIdx + 1); return; }
+        }
+        renderImgCount(el);
+    }, 200);
+}
+function stopImgCountdown(el) {
+    if (el.timer) { clearInterval(el.timer); el.timer = null; }
+}
+function renderImgCount(el) {
+    el.cnt.textContent = el.paused ? '⏸ 已暂停' : `自动下一个 ${Math.ceil(el.remaining)}s`;
+    el.cnt.classList.toggle('paused', el.paused);
+}
+function toggleImgPause(el) {
+    el.paused = !el.paused;
+    if (el.paused) { stopImgCountdown(el); showToast('已暂停，点击图片继续'); }
+    else startImgCountdown(el);
+    renderImgCount(el);
 }
 
 // 右下角：单个循环 / 顺序播放 切换
@@ -940,29 +1103,40 @@ pmModeBtn.addEventListener('click', () => {
     pmLoopMode = pmLoopMode === 'seq' ? 'single' : 'seq';
     pmModeBtn.textContent = pmLoopMode === 'single' ? '单个循环' : '顺序播放';
     const cur = pmEls[pmIdx];
-    if (cur) cur.v.loop = (pmLoopMode === 'single');
+    if (!cur) return;
+    if (cur.isVideo) cur.v.loop = (pmLoopMode === 'single');
+    else startImgCountdown(cur); // 图片：单循环=重置倒计时停留
 });
 
 function closePM() {
     pm.classList.remove('show');
-    pmEls.forEach(el => { el.v.pause(); el.v.removeAttribute('src'); el.v.load(); });
+    pmEls.forEach(el => {
+        if (el.isVideo) { el.v.pause(); el.v.removeAttribute('src'); el.v.load(); }
+        else { stopImgCountdown(el); el.img.removeAttribute('src'); }
+    });
 }
 
 function goTo(i) {
-    const n = pmVids.length;
+    const n = pmItems.length;
     pmIdx = ((i % n) + n) % n;
     renderPM();
 }
 
 function renderPM() {
-    const n = pmVids.length;
+    const n = pmItems.length;
     pmEls.forEach((el, i) => {
         let d = (i - pmIdx + n) % n;
         if (d > n / 2) d -= n;
-        const { card, v } = el;
+        const { card } = el;
+        const media = el.isVideo ? el.v : el.img;
         if (Math.abs(d) > 3) {
             card.style.display = 'none';
-            if (v.getAttribute('src')) { v.pause(); v.removeAttribute('src'); v.load(); }
+            if (el.isVideo) {
+                if (media.getAttribute('src')) { media.pause(); media.removeAttribute('src'); media.load(); }
+            } else {
+                stopImgCountdown(el);
+                if (media.getAttribute('src')) media.removeAttribute('src');
+            }
             return;
         }
         card.style.display = '';
@@ -976,22 +1150,105 @@ function renderPM() {
         else tf = d > 0 ? 'translate(calc(-50% + 130%), -50%) scale(.3)' : 'translate(calc(-50% - 130%), -50%) scale(.3)';
         card.style.transform = tf;
         card.style.opacity = Math.abs(d) >= 2 ? '.3' : Math.abs(d) === 1 ? '.55' : '1';
-        if (Math.abs(d) <= 1 && !v.getAttribute('src')) { v.src = pmVids[i].s; attachVideoFallback(v, pmVids[i]); v.load(); }
+        if (Math.abs(d) <= 1 && !media.getAttribute('src')) {
+            media.src = pmItems[i].s;
+            if (el.isVideo) { attachVideoFallback(media, pmItems[i]); media.load(); }
+        }
         if (d === 0) {
-            v.muted = false;
-            v.loop = (pmLoopMode === 'single'); // 单个循环：当前视频 loop
-            v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
-        } else { v.pause(); }
+            if (el.isVideo) {
+                media.loop = (pmLoopMode === 'single'); // 单个循环：当前视频 loop
+                media.play().catch(() => { media.muted = true; media.play().catch(() => {}); });
+            } else {
+                if (el.remaining === undefined || el.remaining <= 0) el.remaining = PM_IMG_SECONDS;
+                startImgCountdown(el); // 图片：5秒倒计时后自动切下一个
+            }
+        } else {
+            if (el.isVideo) media.pause();
+            else { stopImgCountdown(el); if (!el.paused) el.remaining = PM_IMG_SECONDS; renderImgCount(el); }
+        }
     });
-    const cur = pmVids[pmIdx];
-    pmTitle.textContent = `${pmCatName} · ${pmSecTitle}${cur.l ? ' · ' + cur.l : ''}（${pmIdx + 1}/${n}）`;
+    const cur = pmItems[pmIdx];
+    setPmTitle(`${pmCatName} · ${pmSecTitle}${cur.l ? ' · ' + cur.l : ''}（${pmIdx + 1}/${n}）`);
 }
 
 document.getElementById('pm-prev').addEventListener('click', () => goTo(pmIdx - 1));
 document.getElementById('pm-next').addEventListener('click', () => goTo(pmIdx + 1));
 document.getElementById('pm-close').addEventListener('click', closePM);
 
-// 点击两侧卡片跳转到该卡片（居中卡片的控制条操作不受影响）
+// ===== 底部控制条：快退/快进（点按±5秒，长按3倍速）、音量± =====
+function pmCur() { return pmEls[pmIdx]; }
+
+function pmSeek(sec) {
+    const cur = pmCur();
+    if (!cur) return;
+    if (cur.isVideo) {
+        const v = cur.v;
+        if (v.duration && !isNaN(v.duration)) {
+            v.currentTime = Math.min(Math.max(0, v.currentTime + sec), v.duration);
+            showToast(`${sec > 0 ? '快进' : '快退'} ${Math.abs(sec)} 秒`);
+        }
+    } else {
+        // 图片：调整倒计时剩余秒数（1~300 秒）
+        cur.remaining = Math.min(Math.max(1, cur.remaining + sec), 300);
+        if (!cur.paused) startImgCountdown(cur);
+        renderImgCount(cur);
+        showToast(`${sec > 0 ? '延长' : '缩短'} ${Math.abs(sec)} 秒（剩 ${Math.ceil(cur.remaining)}s）`);
+    }
+}
+
+function pmSetRate(rate) {
+    const cur = pmCur();
+    if (!cur || !cur.isVideo) return;
+    cur.v.playbackRate = rate;
+    if (rate !== 1) showToast(`${rate} 倍速快${rate > 1 ? '进' : '退'}中`);
+}
+
+// ===== 全局音频：音量/静音作用于页面所有视频 =====
+let globalVolume = 1, globalMuted = false;
+function applyGlobalAudio(v) {
+    if (!v || v.tagName !== 'VIDEO') return;
+    v.volume = globalVolume;
+    v.muted = globalMuted;
+}
+// 任何视频开始播放时自动同步全局音量状态（列表小屏、弹窗大屏都覆盖）
+document.addEventListener('play', e => applyGlobalAudio(e.target), true);
+function setGlobalVolume(delta) {
+    globalVolume = Math.min(1, Math.max(0, +(globalVolume + delta).toFixed(2)));
+    document.querySelectorAll('video').forEach(applyGlobalAudio);
+    showToast(`全局音量 ${Math.round(globalVolume * 100)}%`);
+}
+function setGlobalMute() {
+    globalMuted = !globalMuted;
+    document.querySelectorAll('video').forEach(applyGlobalAudio);
+    document.getElementById('pm-mute').textContent = globalMuted ? '🔇' : '🔊';
+    showToast(globalMuted ? '已全体静音' : '已取消静音');
+}
+
+// 长按绑定：按下 ≥400ms 进入 3 倍速，松开恢复；短按执行 clickAction
+function bindHoldSeek(btn, dir) {
+    let holdTimer = null, held = false;
+    const start = (e) => {
+        held = false;
+        holdTimer = setTimeout(() => { held = true; pmSetRate(3 * dir); }, 400);
+        e.preventDefault();
+    };
+    const end = () => {
+        clearTimeout(holdTimer);
+        if (held) pmSetRate(1);
+        else pmSeek(5 * dir);
+        held = false;
+    };
+    btn.addEventListener('pointerdown', start);
+    btn.addEventListener('pointerup', end);
+    btn.addEventListener('pointerleave', () => { clearTimeout(holdTimer); if (held) { pmSetRate(1); held = false; } });
+}
+bindHoldSeek(document.getElementById('pm-rew'), -1);
+bindHoldSeek(document.getElementById('pm-fwd'), 1);
+document.getElementById('pm-volup').addEventListener('click', () => setGlobalVolume(+0.1));
+document.getElementById('pm-voldn').addEventListener('click', () => setGlobalVolume(-0.1));
+document.getElementById('pm-mute').addEventListener('click', setGlobalMute);
+
+// 点击两侧卡片跳转到该卡片（中间图片卡的暂停操作在 img click 里处理）
 pmStage.addEventListener('click', (e) => {
     const card = e.target.closest('.pm-card');
     if (!card) return;
