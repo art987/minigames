@@ -706,7 +706,7 @@
                 right: 18px;
                 z-index: 140;
                 background: rgba(255,255,255,.12);
-                color: #545454;
+                color: #9d9d9d;
                 border: 1px solid rgba(255,255,255,.28);
                 font-size: 14px;
                 padding: 7px 7px;
@@ -729,8 +729,8 @@
                 #pm-bar button { padding: 8px 12px; font-size: 13px; }
 
                 .pm-btn {
-                    padding: 8px 5px;
-                    font-size: 13px;
+                            padding: 3px 7px;
+        font-size: 20px;
                 }
 
                 #pm-prev {

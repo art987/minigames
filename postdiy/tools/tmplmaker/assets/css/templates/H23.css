@@ -49,21 +49,18 @@
 }
 
 [data-tpl="H23"] .ptag-qr {
-  left: calc(var(--mm) * 65.0);
-  top: calc(var(--mm) * 112.5);
-  width: calc(var(--mm) * 80.0);
-  height: calc(var(--mm) * 80.0);
-  background: #ffffff;
-  border-radius: calc(var(--mm) * 2);
+  left: calc(var(--mm) * 65);
+  top: calc(var(--mm) * 107);
+  width: calc(var(--mm) * 80);
+  height: calc(var(--mm) * 80);
 }
 
 /* ===== 二维码展示牌专属样式（复制自价签，可独立微调，不影响价签） ===== */
 [data-tpl="H23"] .ptag-qr-name {
-
   left: calc(var(--mm) * 15);
-  top: calc(var(--mm) * 67.5);
+  top: calc(var(--mm) * 51.5);
   width: calc(var(--mm) * 180);
-  height: calc(var(--mm) * 24);
+  height: calc(var(--mm) * 59.4);
   color: #284b80;
   font-family: var(--font-douyin);
   font-size: calc(var(--mm) * 17.5);
@@ -73,14 +70,13 @@
   padding-right: calc(var(--mm) * 23);
 }
 [data-tpl="H23"] .ptag-qr-slogan {
-
   left: calc(var(--mm) * 0);
-  top: calc(var(--mm) * 194.5);
+  top: calc(var(--mm) * 189.5);
   width: calc(var(--mm) * 210);
   height: calc(var(--mm) * 14);
   color: #1d3f67;
   font-family: var(--font-serif);
-  font-size: calc(var(--mm) * 11.5);
+  font-size: calc(var(--mm) * 8.5);
   font-weight: 400;
   padding-left: calc(var(--mm) * 0);
   padding-right: calc(var(--mm) * 0);

@@ -29,6 +29,11 @@
     return modes[id] || modes.price;
   }
 
+  /** 价签/二维码图标（SVG symbol 引用，颜色跟随 CSS currentColor） */
+  function modeIconSvg(id) {
+    return '<svg class="ico"><use href="#ico-' + (id === 'qr' ? 'qrcode' : 'pricetag') + '"/></svg>';
+  }
+
   function loadSavedMode() {
     try { return localStorage.getItem(MODE_KEY) || ''; } catch (e) { return ''; }
   }
@@ -42,7 +47,7 @@
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'mode-card';
-      card.innerHTML = '<span class="mc-emoji">' + m.emoji + '</span>'
+      card.innerHTML = '<span class="mc-emoji">' + modeIconSvg(id) + '</span>'
         + '<div class="mc-label">' + m.label + '</div>'
         + '<div class="mc-desc">' + m.desc + '</div>';
       card.addEventListener('click', function () { applyMode(id, true); });
@@ -60,10 +65,11 @@
       try { localStorage.setItem(MODE_KEY, currentMode); } catch (e) { /* 忽略 */ }
     }
     const m = modeConfig(currentMode);
-    const emoji = $('modeBadgeEmoji');
-    const label = $('modeBadgeLabel');
-    if (emoji) emoji.textContent = m.emoji;
-    if (label) label.textContent = m.label;
+    // 顶栏标题 + 切换按钮文案随模式联动
+    const brandTitle = document.querySelector('.brand h1');
+    if (brandTitle) brandTitle.textContent = currentMode === 'qr' ? '二维码展示牌设计' : '价格展示牌设计';
+    const switchBtn = $('btnModeSwitch');
+    if (switchBtn) switchBtn.textContent = currentMode === 'qr' ? '切换为价格展示牌' : '切换为二维码展示牌';
     // 渲染引擎同步模式（决定渲染价格区还是二维码区）
     if (window.TMPLRender && window.TMPLRender.setMode) window.TMPLRender.setMode(currentMode);
     hideModeSelect();
@@ -202,7 +208,7 @@
       btn.className = 'industry-item' + (ind.id === state.industry ? ' active' : '');
       btn.disabled = !ind.enabled;
       btn.innerHTML =
-        '<span class="i-emoji">' + ind.emoji + '</span>' +
+        '<span class="i-emoji">' + (ind.emoji === '🏷️' ? modeIconSvg('price') : ind.emoji) + '</span>' +
         '<span class="i-label">' + ind.label + '</span>';
       if (ind.enabled) {
         btn.addEventListener('click', function () {
@@ -287,7 +293,7 @@
 
   function industryLabel(id) {
     const ind = window.TMPL_INDUSTRIES.find(function (i) { return i.id === id; });
-    return ind ? (ind.emoji ? ind.emoji + ' ' : '') + ind.label : '';
+    return ind ? ind.label : '';
   }
 
   // ---------- 模板切换（当前行业内循环） ----------

@@ -66,9 +66,13 @@
         img.src = data.qr;
         qr.appendChild(img);
       } else {
+        // 未上传二维码：显示默认二维码图标（assets/qrcode.svg）
         const ph = document.createElement('div');
         ph.className = 'ptag-qr-ph';
-        ph.textContent = '二维码';
+        const phImg = document.createElement('img');
+        phImg.src = 'assets/qrcode.svg';
+        phImg.alt = '二维码';
+        ph.appendChild(phImg);
         qr.appendChild(ph);
       }
       tag.appendChild(qr);
