@@ -732,7 +732,7 @@
     <button id="side-toggle">目录</button>
     <div class="logo">国画<span>视频教程库</span></div>
     <div class="search-wrap">
-        <input id="search-box" placeholder="搜索视频 / 栏目 / 类目…" autocomplete="off">
+        <input id="search-box" placeholder="搜索视频 / 栏目 / 类目…" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')" onmousedown="this.removeAttribute('readonly')">
         <button id="search-clear" title="清空">✕</button>
         <button id="search-toggle" title="搜索">🔍</button>
     </div>
@@ -894,7 +894,7 @@ function applyCatalog(catalog) {
             id: sec.id,
             title: sec.title,
             pwd: sec.pwd || '',   // 栏目级密码，空 = 沿用类目级
-            items: (sec.items || []).map(it => ({ t: it.t, s: it.s, f: it.f, l: it.l }))
+            items: (sec.items || []).map(it => ({ t: it.t, s: it.s, f: it.f, l: it.l, p: it.p || '' }))
         }))
     }));
     renderNav();

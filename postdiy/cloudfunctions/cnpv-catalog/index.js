@@ -33,18 +33,27 @@ exports.main = async (event) => {
   }
 
   try {
-    const [cats, secs, vids] = await Promise.all([
+    const [cats, secs, vidCount] = await Promise.all([
       db.collection('cnpv_categories').orderBy('order', 'asc').limit(200).get(),
       db.collection('cnpv_sections').orderBy('order', 'asc').limit(500).get(),
-      db.collection('cnpv_videos').where({ online: true }).orderBy('order', 'asc').limit(1000).get()
+      db.collection('cnpv_videos').where({ online: true }).count()
     ])
+
+    // 视频超过单次查询上限（1000），分页拉全
+    let vids = []
+    const PAGE = 1000
+    for (let skip = 0; skip < vidCount.total; skip += PAGE) {
+      const page = await db.collection('cnpv_videos').where({ online: true })
+        .orderBy('order', 'asc').skip(skip).limit(PAGE).get()
+      vids = vids.concat(page.data)
+    }
 
     const sectionsByCat = {}
     for (const s of secs.data || []) {
       (sectionsByCat[s.categoryId] = sectionsByCat[s.categoryId] || []).push(s)
     }
     const videosBySec = {}
-    for (const v of vids.data || []) {
+    for (const v of vids) {
       (videosBySec[v.sectionId] = videosBySec[v.sectionId] || []).push(v)
     }
 
@@ -72,7 +81,7 @@ exports.main = async (event) => {
     }))
 
     // 版本号：内容数量 + 最新更新时间，前台用于 localStorage 缓存判断
-    const version = `${cats.data.length}-${secs.data.length}-${vids.data.length}-${maxUpdated}`
+    const version = `${cats.data.length}-${secs.data.length}-${vids.length}-${maxUpdated}`
 
     return response(true, { version, catalog })
   } catch (e) {
