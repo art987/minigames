@@ -197,9 +197,9 @@
                     <button class="ghost" id="add-u-sec" title="在左侧所选类目下新建二级栏目">＋栏目</button>
                 </div>
                 <div id="u-drop">
-                    <input type="file" id="u-file" multiple accept="video/*,image/*">
-                    <div class="drop-inner">📁 点击选择或拖拽 视频 / 图片 到此处
-                        <div class="muted" style="margin-top:6px">支持多选；文件名（去扩展名）将作为标题，上传后可改</div>
+                    <input type="file" id="u-file" multiple accept="video/*,image/*,.txt,.md">
+                    <div class="drop-inner">📁 点击选择或拖拽 视频 / 图片 / 文本(txt·md) 到此处
+                        <div class="muted" style="margin-top:6px">支持多选；文件名（去扩展名）将作为标题，上传后可改；txt/md 自动导入下方文本编辑框</div>
                     </div>
                 </div>
                 <div class="row" style="margin-top:8px">
@@ -209,6 +209,17 @@
                 </div>
                 <div class="muted" style="margin-top:8px">文件名（去扩展名）将作为视频标题，上传后可在「视频管理」改标题。单个文件建议 ≤ 200MB。</div>
                 <div id="up-files"></div>
+            </div>
+            <div class="card">
+                <h2>文本卡片（存 R2，前台以可滚动文字卡片参与轮播）</h2>
+                <div class="row">
+                    <input id="x-title" placeholder="卡片标题（留空取内容首行）" style="width:240px">
+                    <button class="ghost" id="x-import">导入 .txt / .md</button>
+                    <input type="file" id="x-file" accept=".txt,.md,text/plain" style="display:none">
+                    <button class="act" id="x-save">保存为卡片</button>
+                </div>
+                <textarea id="x-text" placeholder="在此输入或粘贴文字内容……保存到上方所选的类目/栏目，与视频/图片一样成为一张卡片" style="width:100%;min-height:180px;margin-top:10px;padding:10px;border:1px solid #e8eef5;border-radius:8px;font-size:14px;line-height:1.7;outline:none;resize:vertical;font-family:inherit;"></textarea>
+                <div class="muted" style="margin-top:8px">大屏轮播时文本停留 5 秒倒计时，滚动阅读会自动暂停，停止操作约 2 秒后恢复倒计时。</div>
             </div>
         </div>
 
@@ -512,6 +523,8 @@ function renderVideoRows(vids, heading) {
             <td><input type="checkbox" class="sel"></td>
             <td>${v.type === 'v'
                 ? `<video class="inline-video" src="${esc(v.r2Url)}" ${v.thumbUrl ? `poster="${esc(v.thumbUrl)}"` : 'preload="none"'} muted ${v.qiniuUrl ? `onerror="this.onerror=null;this.src='${esc(v.qiniuUrl)}'"` : ''} onmouseover="this.play().catch(()=>{});" onmouseleave="this.pause();"></video>`
+                : v.type === 'x'
+                ? `<span title="文本卡片">📄</span>`
                 : `<img class="inline-video" src="${esc(v.r2Url || v.qiniuUrl)}" loading="lazy">`}</td>
             <td><input class="title" value="${esc(v.title)}">${v.categoryName ? `<div class="muted" style="font-size:11px;margin-top:4px">${esc(v.categoryName)} · ${esc(v.sectionTitle || '')}</div>` : ''}</td>
             <td class="muted" style="font-size:12px">${esc(v.fileKey || '')}</td>
@@ -652,6 +665,20 @@ async function handleUploadFiles(files) {
     const sec = sections.find(s => s._id === sectionId);
     if (!files.length) return;
 
+    // 文本文档（txt/md）：不直接上传，导入文本编辑框由用户确认后保存
+    const media = [];
+    for (const f of files) {
+        const ext0 = (f.name.match(/\.([^.]+)$/) || [,''])[1].toLowerCase();
+        if (['txt', 'md', 'markdown'].includes(ext0)) {
+            const text = await f.text();
+            $('x-text').value = $('x-text').value ? $('x-text').value + '\n' + text : text;
+            if (!$('x-title').value) $('x-title').value = f.name.replace(/\.[^.]+$/, '');
+            showMsg(`已导入 ${f.name}，确认内容后点「保存为卡片」`, true);
+        } else media.push(f);
+    }
+    if (!media.length) { $('u-file').value = ''; return; }
+    files = media;
+
     // 已有视频数，新视频排在后面
     let baseOrder = 0;
     try { baseOrder = (await manage('listVideos', { sectionId })).length; } catch (e) {}
@@ -777,6 +804,47 @@ async function uploadOne(t) {
         retry.style.display = '';
     }
 }
+
+// ===== 文本卡片：导入 txt/md + 保存到 R2 与数据库 =====
+$('x-import').addEventListener('click', () => $('x-file').click());
+$('x-file').addEventListener('change', async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+        const text = await f.text();
+        $('x-text').value = $('x-text').value ? $('x-text').value + '\n' + text : text;
+        if (!$('x-title').value) $('x-title').value = f.name.replace(/\.[^.]+$/, '');
+        showMsg('已导入文件内容，确认后点「保存为卡片」', true);
+    } catch (err) { showMsg('读取文件失败: ' + err.message); }
+    e.target.value = '';
+});
+
+$('x-save').addEventListener('click', async () => {
+    try {
+        const sectionId = $('u-sec').value;
+        if (!sectionId) throw new Error('请先选择类目和栏目');
+        const sec = sections.find(s => s._id === sectionId);
+        const content = $('x-text').value.trim();
+        if (!content) throw new Error('内容不能为空');
+        const title = ($('x-title').value.trim() || content.split('\n')[0].trim().slice(0, 30)).slice(0, 60);
+        const date = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        const key = `cnpv/docs/${date.getFullYear()}${pad(date.getMonth()+1)}${pad(date.getDate())}-${Date.now()}-${Math.random().toString(36).slice(2,8)}.txt`;
+        const cred = await api('cnpv-upload-token', { key });
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        await uploadPut(cred.r2.uploadUrl, blob);
+        let baseOrder = 0;
+        try { baseOrder = (await manage('listVideos', { sectionId })).length; } catch (e) {}
+        await manage('addVideo', {
+            categoryId: sec.categoryId, sectionId, title,
+            fileKey: key, type: 'x',
+            r2Url: cred.r2.fileUrl, qiniuUrl: '', thumbUrl: '',
+            online: true, order: baseOrder,
+        });
+        $('x-title').value = ''; $('x-text').value = '';
+        showMsg('✅ 文本卡片已保存', true);
+    } catch (e) { showMsg('保存失败: ' + e.message); }
+});
 
 // 点击选择 + 拖拽上传
 $('u-drop').addEventListener('click', () => $('u-file').click());

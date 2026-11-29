@@ -271,7 +271,7 @@ exports.main = async (event) => {
           sectionId: actionData.sectionId,
           title: String(actionData.title || '').trim().slice(0, 100),
           fileKey: String(actionData.fileKey || '').trim().slice(0, 300),
-          type: actionData.type === 'i' ? 'i' : 'v',
+          type: ['i', 'x'].includes(actionData.type) ? actionData.type : 'v',
           r2Url: String(actionData.r2Url || '').trim().slice(0, 600),
           qiniuUrl: String(actionData.qiniuUrl || '').trim().slice(0, 600),
           online: actionData.online !== false,
@@ -281,6 +281,7 @@ exports.main = async (event) => {
       case 'updateVideo': {
         const patch = {}
         if (actionData.title != null) patch.title = String(actionData.title).trim().slice(0, 100)
+        if (actionData.type != null && ['v', 'i', 'x'].includes(actionData.type)) patch.type = actionData.type
         if (actionData.online != null) patch.online = !!actionData.online
         if (actionData.order != null) patch.order = Number(actionData.order) || 0
         if (actionData.r2Url != null) patch.r2Url = String(actionData.r2Url).trim().slice(0, 600)
