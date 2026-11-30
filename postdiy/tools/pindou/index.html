@@ -111,12 +111,14 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 .chart{overflow:auto;max-height:700px}
 .chart canvas{max-width:none;max-height:none}
 /* 图纸页：左图纸（可缩放）+ 右原图参考 */
-#chartArea{display:flex;align-items:stretch;padding:0}
+#chartArea{display:flex;align-items:stretch;padding:0;position:relative}
 #chartMain{flex:1;min-width:0;display:flex;flex-direction:column}
 #chartMain .view-body{flex:1;overflow:auto}
-#chartSide{width:190px;flex:none;border-left:1px solid #e3e8ed;background:#f7f8f9;display:flex;flex-direction:column}
-#chartSide .view-title{flex:none}
-#chartSideBody{flex:1;overflow:auto;padding:8px;max-height:700px;height:auto;align-items:flex-start;justify-content:flex-start}
+/* 原图参考：浮动面板，可拖动，默认右上角，不占主画布空间 */
+#chartSide{position:absolute;z-index:20;right:14px;top:14px;width:190px;max-width:calc(100% - 20px);background:#f7f8f9;border:1px solid #d5dde3;border-radius:9px;box-shadow:0 6px 24px rgba(30,40,50,.22);display:flex;flex-direction:column;overflow:hidden}
+#chartSide .view-title{flex:none;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+#chartSide.min .view-body{display:none}
+#chartSideBody{max-height:340px;overflow:auto;padding:8px}
 #chartSideBody canvas{image-rendering:auto;max-width:100%;height:auto;display:block;margin:0 auto}
 .section.locked{opacity:.5}
 .section.locked .field input,.section.locked .stepper button,.section.locked .seg button,.section.locked .actions button,.section.locked #candidates button{pointer-events:none}
@@ -266,7 +268,7 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
    <div class="view-body" id="chartView" style="justify-content:flex-start;align-items:flex-start"></div>
   </div>
   <div id="chartSide">
-   <div class="view-title">原图参考</div>
+   <div class="view-title" id="chartSideHandle" title="拖动标题栏可移动面板">原图参考<button type="button" id="sideMinBtn" title="收起 / 展开原图参考">−</button></div>
    <div class="view-body" id="chartSideBody"><span class="hint">无原图</span></div>
   </div>
  </div>
@@ -614,16 +616,58 @@ function drawOriginal(){
  const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(image,0,0,c.width,c.height);
  $('originalView').innerHTML='';$('originalView').append(c);
 }
-// 图纸页右侧的原图参考视图（平滑缩放显示，方便对照编辑）
+// 图纸页的原图参考视图（浮动面板内，平滑缩放显示，方便对照编辑）
 function drawOriginalSide(){
  const box=$('chartSideBody');
  if(!image){box.innerHTML='<span class="hint">无原图</span>';return}
  const c=document.createElement('canvas');
- const s=Math.min(174/image.width,680/image.height);
+ const s=Math.min(174/image.width,320/image.height);
  c.width=Math.max(1,Math.round(image.width*s));c.height=Math.max(1,Math.round(image.height*s));
  const x=c.getContext('2d');x.drawImage(image,0,0,c.width,c.height);
  box.innerHTML='';box.append(c);
 }
+// 原图参考浮动面板：标题栏拖动（鼠标+触摸统一走 Pointer Events）；
+// 面板 absolute 定位在图纸区域内，不随图纸内容滚动/缩放联动
+(function(){
+ const side=$('chartSide'),area=$('chartArea'),handle=$('chartSideHandle');
+ let drag=null;
+ function clampPos(x,y){
+  const aw=area.clientWidth,ah=area.clientHeight;
+  if(!aw||!ah)return null; // 面板隐藏时无需定位
+  const w=side.offsetWidth,h=side.offsetHeight;
+  return [Math.min(Math.max(0,x),Math.max(0,aw-w-2)),Math.min(Math.max(0,y),Math.max(0,ah-h-2))];
+ }
+ handle.addEventListener('pointerdown',e=>{
+  if(e.target.closest('button'))return; // 标题栏按钮不做拖动
+  const r=side.getBoundingClientRect(),ar=area.getBoundingClientRect();
+  side.style.left=(r.left-ar.left)+'px';
+  side.style.top=(r.top-ar.top)+'px';
+  side.style.right='auto';
+  drag={dx:e.clientX-r.left,dy:e.clientY-r.top};
+  try{handle.setPointerCapture(e.pointerId)}catch(_){}
+  e.preventDefault();
+ });
+ handle.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const ar=area.getBoundingClientRect();
+  const pos=clampPos(e.clientX-drag.dx-ar.left,e.clientY-drag.dy-ar.top);
+  if(pos){side.style.left=pos[0]+'px';side.style.top=pos[1]+'px'}
+ });
+ const endDrag=()=>drag=null;
+ handle.addEventListener('pointerup',endDrag);
+ handle.addEventListener('pointercancel',endDrag);
+ $('sideMinBtn').onclick=e=>{
+  e.stopPropagation();
+  const min=side.classList.toggle('min');
+  $('sideMinBtn').textContent=min?'+':'−';
+ };
+ // 窗口尺寸变化时把面板拉回图纸区域内
+ window.addEventListener('resize',()=>{
+  if(!side.style.left)return;
+  const pos=clampPos(parseFloat(side.style.left)||0,parseFloat(side.style.top)||0);
+  if(pos){side.style.left=pos[0]+'px';side.style.top=pos[1]+'px'}
+ });
+})();
 // ============ 模块 2/3：色块边缘分析 + 网格位置分析 ============
 // 目标：从"像素画风格但网格未知/不对齐"的原图中恢复真实像素块的周期与偏移。
 // 方法（峰值间距直方图，对大面积平坦背景免疫）：
