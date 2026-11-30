@@ -77,11 +77,23 @@ h3{font-size:14px;margin:0 0 13px}
 .colorrow .swatch{cursor:pointer}
 .colorrow.brush .swatch{outline:2px solid #278477;outline-offset:1px}
 #palette.replacing .swatch{outline:2px dashed #d97b29}
-.projrow{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eee;font-size:12px}
-.projrow canvas{border:1px solid #ddd;background:#fff;flex:none}
-.projrow .pinfo{flex:1;min-width:0}
-.projrow .pinfo b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.projrow button{padding:3px 6px;font-size:11px;flex:none}
+/* 云端方案弹窗 */
+#cloudMask{position:fixed;inset:0;background:rgba(20,28,36,.35);z-index:59;display:none}
+#cloudMask.show{display:block}
+#cloudModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:white;border:1px solid #e3e8ed;border-radius:11px;box-shadow:0 10px 40px rgba(30,40,50,.18);width:min(560px,94vw);display:none}
+#cloudModal.show{display:block}
+.cm-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #e3e8ed}
+.cm-head button{width:26px;height:26px;padding:0;font-size:14px;line-height:1;border-radius:6px}
+.cm-foot{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid #e3e8ed}
+.cm-foot select{flex:1;padding:7px;border:1px solid #ddd;border-radius:7px}
+.cm-body{max-height:60vh;overflow:auto;padding:4px 14px 10px}
+.cm-row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #f0f2f4;font-size:12px}
+.cm-row b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-row .meta{color:#78838d;flex:none}
+.cm-tag{padding:2px 8px;border-radius:9px;font-size:11px;font-weight:bold;flex:none}
+.cm-tag.on{background:#e3f3e6;color:#1d7a3a}
+.cm-tag.off{background:#f1e6e6;color:#b03a2e}
+.cm-tag.cat{background:#e6f2f0;color:#176a65;font-weight:normal}
 .workspace-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .compare{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .view{background:#edf0f2;border-radius:9px;overflow:auto;min-width:0}
@@ -182,9 +194,9 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
    <button id="exportProj" disabled>导出文件</button>
   </div>
   <button id="importProj" style="width:100%;margin-top:7px">导入方案文件</button>
+  <button id="cloudBtn" style="width:100%;margin-top:7px">云端方案…</button>
   <input id="projFile" type="file" accept=".json,application/json" style="display:none">
-  <div id="projList" style="margin-top:8px"></div>
-  <div class="hint">方案保存到云端服务器（默认私有，需在商城后台上架才对外可见），也可导出为 .pbproj.json 文件分享。</div>
+  <div class="hint">方案保存到云端服务器（默认私有，需在商城后台上架才对外可见），也可导出为 .pbproj.json 文件分享。「云端方案」可载入云端任意方案继续编辑。</div>
  </div>
 </aside>
 
@@ -327,6 +339,25 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
   <button type="button" id="peReset">重置</button>
   <button type="button" id="peFull">全图</button>
   <button type="button" id="peOk" class="primary">确认导入</button>
+ </div>
+</div>
+
+<div id="cloudMask"></div>
+<div id="cloudModal">
+ <div class="cm-head"><b>云端方案</b><button type="button" id="cloudClose" title="关闭">✕</button></div>
+ <div id="cloudLogin" style="padding:14px;display:none">
+  <div class="hint" style="margin-bottom:8px">输入商城后台账号密码后可列出全部云端方案（含未上架的私有方案），验证一次后本浏览器记住登录。</div>
+  <input id="cloudUser" type="text" placeholder="账号" autocomplete="username" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:7px;margin-bottom:8px">
+  <input id="cloudPass" type="password" placeholder="密码" autocomplete="current-password" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:7px;margin-bottom:8px">
+  <button class="primary" id="cloudLoginBtn" style="width:100%">查看云端方案</button>
+  <div class="hint" id="cloudMsg" style="margin-top:6px"></div>
+ </div>
+ <div id="cloudMain" style="display:none">
+  <div class="cm-foot">
+   <select id="cloudCat"></select>
+   <button class="small" id="cloudRefresh">刷新</button>
+  </div>
+  <div class="cm-body" id="cloudList"></div>
  </div>
 </div>
 
@@ -1097,15 +1128,6 @@ async function fetchProjectData(fileUrl,id){
   return d.project;
  }
 }
-// 标准效果图缩略图：直接由网格+调色板绘制放大（与商城详情「效果图」完全同源，不依赖当前画布状态）
-function makeThumbCanvas(){
- const s=Math.max(1,Math.min(20,Math.floor(640/result.cols)));
- const c=document.createElement('canvas');
- c.width=result.cols*s;c.height=result.rows*s;
- const x=c.getContext('2d');x.imageSmoothingEnabled=false;
- x.drawImage(drawRaw(),0,0,c.width,c.height);
- return c;
-}
 // 上传当前方案到云端（新建或覆盖同 id），返回 {id,projUrl}
 // 缩略图不再单独上传：商城/后台均由方案 JSON 实时渲染效果图
 async function uploadProjectFiles(id){
@@ -1117,35 +1139,12 @@ async function uploadProjectFiles(id){
   name:projName(),cols:result.cols,rows:result.rows,colorCount:result.palette.length});
  return {id:meta.id,projUrl:meta.projUrl};
 }
-function loadMineIndex(){try{return JSON.parse(localStorage.getItem('pb-mine')||'[]')}catch(e){return []}}
-function saveMineIndex(list){try{localStorage.setItem('pb-mine',JSON.stringify(list.slice(0,30)))}catch(e){}}
-function renderProjList(){
- const list=loadMineIndex();
- $('projList').innerHTML=list.length?list.map(p=>
-  `<div class="projrow" data-key="${esc(p.id)}">
-   <canvas width="44" height="33" data-thumb="${esc(p.thumb||'')}"></canvas>
-   <div class="pinfo"><b title="${esc(p.name)}">${esc(p.name)}</b><small>${p.cols}×${p.rows} · ${new Date(p.time).toLocaleString()}</small></div>
-   <button type="button" data-act="load">载入</button>
-   <button type="button" data-act="del">删</button>
-  </div>`).join(''):'<span class="hint">暂无已保存方案</span>';
- $('projList').querySelectorAll('canvas').forEach(cv=>{
-  if(!cv.dataset.thumb)return;
-  const cx=cv.getContext('2d'),im=new Image();
-  im.onload=()=>cx.drawImage(im,0,0,cv.width,cv.height);
-  im.src=cv.dataset.thumb;
- });
-}
 $('saveProj').onclick=async()=>{
  if(!result)return;
  $('saveProj').disabled=true;$('status').textContent='正在保存到云端…';
  try{
   const saved=await uploadProjectFiles(null);
-  let thumb='';try{thumb=makeThumbCanvas().toDataURL('image/jpeg',.6)}catch(e){}
-  const list=loadMineIndex();
-  list.unshift({id:saved.id,projUrl:saved.projUrl,name:projName(),time:Date.now(),cols:result.cols,rows:result.rows,thumb});
-  saveMineIndex(list);
   edit.projKey=saved.id;$('saveChanges').disabled=false; // 保存后可继续「保存修改」覆盖
-  renderProjList();
   $('status').textContent='已保存到云端（默认私有，需在商城后台手动上架才对外可见）。';
  }catch(e){
   $('status').textContent='保存失败：'+e.message;
@@ -1160,15 +1159,9 @@ $('exportProj').onclick=()=>{
 $('saveChanges').onclick=async()=>{
  if(!result||!edit.projKey)return;
  $('saveChanges').disabled=true;$('status').textContent='正在保存修改到云端…';
- const key=edit.projKey;
  try{
-  await uploadProjectFiles(key);
-  let thumb='';try{thumb=makeThumbCanvas().toDataURL('image/jpeg',.6)}catch(e){}
-  const list=loadMineIndex();
-  const it=list.find(p=>p.id===key);
-  if(it){it.name=projName();it.time=Date.now();it.cols=result.cols;it.rows=result.rows;it.thumb=thumb}
-  saveMineIndex(list);renderProjList();
-  $('status').textContent='已把当前修改保存到方案「'+projName()+'」（原版本已覆盖）。';
+  await uploadProjectFiles(edit.projKey);
+  $('status').textContent='已把当前修改保存到方案「'+projName()+'」（原版本已覆盖，商城已同步）。';
  }catch(e){
   $('status').textContent=e.message&&e.message.includes('不存在')
    ?'保存失败：原方案已在后台被删除，请改用「保存方案」另存为新方案。'
@@ -1223,24 +1216,71 @@ function loadProject(data,key){
   im.src=data.source.dataUrl;
  }
 }
-$('projList').addEventListener('click',e=>{
- const b=e.target.closest('button[data-act]');if(!b)return;
- const key=b.closest('.projrow').dataset.key;
- if(b.dataset.act==='del'){
-  // 仅从「我的方案」列表移除；云端记录保留，可在商城后台彻底删除
-  saveMineIndex(loadMineIndex().filter(p=>p.id!==key));
-  renderProjList();
-  $('status').textContent='已从列表移除（云端记录保留，可在商城后台删除）。';
- }else{
-  const it=loadMineIndex().find(p=>p.id===key);
-  if(!it)return;
-  $('status').textContent='正在从云端载入方案…';
-  fetchProjectData(it.projUrl,it.id).then(data=>{
-   loadProject(data,it.id);
-  }).catch(err=>{$('status').textContent='方案载入失败：'+err.message});
- }
+/* ===== 云端方案弹窗：验证后台账号后列出全部云端方案（含私有），按分类筛选，一键载入工作区 ===== */
+const CLOUD_AUTH_KEY='pb-cloud-auth';
+let cloudCats=[],cloudProjs=[];
+function cloudAuth(){try{return JSON.parse(localStorage.getItem(CLOUD_AUTH_KEY))}catch(e){return null}}
+$('cloudBtn').onclick=()=>{
+ $('cloudMask').classList.add('show');$('cloudModal').classList.add('show');
+ const a=cloudAuth();
+ if(a){$('cloudLogin').style.display='none';$('cloudMain').style.display='block';loadCloudList()}
+ else{$('cloudLogin').style.display='block';$('cloudMain').style.display='none'}
+};
+function closeCloud(){$('cloudMask').classList.remove('show');$('cloudModal').classList.remove('show')}
+$('cloudClose').onclick=closeCloud;
+$('cloudMask').onclick=closeCloud;
+$('cloudLoginBtn').onclick=async()=>{
+ const u=$('cloudUser').value.trim(),p=$('cloudPass').value;
+ if(!u||!p){$('cloudMsg').textContent='请输入账号和密码';return}
+ $('cloudLoginBtn').disabled=true;$('cloudMsg').textContent='验证中…';
+ try{
+  await callFn('pindou-manage',{adminUserId:u,adminPassword:p,action:'verify'});
+  localStorage.setItem(CLOUD_AUTH_KEY,JSON.stringify({u,p}));
+  $('cloudMsg').textContent='';
+  $('cloudLogin').style.display='none';$('cloudMain').style.display='block';
+  loadCloudList();
+ }catch(e){$('cloudMsg').textContent='验证失败：'+e.message}
+ $('cloudLoginBtn').disabled=false;
+};
+async function loadCloudList(){
+ $('cloudList').innerHTML='<div class="hint">加载中…</div>';
+ try{
+  const a=cloudAuth();
+  const [cats,projs]=await Promise.all([
+   callFn('pindou-catalog',{action:'catalog'}).then(d=>d.categories||[]).catch(()=>[]),
+   callFn('pindou-manage',{adminUserId:a.u,adminPassword:a.p,action:'listProjects'})
+  ]);
+  cloudCats=cats;cloudProjs=projs;
+  $('cloudCat').innerHTML='<option value="">全部分类</option><option value="__none">未分类</option>'
+   +cloudCats.map(c=>`<option value="${esc(c._id)}">${esc(c.name)}</option>`).join('');
+  renderCloudList();
+ }catch(e){$('cloudList').innerHTML='<div class="hint">加载失败：'+esc(e.message)+'</div>'}
+}
+$('cloudRefresh').onclick=loadCloudList;
+$('cloudCat').onchange=renderCloudList;
+function renderCloudList(){
+ const sel=$('cloudCat').value;
+ const list=cloudProjs.filter(p=>sel===''?true:sel==='__none'?!p.categoryId:p.categoryId===sel);
+ $('cloudList').innerHTML=list.length?list.map(p=>{
+  const c=cloudCats.find(c=>c._id===p.categoryId);
+  return `<div class="cm-row">
+   <b title="${esc(p.name)}">${esc(p.name)}</b>
+   <span class="meta">${p.cols}×${p.rows}</span>
+   ${c?`<span class="cm-tag cat">${esc(c.name)}</span>`:''}
+   <span class="cm-tag ${p.online?'on':'off'}">${p.online?'已上架':'私有'}</span>
+   <button class="small primary" data-act="load" data-id="${esc(p.id)}" data-url="${esc(p.fileUrl||'')}">载入</button>
+  </div>`}).join(''):'<div class="hint">该筛选下暂无方案</div>';
+}
+$('cloudList').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-act="load"]');if(!b)return;
+ if(!b.dataset.url){$('status').textContent='该方案的文件还没上传完成，无法载入。';return}
+ $('status').textContent='正在从云端载入方案…';
+ fetchProjectData(b.dataset.url,b.dataset.id).then(data=>{
+  loadProject(data,b.dataset.id);
+  closeCloud();
+  $('status').textContent='方案已载入，可直接编辑；改完点「保存修改」即同步回云端。';
+ }).catch(err=>{$('status').textContent='方案载入失败：'+err.message});
 });
-
 // ============ 模块 10：图纸编辑器 ============
 // 画笔/橡皮直接点涂或拖拽连涂；裁剪按格子矩形拖拽（天然吸附网格，绝无半格）；
 // 撤销/重做保存整张网格快照（上限 50 步），Ctrl+Z / Ctrl+Y。
@@ -1660,7 +1700,6 @@ $('paletteSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
  renderPalette();
 });
 $('pickKeyBtn').textContent=pickKeyLabel();
-renderProjList();
 setTool('browse');
 </script>
 </body>
