@@ -134,7 +134,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 const projCache={};
 async function getProjCached(fileUrl){
  if(projCache[fileUrl])return projCache[fileUrl];
- const r=await fetch(fileUrl,{cache:'no-store'});
+ const r=await fetch(fileUrl+(fileUrl.includes('?')?'&':'?')+'r='+Date.now(),{cache:'no-store'});
  if(!r.ok)throw new Error('http '+r.status);
  const p=await r.json();
  projCache[fileUrl]=p;

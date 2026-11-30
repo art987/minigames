@@ -56,6 +56,27 @@ function fileUrl(key) {
   return `${QINIU_DOMAIN}/${key.split('/').map(encodeURIComponent).join('/')}`
 }
 
+// 七牛管理凭证（QBox 签名，用于 fusion 缓存刷新 API）
+function qiniuManageSign(pathAndQuery) {
+  const sign = qiniuSafe64(crypto.createHmac('sha1', QINIU_SK).update(pathAndQuery + '\n').digest())
+  return `QBox ${QINIU_AK}:${sign}`
+}
+
+// 覆盖上传后 URL 不变，CDN 边缘节点会继续返回旧缓存（默认缓存一年）：
+// 保存/覆盖完成后主动刷新 CDN 缓存，保证商城立即拿到最新版本。刷新失败不阻断保存。
+async function cdnRefresh(urls) {
+  try {
+    const r = await fetch('https://fusion.qiniuapi.com/v2/tune/refresh', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: qiniuManageSign('/v2/tune/refresh') },
+      body: JSON.stringify({ urls })
+    })
+    if (!r.ok) console.error('[pindou-upload-token] cdn refresh http', r.status, await r.text().catch(() => ''))
+  } catch (e) {
+    console.error('[pindou-upload-token] cdn refresh fail', e.message)
+  }
+}
+
 async function withCollection(name, fn) {
   try {
     return await fn()
@@ -157,6 +178,11 @@ exports.main = async (event) => {
       if (body.colorCount != null) patch.colorCount = Number(body.colorCount) || 0
       await withCollection('pindou_projects', () =>
         db.collection('pindou_projects').doc(docs.data[0]._id).update({ data: patch }))
+      // 刷新该方案相关文件的 CDN 缓存
+      const refreshUrls = []
+      const old = docs.data[0]
+      refreshUrls.push(patch.fileUrl || old.fileUrl, patch.thumbUrl || old.thumbUrl)
+      await cdnRefresh(refreshUrls.filter(Boolean))
       return response(true, { committed: true })
     }
 
