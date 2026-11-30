@@ -1107,15 +1107,14 @@ function makeThumbCanvas(){
  return c;
 }
 // 上传当前方案到云端（新建或覆盖同 id），返回 {id,projUrl}
+// 缩略图不再单独上传：商城/后台均由方案 JSON 实时渲染效果图
 async function uploadProjectFiles(id){
- const thumbBlob=await new Promise(res=>makeThumbCanvas().toBlob(b=>res(b),'image/jpeg',.8));
  const meta=await callFn('pindou-upload-token',id
   ?{action:'tokenForProject',id}
   :{action:'createProject',name:projName(),time:Date.now(),cols:result.cols,rows:result.rows,colorCount:result.palette.length});
  await qiniuPut(meta.uploadUrl,meta.projToken,meta.projKey,new Blob([projectJSON()],{type:'application/json'}));
- if(thumbBlob)await qiniuPut(meta.uploadUrl,meta.thumbToken,meta.thumbKey,thumbBlob);
  await callFn('pindou-upload-token',{action:'commitProject',id:meta.id,projUrl:meta.projUrl,
-  thumbUrl:thumbBlob?meta.thumbUrl:'',name:projName(),cols:result.cols,rows:result.rows,colorCount:result.palette.length});
+  name:projName(),cols:result.cols,rows:result.rows,colorCount:result.palette.length});
  return {id:meta.id,projUrl:meta.projUrl};
 }
 function loadMineIndex(){try{return JSON.parse(localStorage.getItem('pb-mine')||'[]')}catch(e){return []}}

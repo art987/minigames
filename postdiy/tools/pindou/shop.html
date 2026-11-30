@@ -24,7 +24,8 @@ a.backlink{text-decoration:none;color:#267c75;font-weight:bold;font-size:13px}
 .pcard{background:white;border:1px solid #e5e9ed;border-radius:11px;overflow:hidden;cursor:pointer;transition:box-shadow .15s,transform .15s;display:flex;flex-direction:column}
 .pcard:hover{box-shadow:0 6px 20px rgba(30,40,50,.12);transform:translateY(-2px)}
 .pcard .thumb{height:160px;background:#fafbfc;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.pcard .thumb img{max-width:100%;max-height:100%;object-fit:contain}
+.pcard .thumb canvas{max-width:100%;max-height:100%;image-rendering:pixelated}
+.pcard .thumb .ph{font-size:11px;color:#b6bfc7}
 .pcard .pbody{padding:11px 13px 13px;display:flex;flex-direction:column;gap:6px;flex:1}
 .pcard b{font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .pcard .intro{font-size:12px;color:#78838d;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:19px}
@@ -87,8 +88,7 @@ a.backlink{text-decoration:none;color:#267c75;font-weight:bold;font-size:13px}
  <div class="dbody">
   <div class="dleft">
    <div class="dtabs">
-    <button id="tabEff" class="active">效果图</button>
-    <button id="tabChart">拼豆图纸（网格 + 色号）</button>
+    <b style="font-size:13px;margin-right:6px">拼豆图纸（网格 + 色号）</b>
     <button class="small" id="zoomOut" title="缩小">－</button>
     <button class="small" id="zoomIn" title="放大">＋</button>
     <button class="small" id="zoomFit" title="缩放适应窗口，整图可见">适应</button>
@@ -108,16 +108,52 @@ const $=id=>document.getElementById(id);
 const API='https://api.peacelove.top';
 const CACHE_KEY='pb-shop-catalog';
 let catalog={version:'',categories:[],projects:[]};
-let curCat='',curDetail=null,cellSize=24,highlightId=null,legendHits=[],effScale=10;
+let curCat='',curDetail=null,cellSize=24,highlightId=null,legendHits=[];
 
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-// 缩略图加载失败（含 CDN 偶发坏响应被浏览器 ORB 拦截）：自动带时间戳重试一次，仍失败则隐藏
-window.orbRetry=im=>{
- if(im.dataset.retried){im.style.display='none';return}
- im.dataset.retried='1';
- const u=im.src;
- im.src=u+(u.includes('?')?'&':'?')+'r='+Date.now();
-};
+// 方案 JSON 加载（带会话缓存 + 3 并发限制）：卡片缩略图与详情弹窗共用
+const projCache={};
+const projQueue=[];let projLoading=0;
+const projUrlOf=id=>'https://7ncdn.peacelove.top/pindou/proj/'+encodeURIComponent(id)+'.json';
+function getProj(id,projUrl){
+ if(projCache[id])return Promise.resolve(projCache[id]);
+ return new Promise((res,rej)=>{
+  projQueue.push({id,projUrl:projUrl||projUrlOf(id),res,rej});
+  pumpProj();
+ });
+}
+function pumpProj(){
+ while(projLoading<3&&projQueue.length){
+  const t=projQueue.shift();projLoading++;
+  fetchProjectData(t.projUrl,t.id)
+   .then(p=>{projCache[t.id]=p;t.res(p)})
+   .catch(e=>t.rej(e))
+   .finally(()=>{projLoading--;pumpProj()});
+ }
+}
+// 由方案 JSON 实时渲染效果图（卡片缩略图）
+function effectCanvas(proj,maxW,maxH){
+ const cols=proj.gridInfo.cols,rows=proj.gridInfo.rows;
+ const s=Math.max(1,Math.floor(Math.min(maxW/cols,maxH/rows)));
+ const c=document.createElement('canvas');c.width=cols*s;c.height=rows*s;
+ drawCells(proj,c.getContext('2d'),0,0,s);
+ return c;
+}
+async function renderThumbs(){
+ for(const card of document.querySelectorAll('.pcard')){
+  const id=card.dataset.id;
+  const thumb=card.querySelector('.thumb');
+  if(!thumb)continue;
+  try{
+   const proj=await getProj(id);
+   if(!card.isConnected)continue;
+   thumb.innerHTML='';
+   thumb.append(effectCanvas(proj,320,150));
+  }catch(e){
+   if(card.isConnected)thumb.innerHTML='<span class="ph">加载失败</span>';
+  }
+ }
+}
 let statusTimer=null;
 function showStatus(msg){
  $('status').textContent=msg;$('status').classList.add('show');
@@ -174,7 +210,7 @@ function renderGrid(){
   // 付费字段预留：price 后续接入支付时由后台下发；当前全部免费可看
   const priceHtml=p.price!=null?`<span class="price-tag">￥${esc(p.price)}</span>`:'<span class="price-tag">免费</span>';
   return `<div class="pcard" data-id="${esc(p.id)}">
-   <div class="thumb"><img src="${esc(p.thumbUrl)}" alt="" loading="lazy" onerror="orbRetry(this)"></div>
+   <div class="thumb"><span class="ph">渲染中…</span></div>
    <div class="pbody">
     <b title="${esc(p.name)}">${esc(p.name)}</b>
     <div class="intro">${esc(p.intro)||'暂无介绍'}</div>
@@ -182,6 +218,7 @@ function renderGrid(){
    </div>
   </div>`;
  }).join(''):'<div class="empty" style="grid-column:1/-1">该分类下暂无上架方案</div>';
+ renderThumbs(); // 缩略图由方案 JSON 实时渲染
 }
 $('catBar').addEventListener('click',e=>{
  const b=e.target.closest('button[data-cat]');if(!b)return;
@@ -204,9 +241,9 @@ async function openDetail(meta){
  $('stage').innerHTML='<div class="empty">加载方案中…</div>';
  $('palList').innerHTML='';$('palCount').textContent='…';
  curDetail={meta,proj:null};highlightId=null;cellSize=24;
- setTab(true);
+ renderStage();
  try{
-  const proj=await fetchProjectData('https://7ncdn.peacelove.top/pindou/proj/'+encodeURIComponent(meta.id)+'.json',meta.id);
+  const proj=await getProj(meta.id);
   if(!curDetail||curDetail.meta.id!==meta.id)return; // 已切换其他方案
   curDetail.proj=proj;
   cellSize=fitChartSize(); // 打开即整图适配可见
@@ -220,33 +257,15 @@ function closeDetail(){$('mask').style.display='none';$('detail').style.display=
 $('detailClose').onclick=closeDetail;
 $('mask').onclick=closeDetail;
 
-function setTab(isEff){
- $('tabEff').classList.toggle('active',isEff);
- $('tabChart').classList.toggle('active',!isEff);
- if(curDetail)renderStage();
-}
-$('tabEff').onclick=()=>setTab(true);
-$('tabChart').onclick=()=>setTab(false);
-
-// 渲染主视图：效果图（放大色块）或完整图纸（网格线+色号+行列坐标+配色图例）
+// 渲染主视图：完整图纸（网格线+色号+行列坐标+配色图例），整图适配
 function renderStage(){
  if(!curDetail)return;
  const stage=$('stage');
- if(!curDetail.proj)return;
+ if(!curDetail.proj){stage.innerHTML='<div class="empty">加载方案中…</div>';return}
  const proj=curDetail.proj;
- const cols=proj.gridInfo.cols,rows=proj.gridInfo.rows;
  stage.innerHTML='';
- if($('tabEff').classList.contains('active')){
-  // 效果图：纯色块放大，最近邻插值保持像素感；按弹窗大小适配整图可见
-  const s=Math.max(1,Math.min(24,Math.floor(Math.min((stage.clientWidth-24)/cols,(stage.clientHeight-24)/rows))));
-  effScale=s;
-  const c=document.createElement('canvas');c.width=cols*s;c.height=rows*s;
-  drawCells(proj,c.getContext('2d'),0,0,s);
-  c.style.margin='auto';stage.append(c);
- }else{
-  const c=drawChartCanvas(proj,cellSize);
-  c.style.margin='auto';stage.append(c);
- }
+ const c=drawChartCanvas(proj,cellSize);
+ c.style.margin='auto';stage.append(c);
 }
 // 按当前高亮状态画色块网格（offset 为画布上的网格原点，效果图与图纸共用）
 function drawCells(proj,x,ox,oy,size){
@@ -345,11 +364,11 @@ function drawChartCanvas(proj,size){
 }
 function zoomChart(d){
  cellSize=Math.max(8,Math.min(48,cellSize+d));
- if(curDetail&&curDetail.proj&&!$('tabEff').classList.contains('active'))renderStage();
+ if(curDetail&&curDetail.proj)renderStage();
 }
 $('zoomIn').onclick=()=>zoomChart(4);
 $('zoomOut').onclick=()=>zoomChart(-4);
-$('zoomFit').onclick=()=>{cellSize=fitChartSize();if(curDetail&&curDetail.proj&&!$('tabEff').classList.contains('active'))renderStage()};
+$('zoomFit').onclick=()=>{cellSize=fitChartSize();if(curDetail&&curDetail.proj)renderStage()};
 
 // 单色高亮：再次点击同一颜色取消；其余颜色变淡，便于看清该颜色分布
 function toggleHighlight(id){
@@ -363,7 +382,7 @@ $('palList').addEventListener('click',e=>{
  const row=e.target.closest('.palerow');
  if(row&&curDetail&&curDetail.proj)toggleHighlight(row.dataset.id);
 });
-// 画布点击：图纸模式点色块/图例取色高亮；效果图模式点色块同样高亮
+// 画布点击：点色块取该格颜色高亮；点底部图例同样高亮
 $('stage').addEventListener('click',e=>{
  if(!curDetail||!curDetail.proj)return;
  const c=e.target.closest('canvas');if(!c)return;
@@ -371,18 +390,14 @@ $('stage').addEventListener('click',e=>{
  const mx=(e.clientX-rect.left)*(c.width/rect.width);
  const my=(e.clientY-rect.top)*(c.height/rect.height);
  const proj=curDetail.proj;
- const chartActive=!$('tabEff').classList.contains('active');
- const size=chartActive?cellSize:effScale;
- const ox=chartActive?35:0,oy=chartActive?28:0;
+ const size=cellSize,ox=35,oy=28;
  const gx=Math.floor((mx-ox)/size),gy=Math.floor((my-oy)/size);
  if(gx>=0&&gx<proj.gridInfo.cols&&gy>=0&&gy<proj.gridInfo.rows){
   toggleHighlight(proj.grid[gy][gx]||null);
   return;
  }
- if(chartActive){
-  const hit=legendHits.find(h=>mx>=h.x&&mx<=h.x2&&my>=h.y&&my<=h.y2);
-  if(hit)toggleHighlight(hit.id);
- }
+ const hit=legendHits.find(h=>mx>=h.x&&mx<=h.x2&&my>=h.y&&my<=h.y2);
+ if(hit)toggleHighlight(hit.id);
 });
 
 function renderPalette(proj){
