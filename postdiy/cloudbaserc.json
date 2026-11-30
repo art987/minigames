@@ -242,6 +242,39 @@
       "vpc": {},
       "installDependency": false,
       "deployMethod": "cos"
+    },
+    {
+      "name": "pindou-catalog",
+      "runtime": "Nodejs18.15",
+      "handler": "index.main",
+      "timeout": 20,
+      "memorySize": 256,
+      "environment": {},
+      "vpc": {},
+      "installDependency": false,
+      "deployMethod": "cos"
+    },
+    {
+      "name": "pindou-manage",
+      "runtime": "Nodejs18.15",
+      "handler": "index.main",
+      "timeout": 30,
+      "memorySize": 256,
+      "environment": {},
+      "vpc": {},
+      "installDependency": false,
+      "deployMethod": "cos"
+    },
+    {
+      "name": "pindou-upload-token",
+      "runtime": "Nodejs18.15",
+      "handler": "index.main",
+      "timeout": 20,
+      "memorySize": 256,
+      "environment": {},
+      "vpc": {},
+      "installDependency": false,
+      "deployMethod": "cos"
     }
   ]
 }

@@ -1,0 +1,1661 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PIXEL BEAD 2.1 - 智能拼豆重建</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f7;color:#26313b;font:14px Arial,"Microsoft YaHei",sans-serif}
+header{height:62px;background:white;border-bottom:1px solid #e3e8ed;padding:0 22px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:20px;font-weight:bold;letter-spacing:1px}
+.logo span{color:#278477}
+button,select,input{font:inherit}
+button{border:1px solid #dce3e8;border-radius:7px;padding:8px 12px;background:white;cursor:pointer}
+button.primary{background:#267c75;color:white;border-color:#267c75}
+button:disabled{opacity:.4;cursor:not-allowed}
+main{max-width:1500px;margin:18px auto;padding:0 14px}
+.layout{display:grid;grid-template-columns:270px minmax(350px,1fr) 260px;gap:14px}
+.panel{background:white;border:1px solid #e5e9ed;border-radius:11px;padding:15px;min-width:0}
+h3{font-size:14px;margin:0 0 13px}
+.section{padding-bottom:15px;margin-bottom:15px;border-bottom:1px solid #edf0f2}
+.upload{display:block;text-align:center;border:2px dashed #b5cbc6;border-radius:9px;padding:22px 8px;background:#f7fbfa;cursor:pointer}
+.upload input{display:none}
+.field{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:11px 0}
+.field label{font-size:12px;color:#596572}
+.field input,.field select{width:105px;padding:7px;border:1px solid #ddd;border-radius:6px}
+.hint{font-size:11px;color:#78838d;line-height:1.7;margin-top:8px}
+.actions{display:flex;gap:7px;margin-top:12px}
+.actions button{flex:1}
+#candidates button{margin:3px 2px}
+#candidates button.active{background:#e6f2f0;border-color:#278477;color:#176a65;font-weight:bold}
+.stepper{display:flex;gap:4px;align-items:center}
+.stepper button{width:28px;padding:7px 0;text-align:center;font-size:14px;font-weight:bold;flex:none}
+.stepper input{width:56px;text-align:center;padding:7px 2px}
+#colorCount.custom{color:#267c75;font-weight:bold;border-color:#267c75;background:#f2f9f8}
+.seg{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+.seg button{flex:1;padding:7px 4px;font-size:12px;min-width:36px}
+.seg button.active{background:#e6f2f0;border-color:#278477;color:#176a65;font-weight:bold}
+.field.col{display:block}
+.field.col label{display:block;margin-bottom:6px}
+/* ===== 方案编辑：工具条 / 色行操作按钮 / 方案列表 ===== */
+#editBar{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap;align-items:center;font-weight:normal}
+#editBar button{padding:4px 8px;font-size:11px}
+#editBar button.active{background:#e6f2f0;border-color:#278477;color:#176a65;font-weight:bold}
+#brushInfo{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#596572}
+#brushInfo i{width:14px;height:14px;border-radius:3px;border:1px solid #9aa5ad;display:inline-block}
+.rowops{display:flex;gap:3px}
+.rowops button{padding:2px 5px;font-size:11px;border-radius:4px}
+/* 裁剪确认/取消 与 扩展面板 */
+#applyCrop{background:#267c75;color:white;border-color:#267c75;font-weight:bold;padding:4px 10px}
+#cancelCrop{padding:4px 10px}
+#expandPanel{display:none;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 12px;background:#f7fbfa;border-bottom:1px solid #e3e8ed;font-size:12px}
+#expandPanel>b{flex:none}
+#expandPanel [data-tpl]{padding:5px 8px;font-size:12px}
+#expandPanel [data-tpl]:hover{border-color:#278477;color:#176a65}
+.estepper{display:flex;gap:3px;align-items:center}
+.estepper button{width:26px;padding:5px 0;font-weight:bold;flex:none}
+.estepper input{width:52px;text-align:center;padding:5px 2px;border:1px solid #ddd;border-radius:6px}
+#expandWarn{color:#d43a2f;font-weight:bold;width:100%;line-height:1.5}
+/* ===== 导入前调整弹窗：轻量卡片，无遮罩，纯渐隐渐显 ===== */
+#preEditModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:50;background:white;border:1px solid #e3e8ed;border-radius:11px;box-shadow:0 10px 40px rgba(30,40,50,.18);padding:14px;width:min(680px,94vw);display:none;opacity:0;transition:opacity .18s}
+#preEditModal.show{display:block}
+#preEditModal.visible{opacity:1}
+.pe-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.pe-head b{font-size:14px}
+.pe-head button{width:26px;height:26px;padding:0;font-size:14px;line-height:1;border-radius:6px}
+#peCanvasWrap{background:#f2f4f6;border-radius:8px;display:flex;align-items:center;justify-content:center;max-height:396px;overflow:hidden;margin-bottom:8px;min-height:120px}
+#peCanvas{max-width:100%;max-height:380px;cursor:crosshair;display:block}
+.pe-ctrl{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:12px}
+.pe-ctrl label{width:46px;color:#596572;flex:none}
+.pe-ctrl input[type=range]{flex:1;accent-color:#267c75}
+.pe-ctrl output{width:52px;text-align:right;color:#267c75;font-weight:bold;flex:none}
+#peStatus{font-size:11px;color:#78838d;margin-top:6px;min-height:15px}
+.pe-foot{display:flex;gap:8px;margin-top:8px}
+.pe-foot button{flex:1}
+.colorrow .swatch{cursor:pointer}
+.colorrow.brush .swatch{outline:2px solid #278477;outline-offset:1px}
+#palette.replacing .swatch{outline:2px dashed #d97b29}
+.projrow{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #eee;font-size:12px}
+.projrow canvas{border:1px solid #ddd;background:#fff;flex:none}
+.projrow .pinfo{flex:1;min-width:0}
+.projrow .pinfo b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.projrow button{padding:3px 6px;font-size:11px;flex:none}
+.workspace-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.compare{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.view{background:#edf0f2;border-radius:9px;overflow:auto;min-width:0}
+.view-title{background:#f7f8f9;padding:9px;font-weight:bold;font-size:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.view-body{height:420px;display:flex;align-items:center;justify-content:center;padding:8px;overflow:auto}
+canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:contain}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:12px}
+.stat{background:#f5f7f8;border-radius:7px;padding:10px}
+.stat b{font-size:17px;display:block}
+.stat small{color:#78838d;font-size:11px}
+.palette{max-height:490px;overflow:auto}
+.colorrow{display:grid;grid-template-columns:22px 30px 1fr auto auto auto auto;gap:4px;align-items:center;padding:7px 0;border-bottom:1px solid #eee;font-size:12px}
+.swatch{height:23px;border:1px solid #ddd;border-radius:4px}
+.status{font-size:12px;color:#74818b;margin-top:8px;line-height:1.5}
+.chart{overflow:auto;max-height:700px}
+.chart canvas{max-width:none;max-height:none}
+/* 图纸页：左图纸（可缩放）+ 右原图参考 */
+#chartArea{display:flex;align-items:stretch;padding:0}
+#chartMain{flex:1;min-width:0;display:flex;flex-direction:column}
+#chartMain .view-body{flex:1;overflow:auto}
+#chartSide{width:190px;flex:none;border-left:1px solid #e3e8ed;background:#f7f8f9;display:flex;flex-direction:column}
+#chartSide .view-title{flex:none}
+#chartSideBody{flex:1;overflow:auto;padding:8px;max-height:700px;height:auto;align-items:flex-start;justify-content:flex-start}
+#chartSideBody canvas{image-rendering:auto;max-width:100%;height:auto;display:block;margin:0 auto}
+.section.locked{opacity:.5}
+.section.locked .field input,.section.locked .stepper button,.section.locked .seg button,.section.locked .actions button,.section.locked #candidates button{pointer-events:none}
+.section.locked .field input,.section.locked .seg button{background:#f2f4f6;color:#98a1a9}
+@media(max-width:1000px){.layout{grid-template-columns:250px 1fr}.right{grid-column:1/-1}.compare{grid-template-columns:1fr 1fr}}
+@media(max-width:680px){.layout{grid-template-columns:1fr}.compare{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.right{grid-column:auto}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">PIXEL <span>BEAD</span> <small style="font-size:11px;color:#89939c">2.1 RECONSTRUCTION</small></div>
+ <div style="display:flex;gap:10px;align-items:center">
+  <a href="shop.html" style="text-decoration:none;color:#267c75;font-weight:bold;border:1px solid #bcd9d4;background:#f2f9f8;border-radius:7px;padding:8px 14px">拼豆商城</a>
+  <button class="primary" id="exportMain" disabled>导出拼豆图纸 PNG</button>
+ </div>
+</header>
+<main>
+<div class="layout">
+
+<aside class="panel">
+ <div class="section">
+  <h3>① 上传原图</h3>
+  <label class="upload">
+   <div style="font-size:26px">＋</div>
+   <b>点击上传图片</b>
+   <div class="hint">PNG / JPG / WEBP</div>
+   <input id="file" type="file" accept="image/*">
+  </label>
+  <div id="fileInfo" class="status">尚未上传</div>
+ </div>
+
+ <div class="section" id="rebuildParams">
+  <h3>② 重建参数</h3>
+  <div class="field"><label>网格列数</label><span class="stepper"><button type="button" data-step="-1" data-for="cols">−</button><input id="cols" type="number" min="8" max="240" value="64"><button type="button" data-step="1" data-for="cols">＋</button></span></div>
+  <div class="field"><label>网格行数</label><span class="stepper"><button type="button" data-step="-1" data-for="rows">−</button><input id="rows" type="number" min="8" max="240" value="36"><button type="button" data-step="1" data-for="rows">＋</button></span></div>
+  <div class="field col"><label>颜色数量</label>
+   <span class="seg" id="colorSeg" style="margin-bottom:6px"><button data-v="6">6</button><button data-v="12">12</button><button data-v="16">16</button><button data-v="18">18</button><button data-v="20">20</button><button data-v="24">24</button></span>
+   <span class="stepper"><button type="button" data-step="-1" data-for="colorCount">−</button><input id="colorCount" type="number" min="2" max="64" value="18"><button type="button" data-step="1" data-for="colorCount">＋</button></span>
+  </div>
+  <div class="field col"><label>重建模式</label>
+   <div class="seg" id="modeSeg">
+    <button data-v="balanced">均衡</button><button data-v="outline">轮廓</button><button data-v="detail">细节</button><button data-v="simple">简洁</button>
+   </div>
+   <input type="hidden" id="mode" value="balanced">
+  </div>
+  <div class="actions">
+   <button id="recommend" disabled>推荐网格</button>
+   <button class="primary" id="build" disabled>开始重建</button>
+  </div>
+  <div id="status" class="status"></div>
+ </div>
+
+ <div class="section" id="candidatesSection">
+  <h3>③ 网格方案</h3>
+  <div id="candidates" class="hint">上传图片后生成候选方案</div>
+  <div class="hint">自动根据原图宽高比推荐三个分辨率。也可以手动调整行列数。</div>
+ </div>
+
+ <div class="section">
+  <h3>④ 图纸设置</h3>
+  <div class="field"><label>单格尺寸</label><input id="cellSize" type="number" value="24" min="12" max="48"></div>
+  <label class="hint"><input type="checkbox" id="showCode" checked> 显示颜色编号</label><br>
+  <label class="hint"><input type="checkbox" id="showGrid" checked> 显示网格线</label><br>
+  <label class="hint"><input type="checkbox" id="showCoord" checked> 显示行列坐标</label>
+  <div class="field" style="margin-top:10px"><label>取色快捷键</label><button id="pickKeyBtn" type="button" style="width:105px">I</button></div>
+  <label class="hint">点击按钮后按新按键即可自定义；取色=按住该键点击画布（Alt 也可用）</label>
+  <button id="refresh" disabled style="width:100%;margin-top:10px">更新图纸</button>
+ </div>
+
+ <div class="section">
+  <h3>⑤ 方案管理</h3>
+  <div class="field"><label>方案名称</label><input id="projName" placeholder="未命名方案" style="width:130px"></div>
+  <div class="actions">
+   <button id="saveProj" disabled>保存方案</button>
+   <button id="exportProj" disabled>导出文件</button>
+  </div>
+  <button id="importProj" style="width:100%;margin-top:7px">导入方案文件</button>
+  <input id="projFile" type="file" accept=".json,application/json" style="display:none">
+  <div id="projList" style="margin-top:8px"></div>
+  <div class="hint">方案保存到云端服务器（默认私有，需在商城后台上架才对外可见），也可导出为 .pbproj.json 文件分享。</div>
+ </div>
+</aside>
+
+<section class="panel">
+ <div class="workspace-title">
+  <h3 style="margin:0">重建工作台</h3>
+  <div>
+   <button id="compareTab" class="primary">前后对比</button>
+   <button id="chartTab">拼豆图纸</button>
+   <button id="saveChanges" disabled title="把当前修改保存回载入的方案（覆盖原版本，不产生新方案）">保存修改</button>
+  </div>
+ </div>
+
+ <div id="compare">
+  <div class="compare">
+   <div class="view">
+    <div class="view-title">① 原始图片</div>
+    <div class="view-body" id="originalView">等待上传</div>
+   </div>
+   <div class="view">
+    <div class="view-title">② 拼豆图纸（缩略）</div>
+    <div class="view-body" id="chartMiniView">等待重建</div>
+   </div>
+   <div class="view">
+    <div class="view-title">③ 拼豆重建效果</div>
+    <div class="view-body" id="resultView">等待重建</div>
+   </div>
+  </div>
+ </div>
+ <div id="chartArea" class="view chart" style="display:none">
+  <div id="chartMain">
+   <div class="view-title">拼豆图纸
+    <span id="editBar">
+     <button type="button" data-tool="browse" class="active">浏览</button>
+     <button type="button" data-tool="brush">画笔</button>
+     <button type="button" data-tool="eraser">橡皮</button>
+     <button type="button" data-tool="picker" title="点击画布取出该格颜色设为画笔；按住快捷键（默认 I，可在图纸设置中自定义）或 Alt 点击画布都可快速取色">取色</button>
+     <button type="button" data-tool="crop">裁剪</button>
+     <button type="button" data-tool="expand" title="选择常用尺寸模板扩展画布，原内容自动居中，可用加减按钮按 10 微调">扩展</button>
+     <button type="button" id="undoBtn" disabled>↶撤销</button>
+     <button type="button" id="redoBtn" disabled>↷重做</button>
+     <button type="button" id="applyCrop" style="display:none">确认裁剪</button>
+     <button type="button" id="cancelCrop" style="display:none">取消</button>
+     <button type="button" id="zoomOut" title="缩小图纸">－</button>
+     <button type="button" id="zoomIn" title="放大图纸">＋</button>
+     <button type="button" id="zoomFit" title="恢复默认单格尺寸">还原</button>
+     <span id="brushInfo" style="display:none"><i></i><em></em></span>
+    </span>
+   </div>
+   <div id="expandPanel">
+    <b>扩展画布</b>
+    <span class="hint" id="expandCur" style="margin:0"></span>
+    <span style="margin-left:4px">预设：</span>
+    <button type="button" data-tpl data-w="50" data-h="50">50×50</button>
+    <button type="button" data-tpl data-w="64" data-h="64">64×64</button>
+    <button type="button" data-tpl data-w="80" data-h="80">80×80</button>
+    <button type="button" data-tpl data-w="100" data-h="100">100×100</button>
+    <button type="button" data-tpl data-w="120" data-h="120">120×120</button>
+    <span style="margin-left:6px">列</span>
+    <span class="estepper"><button type="button" data-step="-10" data-for="expCols">−</button><input id="expCols" type="number" min="8" max="240"><button type="button" data-step="10" data-for="expCols">＋</button></span>
+    <span>行</span>
+    <span class="estepper"><button type="button" data-step="-10" data-for="expRows">−</button><input id="expRows" type="number" min="8" max="240"><button type="button" data-step="10" data-for="expRows">＋</button></span>
+    <button type="button" id="applyExpandBtn" class="primary">确认扩展</button>
+    <button type="button" id="cancelExpand">取消</button>
+    <span id="expandWarn"></span>
+   </div>
+   <div class="view-body" id="chartView" style="justify-content:flex-start;align-items:flex-start"></div>
+  </div>
+  <div id="chartSide">
+   <div class="view-title">原图参考</div>
+   <div class="view-body" id="chartSideBody"><span class="hint">无原图</span></div>
+  </div>
+ </div>
+
+ <div class="stats">
+  <div class="stat"><b id="statGrid">—</b><small>网格尺寸</small></div>
+  <div class="stat"><b id="statTotal">—</b><small>拼豆总数</small></div>
+  <div class="stat"><b id="statColors">—</b><small>实际颜色数</small></div>
+  <div class="stat"><b id="statError">—</b><small>平均 LAB 色差</small></div>
+ </div>
+ <div class="hint">色差是采样颜色与最终调色板之间的平均 LAB 距离，并不等于主观视觉相似度。</div>
+</section>
+
+<aside class="panel right">
+ <div class="section">
+  <h3>⑥ 颜色统计</h3>
+  <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
+   <div class="seg" id="paletteSeg" style="flex:1">
+    <button data-v="color" class="active">按颜色</button><button data-v="count">按数量</button>
+   </div>
+   <button id="addColorBtn" type="button" title="添加自定义颜色" style="padding:6px 9px;font-size:12px;flex:none">＋色</button>
+  </div>
+  <div id="addColorPanel" style="display:none;margin-bottom:8px">
+   <div style="display:flex;gap:6px;align-items:center">
+    <input type="color" id="newColorPick" value="#FF8800" title="取色盘" style="width:38px;height:32px;padding:2px;flex:none">
+    <input type="text" id="newColorHex" value="#FF8800" maxlength="7" placeholder="#FF8800" title="直接输入 HEX 颜色值" style="flex:1;min-width:0;padding:6px;border:1px solid #ddd;border-radius:6px">
+    <button id="addColorOk" type="button" class="primary" style="padding:6px 10px;font-size:12px;flex:none">添加</button>
+    <button id="addColorCancel" type="button" style="padding:6px 10px;font-size:12px;flex:none">取消</button>
+   </div>
+   <div class="hint">取色盘选色或直接输入 HEX；添加后自动设为画笔，手动添加的颜色不会被自动清理。</div>
+  </div>
+  <div id="palette" class="palette">重建后显示颜色统计</div>
+ </div>
+ <div class="section">
+  <h3>⑦ 导出数据</h3>
+  <div class="actions">
+   <button id="json" disabled>JSON</button>
+   <button id="csv" disabled>CSV</button>
+  </div>
+  <div class="actions">
+   <button id="png" disabled>图纸 PNG</button>
+   <button id="rawPng" disabled>纯图 PNG</button>
+  </div>
+  <div id="exportStatus" class="status"></div>
+ </div>
+ <div class="section">
+  <h3>算法说明</h3>
+  <div class="hint">
+   1. 检测原图像素块的周期与偏移（网格对齐分析）。<br>
+   2. 单元格内做主色直方图采样，避免边界混色。<br>
+   3. 转换 LAB 色彩空间并聚类压缩颜色。<br>
+   4. 结合边缘保护的邻域优化。<br>
+   5. 输出严格二维颜色矩阵。
+  </div>
+ </div>
+</aside>
+
+</div>
+</main>
+
+<div id="preEditModal">
+ <div class="pe-head"><b>导入前调整</b><button type="button" id="peClose" title="取消导入并关闭">✕</button></div>
+ <div id="peCanvasWrap"><canvas id="peCanvas"></canvas></div>
+ <div class="pe-ctrl"><label>色相</label><input type="range" id="peHue" min="-180" max="180" value="0"><output id="peHueV">0°</output></div>
+ <div class="pe-ctrl"><label>饱和度</label><input type="range" id="peSat" min="0" max="200" value="100"><output id="peSatV">100%</output></div>
+ <div class="pe-ctrl"><label>对比度</label><input type="range" id="peCon" min="20" max="200" value="100"><output id="peConV">100%</output></div>
+ <div class="pe-ctrl"><label>明度</label><input type="range" id="peBri" min="20" max="200" value="100"><output id="peBriV">100%</output></div>
+ <div id="peStatus">在图上拖动框选裁剪区域；不选则使用整张图，调整效果实时预览。</div>
+ <div class="pe-foot">
+  <button type="button" id="peReset">重置</button>
+  <button type="button" id="peFull">全图</button>
+  <button type="button" id="peOk" class="primary">确认导入</button>
+ </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let image=null,sourceCanvas=null,sourceData=null,result=null,candidates=[],gridDetect=null,rebuilding=false;
+let sourceName='原图';
+// 方案编辑器状态：tool 工具 / brush 画笔颜色id / cropStart·cropRect 裁剪选区 / cropDrag 裁剪拖拽状态 /
+// undo·redo 网格快照栈 / replaceSrc 待替换颜色id / cell·margin·top·chartCanvas 供坐标换算
+let edit={tool:'browse',brush:null,cropStart:null,cropRect:null,cropDrag:null,undo:[],redo:[],replaceSrc:null,cell:0,margin:0,top:0,chartCanvas:null,highlight:null};
+// 调色板排序：color=按色环/饱和度/明暗（相近色相邻，便于合并替换）；count=按数量
+let paletteSort='color';
+
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function rgbLab(r,g,b){
+ let f=v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)};
+ let R=f(r),G=f(g),B=f(b);
+ let x=(R*.4124+G*.3576+B*.1805)/.95047;
+ let y=R*.2126+G*.7152+B*.0722;
+ let z=(R*.0193+G*.1192+B*.9505)/1.08883;
+ let t=v=>v>.008856?Math.cbrt(v):7.787*v+16/116;
+ let X=t(x),Y=t(y),Z=t(z);
+ return [116*Y-16,500*(X-Y),200*(Y-Z)];
+}
+function labRgb(L,a,b){
+ let fy=(L+16)/116,fx=a/500+fy,fz=fy-b/200;
+ let inv=t=>t**3>.008856?t**3:(t-16/116)/7.787;
+ let x=.95047*inv(fx),y=inv(fy),z=1.08883*inv(fz);
+ let R=x*3.2406-y*1.5372-z*.4986;
+ let G=-x*.9689+y*1.8758+z*.0415;
+ let B=x*.0557-y*.204+z*1.057;
+ let gamma=v=>Math.round(255*clamp(v<=.0031308?12.92*v:1.055*Math.pow(Math.max(0,v),1/2.4)-.055,0,1));
+ return [gamma(R),gamma(G),gamma(B)];
+}
+function distance(a,b){
+ return Math.sqrt((a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2);
+}
+function codeName(i){
+ return String.fromCharCode(65+Math.floor(i/9))+String(i%9+1);
+}
+function hex(rgb){
+ return '#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+}
+
+$('file').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ const url=URL.createObjectURL(f),im=new Image();
+ im.onload=()=>{URL.revokeObjectURL(url);peOpen(im,f.name)}; // 先进入导入前调整弹窗
+ im.src=url;
+ e.target.value='';
+};
+// 载入（可能经过导入前调整的）图片，走检测网格 + 重建流程
+function loadImportedImage(src,name){
+ sourceName=name;
+ $('saveChanges').disabled=true; // 新上传图片不属于任何已存方案
+ image=src;
+ sourceCanvas=document.createElement('canvas');
+ sourceCanvas.width=src.width;sourceCanvas.height=src.height;
+ const ctx=sourceCanvas.getContext('2d',{willReadFrequently:true});
+ ctx.drawImage(src,0,0);
+ sourceData=ctx.getImageData(0,0,sourceCanvas.width,sourceCanvas.height);
+ gridDetect=detectGrid();
+ if(gridDetect){
+  $('fileInfo').textContent=`${sourceCanvas.width} × ${sourceCanvas.height}px · 检测到像素块约 ${gridDetect.cellW}×${gridDetect.cellH}px，真实网格 ${gridDetect.cols}×${gridDetect.rows}`;
+  $('cols').value=clamp(gridDetect.cols,16,240);
+  $('rows').value=clamp(gridDetect.rows,16,240);
+ }else{
+  $('fileInfo').textContent=`${sourceCanvas.width} × ${sourceCanvas.height}px · 未检测到明显像素块结构，将按均匀网格重建`;
+  $('cols').value=64;
+  $('rows').value=Math.max(16,Math.round(64*sourceCanvas.height/sourceCanvas.width));
+ }
+ $('build').disabled=false;$('recommend').disabled=false;$('refresh').disabled=false;
+ setRebuildEnabled(true);
+ drawOriginal();drawOriginalSide();makeCandidates();rebuild();
+ $('status').textContent='图片已载入，自动按检测网格重建中…';
+}
+
+// ============ 导入前调整：裁剪 + 色相/饱和度/对比度/明度，确认后才真正导入 ============
+const pe={src:null,name:'',crop:null,drag:null,scale:1};
+function peFilter(){
+ return `hue-rotate(${$('peHue').value}deg) saturate(${$('peSat').value}%) contrast(${$('peCon').value}%) brightness(${$('peBri').value}%)`;
+}
+function peSyncLabels(){
+ $('peHueV').textContent=$('peHue').value+'°';
+ $('peSatV').textContent=$('peSat').value+'%';
+ $('peConV').textContent=$('peCon').value+'%';
+ $('peBriV').textContent=$('peBri').value+'%';
+}
+function peOpen(src,name){
+ pe.src=src;pe.name=name;pe.crop=null;pe.drag=null;
+ $('peHue').value=0;$('peSat').value=100;$('peCon').value=100;$('peBri').value=100;
+ peSyncLabels();
+ $('preEditModal').classList.add('show'); // 先显示才能取到容器宽度
+ peRender();
+ requestAnimationFrame(()=>$('preEditModal').classList.add('visible'));
+ $('status').textContent='请在弹窗中裁剪/调整图片，点「确认导入」后生效。';
+}
+function peClose(){
+ const m=$('preEditModal');
+ m.classList.remove('visible');
+ setTimeout(()=>m.classList.remove('show'),180);
+}
+function peRender(){
+ const s=pe.src;if(!s)return;
+ const wrap=$('peCanvasWrap'),c=$('peCanvas');
+ const k=Math.min(Math.max(200,wrap.clientWidth-16)/s.width,380/s.height,1);
+ pe.scale=k;
+ c.width=Math.max(1,Math.round(s.width*k));c.height=Math.max(1,Math.round(s.height*k));
+ const x=c.getContext('2d');
+ x.filter=peFilter();
+ x.drawImage(s,0,0,c.width,c.height);
+ x.filter='none';
+ if(pe.crop){ // 选区外罩暗，红框标出裁剪区域；四周画锚点供微调
+  const r=peCropRect();
+  x.save();x.beginPath();
+  x.rect(0,0,c.width,c.height);
+  x.rect(r.x0*k,r.y0*k,(r.x1-r.x0)*k,(r.y1-r.y0)*k);
+  x.fillStyle='rgba(0,0,0,.45)';x.fill('evenodd');x.restore();
+  x.strokeStyle='#e05545';x.lineWidth=2;
+  x.strokeRect(r.x0*k,r.y0*k,(r.x1-r.x0)*k,(r.y1-r.y0)*k);
+  x.lineWidth=1;
+  peHandles().forEach(h=>{ // 白底红边锚点：四角 + 四边中点
+   x.fillStyle='#fff';x.fillRect(h.x*k-4,h.y*k-4,8,8);
+   x.strokeStyle='#e05545';x.strokeRect(h.x*k-4,h.y*k-4,8,8);
+  });
+ }
+}
+// 滑杆变动 → 实时预览
+['peHue','peSat','peCon','peBri'].forEach(id=>$(id).oninput=()=>{peSyncLabels();peRender()});
+// 裁剪选区工具：归一化矩形 / 八个锚点（四角+四边中点）/ 锚点命中检测
+function peCropRect(){
+ const r=pe.crop;if(!r)return null;
+ return {x0:Math.min(r.x0,r.x1),y0:Math.min(r.y0,r.y1),x1:Math.max(r.x0,r.x1),y1:Math.max(r.y0,r.y1)};
+}
+function peHandles(){
+ const r=peCropRect();if(!r)return[];
+ const mx=(r.x0+r.x1)/2,my=(r.y0+r.y1)/2;
+ return [{id:'nw',x:r.x0,y:r.y0},{id:'n',x:mx,y:r.y0},{id:'ne',x:r.x1,y:r.y0},
+  {id:'w',x:r.x0,y:my},{id:'e',x:r.x1,y:my},
+  {id:'sw',x:r.x0,y:r.y1},{id:'s',x:mx,y:r.y1},{id:'se',x:r.x1,y:r.y1}];
+}
+function peHitHandle(p){
+ const tol=8/pe.scale;
+ return peHandles().find(h=>Math.abs(p.x-h.x)<=tol&&Math.abs(p.y-h.y)<=tol);
+}
+// 在预览图上交互裁剪：空白处拖动=新框选，锚点拖动=微调，框内拖动=整体移动
+function pePos(e){
+ const c=$('peCanvas'),r=c.getBoundingClientRect();
+ return {x:clamp((e.clientX-r.left)*(c.width/r.width)/pe.scale,0,pe.src.width),
+         y:clamp((e.clientY-r.top)*(c.height/r.height)/pe.scale,0,pe.src.height)};
+}
+$('peCanvas').addEventListener('mousedown',e=>{
+ if(!pe.src)return;
+ const p=pePos(e),r=peCropRect();
+ if(r){
+  const h=peHitHandle(p);
+  if(h)pe.drag={mode:'resize',handle:h.id,orig:r};
+  else if(p.x>r.x0&&p.x<r.x1&&p.y>r.y0&&p.y<r.y1)pe.drag={mode:'move',px:p.x,py:p.y,orig:r};
+  else{pe.drag={mode:'new',x0:p.x,y0:p.y};pe.crop={x0:p.x,y0:p.y,x1:p.x,y1:p.y}}
+ }else{
+  pe.drag={mode:'new',x0:p.x,y0:p.y};pe.crop={x0:p.x,y0:p.y,x1:p.x,y1:p.y};
+ }
+ e.preventDefault();
+});
+window.addEventListener('mousemove',e=>{
+ if(!pe.drag)return;
+ const p=pePos(e),d=pe.drag;
+ if(d.mode==='new'){
+  pe.crop={x0:d.x0,y0:d.y0,x1:p.x,y1:p.y};
+ }else if(d.mode==='move'){
+  const o=d.orig,w=o.x1-o.x0,h=o.y1-o.y0;
+  const nx0=clamp(o.x0+p.x-d.px,0,pe.src.width-w),ny0=clamp(o.y0+p.y-d.py,0,pe.src.height-h);
+  pe.crop={x0:nx0,y0:ny0,x1:nx0+w,y1:ny0+h};
+ }else{ // resize：拖动的锚点边跟随指针，其余边不动
+  const o=d.orig,h=d.handle;
+  pe.crop={x0:h.includes('w')?p.x:o.x0,y0:h.includes('n')?p.y:o.y0,
+           x1:h.includes('e')?p.x:o.x1,y1:h.includes('s')?p.y:o.y1};
+ }
+ peRender();
+ const r=peCropRect();
+ $('peStatus').textContent='裁剪区域 '+Math.round(r.x1-r.x0)+' × '+Math.round(r.y1-r.y0)+' px；拖动锚点可微调，拖动选区内可整体移动，点「全图」取消裁剪。';
+});
+// 悬停时按位置切换光标：锚点=缩放，框内=移动，其余=框选
+$('peCanvas').addEventListener('mousemove',e=>{
+ if(!pe.src||pe.drag)return;
+ const p=pePos(e),c=$('peCanvas'),r=peCropRect();
+ if(r){
+  const h=peHitHandle(p);
+  const cur={nw:'nwse-resize',se:'nwse-resize',ne:'nesw-resize',sw:'nesw-resize',n:'ns-resize',s:'ns-resize',e:'ew-resize',w:'ew-resize'};
+  if(h){c.style.cursor=cur[h.id];return}
+  if(p.x>r.x0&&p.x<r.x1&&p.y>r.y0&&p.y<r.y1){c.style.cursor='move';return}
+ }
+ c.style.cursor='crosshair';
+});
+window.addEventListener('mouseup',()=>{
+ if(!pe.drag)return;
+ pe.drag=null;
+ const r=peCropRect();
+ if(!pe.crop||!r||(r.x1-r.x0)<8||(r.y1-r.y0)<8){
+  pe.crop=null;
+  $('peStatus').textContent='选区太小已忽略，可重新框选，或点「全图」使用整张图片。';
+ }
+ peRender();
+});
+$('peReset').onclick=()=>{
+ pe.crop=null;
+ $('peHue').value=0;$('peSat').value=100;$('peCon').value=100;$('peBri').value=100;
+ peSyncLabels();peRender();
+ $('peStatus').textContent='已重置全部调整。';
+};
+$('peFull').onclick=()=>{pe.crop=null;peRender();$('peStatus').textContent='已取消裁剪，使用整张图片。'};
+$('peClose').onclick=()=>{peClose();$('status').textContent='已取消导入。'};
+// 确认导入：按裁剪区域 + 滤镜参数生成最终画布，进入重建流程
+$('peOk').onclick=()=>{
+ if(!pe.src)return;
+ const f=peFilter(),hadCrop=!!pe.crop;
+ let sx=0,sy=0,sw=pe.src.width,sh=pe.src.height;
+ if(hadCrop){
+  sx=Math.round(Math.min(pe.crop.x0,pe.crop.x1));sy=Math.round(Math.min(pe.crop.y0,pe.crop.y1));
+  sw=Math.max(1,Math.round(Math.abs(pe.crop.x1-pe.crop.x0)));
+  sh=Math.max(1,Math.round(Math.abs(pe.crop.y1-pe.crop.y0)));
+ }
+ const c=document.createElement('canvas');c.width=sw;c.height=sh;
+ const x=c.getContext('2d',{willReadFrequently:true});
+ x.filter=f;x.drawImage(pe.src,sx,sy,sw,sh,0,0,sw,sh);x.filter='none';
+ peClose();
+ loadImportedImage(c,pe.name);
+ $('status').textContent='图片已按调整结果导入'+(hadCrop?'（含裁剪）':'')+'。';
+};
+function drawOriginal(){
+ const c=document.createElement('canvas');
+ const s=Math.min(600/image.width,400/image.height);
+ c.width=Math.round(image.width*s);c.height=Math.round(image.height*s);
+ const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(image,0,0,c.width,c.height);
+ $('originalView').innerHTML='';$('originalView').append(c);
+}
+// 图纸页右侧的原图参考视图（平滑缩放显示，方便对照编辑）
+function drawOriginalSide(){
+ const box=$('chartSideBody');
+ if(!image){box.innerHTML='<span class="hint">无原图</span>';return}
+ const c=document.createElement('canvas');
+ const s=Math.min(174/image.width,680/image.height);
+ c.width=Math.max(1,Math.round(image.width*s));c.height=Math.max(1,Math.round(image.height*s));
+ const x=c.getContext('2d');x.drawImage(image,0,0,c.width,c.height);
+ box.innerHTML='';box.append(c);
+}
+// ============ 模块 2/3：色块边缘分析 + 网格位置分析 ============
+// 目标：从"像素画风格但网格未知/不对齐"的原图中恢复真实像素块的周期与偏移。
+// 方法（峰值间距直方图，对大面积平坦背景免疫）：
+//   1. 对每条竖直/水平线计算两侧像素平均颜色差 S(x)，取超过阈值的局部极大值为边界峰；
+//   2. 统计所有峰间距的加权直方图——真实块宽 p 的间距出现最多（整数倍间距次数递减），
+//      主模式即块宽，天然排除 2p/3p 干扰；
+//   3. 峰值位置 mod p 的主模式即网格起点 off；
+//   4. 一致性（落在网格上的峰占比）过低则判定无可检测结构（照片/渐变）。
+// 输入：sourceData（模块 1 预处理产物）
+// 输出：gridDetect={cellW,cellH,offsetX,offsetY,cols,rows}；无可检测结构时返回 null。
+function detectGrid(){
+ const W=sourceData.width,H=sourceData.height,d=sourceData.data;
+ if(Math.max(W,H)<32)return null;
+ const stepY=Math.max(1,Math.floor(H/150)),stepX=Math.max(1,Math.floor(W/150));
+ // 竖直边界线 x 两侧像素的平均颜色差（用于横向块宽）
+ function edgeX(x){let sum=0,n=0;
+  for(let y=0;y<H;y+=stepY){const a=(y*W+x-1)*4,b=(y*W+x)*4;
+   sum+=Math.abs(d[a]-d[b])+Math.abs(d[a+1]-d[b+1])+Math.abs(d[a+2]-d[b+2]);n++}
+  return n?sum/n:0}
+ // 水平边界线 y 两侧像素的平均颜色差（用于纵向块高）
+ function edgeY(y){let sum=0,n=0;
+  for(let x=0;x<W;x+=stepX){const a=((y-1)*W+x)*4,b=(y*W+x)*4;
+   sum+=Math.abs(d[a]-d[b])+Math.abs(d[a+1]-d[b+1])+Math.abs(d[a+2]-d[b+2]);n++}
+  return n?sum/n:0}
+ // 提取边界峰：局部极大且强度超过阈值（阈值取 95 分位的 20%，下限 12，过滤 JPEG 噪声）；
+ // 再做 ±2px 非最大抑制，去掉 JPEG 压缩在强边两侧产生的"双边缘"伪峰
+ function peaks(limit,edge){
+  const cache=new Float32Array(limit+1).fill(-1);
+  const line=x=>(x<1||x>limit-1)?0:(cache[x]<0?cache[x]=edge(x):cache[x]);
+  const vals=[];for(let x=1;x<limit;x++)vals.push(line(x));
+  const sorted=vals.slice().sort((a,b)=>a-b);
+  const T=Math.max(12,sorted[Math.floor(sorted.length*.95)]*.2);
+  const raw=[];
+  for(let x=1;x<limit;x++){const v=line(x);if(v>=T&&v>line(x-1)&&v>=line(x+1))raw.push([x,v])}
+  const ps=[];
+  for(const [x,v] of raw){
+   const prev=ps[ps.length-1];
+   if(prev&&x-prev[0]<=2){if(v>prev[1])ps[ps.length-1]=[x,v]}
+   else ps.push([x,v]);
+  }
+  return ps;
+ }
+ // 峰间距加权直方图求块宽；峰位 mod p 求偏移；
+ // 一致性用峰强度加权——真实网格上的边界峰远强于离散伪峰
+ function analyze(limit,edge){
+  const ps=peaks(limit,edge);
+  if(ps.length<4)return null;
+  const hist=new Float32Array(131);
+  for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){
+   const dd=ps[j][0]-ps[i][0];
+   if(dd>=2&&dd<=128){hist[dd]+=1;if(dd>2)hist[dd-1]+=.5;if(dd<128)hist[dd+1]+=.5}
+  }
+  let p=0;for(let dd=2;dd<=128;dd++)if(hist[dd]>hist[p])p=dd;
+  if(!p)return null;
+  // 偏移：按强度加权的峰位 mod p 投票
+  const cnt=new Float32Array(p);
+  for(const [x,v] of ps)cnt[x%p]+=v;
+  let off=0;for(let i=1;i<p;i++)if(cnt[i]>cnt[off])off=i;
+  // 加权一致性：对齐峰强度和 / 全部峰强度和
+  let tot=0,ok=0;
+  for(const [x,v] of ps){tot+=v;const m=((x-off)%p+p)%p;if(Math.min(m,p-m)<=1)ok+=v}
+  return {p,off,ratio:ok/tot,n:ps.length};
+ }
+ const rx=analyze(W,edgeX),ry=analyze(H,edgeY);
+ // 加权对齐率过低说明边界不成网格（照片、自由曲线图形），放弃
+ if(!rx||!ry||rx.ratio<.55||ry.ratio<.55)return null;
+ return {cellW:rx.p,cellH:ry.p,offsetX:rx.off,offsetY:ry.off,
+  cols:Math.max(1,Math.round((W-rx.off)/rx.p)),rows:Math.max(1,Math.round((H-ry.off)/ry.p))};
+}
+function makeCandidates(){
+ const ratio=sourceCanvas.width/sourceCanvas.height; // image 可能是 canvas（经导入前调整），无 naturalWidth
+ // 低中高三档：以网格检测得到的真实列数为"均衡"档基准；未检测到则用当前输入值
+ const base=gridDetect?gridDetect.cols:(Number($('cols').value)||64);
+ candidates=[.75,1,1.25].map((v,i)=>({
+  cols:clamp(Math.round(base*v),8,240),
+  rows:clamp(Math.round(base*v/ratio),8,240),
+  name:['低细节','均衡','高细节'][i]
+ }));
+ $('candidates').innerHTML=candidates.map((v,i)=>
+ `<button data-i="${i}" style="margin:3px 2px">${v.cols}×${v.rows}<br><small>${v.name}</small></button>`
+ ).join('');
+ $('candidates').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  let v=candidates[+b.dataset.i];$('cols').value=v.cols;$('rows').value=v.rows;
+  $('status').textContent='已选择 '+v.name+' 方案';
+  syncCandActive();rebuild();
+ });
+ syncCandActive();
+}
+// 高亮与当前列数一致的候选方案，让用户知道选中了哪档
+function syncCandActive(){
+ const c=+$('cols').value;
+ $('candidates').querySelectorAll('button').forEach((b,i)=>
+  b.classList.toggle('active',!!candidates[i]&&candidates[i].cols===c));
+}
+// 行列数等比例联动：改列数自动按原图宽高比换算行数（反之亦然），避免图案比例失真
+function linkGrid(changed){
+ if(!image)return;
+ const ratio=sourceCanvas.width/sourceCanvas.height; // image 可能是 canvas（经导入前调整），无 naturalWidth
+ if(changed==='cols'){
+  const c=clamp(+$('cols').value||64,8,240);
+  $('cols').value=c;$('rows').value=clamp(Math.round(c/ratio),8,240);
+ }else{
+  const r=clamp(+$('rows').value||36,8,240);
+  $('rows').value=r;$('cols').value=clamp(Math.round(r*ratio),8,240);
+ }
+ syncCandActive();
+}
+// ===== 实时重建接线：任何参数一有变动立即重建 =====
+// 输入框连续敲击用 300ms 防抖合并；按钮/点选组即时触发
+let rebuildTimer=0;
+function liveRebuild(){clearTimeout(rebuildTimer);rebuildTimer=setTimeout(rebuild,300)}
+// 输入过程中只触发防抖重建，不回写钳位，避免输入"50"时敲"5"就被改成最小值；
+// 失焦/回车（change）后再钳位并按比例联动
+$('cols').addEventListener('input',()=>liveRebuild());
+$('rows').addEventListener('input',()=>liveRebuild());
+$('cols').addEventListener('change',()=>{linkGrid('cols');liveRebuild()});
+$('rows').addEventListener('change',()=>{linkGrid('rows');liveRebuild()});
+// 列/行数加减步进按钮
+document.querySelectorAll('.stepper button').forEach(b=>b.onclick=()=>{
+ const el=$(b.dataset.for);
+ if(b.dataset.for==='colorCount'){
+  el.value=clamp((+el.value||18)+(+b.dataset.step),2,64);
+  syncColorCount();rebuild();
+ }else{
+  el.value=clamp((+el.value||64)+(+b.dataset.step),8,240);
+  linkGrid(b.dataset.for);liveRebuild();
+ }
+});
+// 点选组（颜色数量 / 重建模式）：写入隐藏域并即时重建
+function segWire(segId,hiddenId){
+ const hid=$(hiddenId);
+ $(segId).querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  hid.value=b.dataset.v;
+  $(segId).querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));
+  rebuild();
+ });
+ $(segId).querySelectorAll('button').forEach(x=>x.classList.toggle('active',x.dataset.v===hid.value));
+}
+segWire('colorSeg','colorCount');
+segWire('modeSeg','mode');
+// 颜色数量自定义输入：匹配快捷按钮则高亮该按钮；不匹配则取消所有高亮，
+// 并给输入框数值加品牌色凸显"自定义"状态
+function syncColorCount(){
+ const v=$('colorCount').value;
+ const btns=[...$('colorSeg').querySelectorAll('button')];
+ const hit=btns.find(x=>x.dataset.v===v);
+ btns.forEach(x=>x.classList.toggle('active',x===hit));
+ $('colorCount').classList.toggle('custom',!hit&&v!=='');
+}
+$('colorCount').addEventListener('input',()=>{syncColorCount();liveRebuild()});
+$('colorCount').addEventListener('change',()=>{
+ $('colorCount').value=clamp(Math.round(+$('colorCount').value)||18,2,64);
+ syncColorCount();rebuild();
+});
+$('recommend').onclick=()=>{makeCandidates();let v=candidates[1];$('cols').value=v.cols;$('rows').value=v.rows;$('status').textContent='已推荐均衡网格。';syncCandActive();rebuild()};
+
+// ============ 模块 4：单元格颜色识别 ============
+// 输入：单元格在原图上的像素范围 [x0,x1)×[y0,y1)
+// 输出：代表性 LAB 颜色。
+// 策略：多点采样 + 16 级量化直方图取主色（色块占比高的颜色胜出），
+//       避免单元格跨越色块边界时平均色被"混色"污染；
+//       再按模式与几何中心点颜色混合：轮廓优先加大中心权重以保住轮廓。
+function cellColor(x0,y0,x1,y1){
+ const W=sourceData.width,H=sourceData.height,d=sourceData.data;
+ const sx=Math.max(1,Math.floor((x1-x0)/7)),sy=Math.max(1,Math.floor((y1-y0)/7));
+ const hist=new Map();
+ for(let y=y0;y<y1;y+=sy)for(let x=x0;x<x1;x+=sx){
+  const k=(clamp(y,0,H-1)*W+clamp(x,0,W-1))*4;
+  const key=((d[k]>>4)<<8)|((d[k+1]>>4)<<4)|(d[k+2]>>4);
+  let e=hist.get(key);if(!e){e=[0,0,0,0];hist.set(key,e)}
+  e[0]+=d[k];e[1]+=d[k+1];e[2]+=d[k+2];e[3]++;
+ }
+ if(!hist.size)return [0,0,0];
+ let best=null;for(const e of hist.values())if(!best||e[3]>best[3])best=e;
+ const major=rgbLab(Math.round(best[0]/best[3]),Math.round(best[1]/best[3]),Math.round(best[2]/best[3]));
+ const px=clamp(Math.floor((x0+x1)/2),0,W-1),py=clamp(Math.floor((y0+y1)/2),0,H-1);
+ const kc=(py*W+px)*4,center=rgbLab(d[kc],d[kc+1],d[kc+2]);
+ const m=$('mode').value,w=m==='outline'?.3:(m==='balanced'?.15:0);
+ return major.map((v,i)=>v*(1-w)+center[i]*w);
+}
+// ============ 模块 4 入口：目标网格 → 单元格 LAB 采样 ============
+// 对齐优先：若目标行列数与检测到的原图真实网格一致，按检测网格精确划分单元格
+//（采样完全落在色块内部，无边界混色）；否则按比例均匀划分。
+// 两条路径都使用 cellColor 主色识别，而不是简单平均缩放。
+function sampleGrid(cols,rows){
+ const W=sourceData.width,H=sourceData.height;
+ const aligned=gridDetect&&gridDetect.cols===cols&&gridDetect.rows===rows;
+ const cells=[];
+ for(let gy=0;gy<rows;gy++)for(let gx=0;gx<cols;gx++){
+  let x0,y0,x1,y1;
+  if(aligned){
+   x0=gridDetect.offsetX+gx*gridDetect.cellW;y0=gridDetect.offsetY+gy*gridDetect.cellH;
+   x1=x0+gridDetect.cellW;y1=y0+gridDetect.cellH;
+  }else{
+   x0=gx*W/cols;x1=(gx+1)*W/cols;y0=gy*H/rows;y1=(gy+1)*H/rows;
+  }
+  cells.push({lab:cellColor(Math.floor(x0),Math.floor(y0),Math.ceil(x1),Math.ceil(y1)),x:gx,y:gy});
+ }
+ return cells;
+}
+function cluster(cells,K){
+ const points=cells.map(c=>c.lab),centers=[];
+ let first=0;
+ for(let i=1;i<points.length;i++)if(points[i][0]<points[first][0])first=i;
+ centers.push(points[first].slice());
+ while(centers.length<K){
+  let best=0,bd=-1;
+  for(let i=0;i<points.length;i++){
+   let md=Infinity;
+   for(const c of centers)md=Math.min(md,distance(points[i],c));
+   if(md>bd){bd=md;best=i}
+  }
+  centers.push(points[best].slice());
+ }
+ let labels=new Array(points.length).fill(0);
+ for(let iter=0;iter<15;iter++){
+  let sums=centers.map(()=>[0,0,0,0]);
+  for(let i=0;i<points.length;i++){
+   let best=0,bd=Infinity;
+   for(let k=0;k<centers.length;k++){
+    let dd=distance(points[i],centers[k]);
+    if(dd<bd){bd=dd;best=k}
+   }
+   labels[i]=best;
+   for(let j=0;j<3;j++)sums[best][j]+=points[i][j];
+   sums[best][3]++;
+  }
+  for(let k=0;k<K;k++){
+   if(sums[k][3])centers[k]=sums[k].slice(0,3).map(v=>v/sums[k][3]);
+  }
+ }
+ const used=[...new Set(labels)].sort((a,b)=>a-b);
+ const map=new Map(used.map((v,i)=>[v,i]));
+ return {centers:used.map(i=>centers[i]),labels:labels.map(v=>map.get(v))};
+}
+function refine(cells,labels,centers,cols,rows){
+ const mode=$('mode').value;
+ const strength=mode==='simple'?1.5:mode==='outline'?.25:mode==='detail'?.2:.65;
+ for(let pass=0;pass<2;pass++){
+  const next=labels.slice();
+  for(let i=0;i<cells.length;i++){
+   let x=cells[i].x,y=cells[i].y;
+   let best=labels[i],bestCost=Infinity;
+   for(let k=0;k<centers.length;k++){
+    let cost=distance(cells[i].lab,centers[k]);
+    let same=0;
+    for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){
+     let xx=x+dx,yy=y+dy;
+     if(xx>=0&&xx<cols&&yy>=0&&yy<rows&&labels[yy*cols+xx]===k)same++;
+    }
+    cost-=strength*same;
+    if(cost<bestCost){bestCost=cost;best=k}
+   }
+   next[i]=best;
+  }
+  labels=next;
+ }
+ // 孤立豆清理：仅处理八邻域内完全无同色的"单豆孤岛"，避免腐蚀眼睛等关键小色块。
+ // balanced 只清理邻居颜色完全一致的孤岛；simple 可并入邻居多数色；轮廓/细节模式不清理。
+ const m=$('mode').value;
+ if(m==='simple'||m==='balanced'){
+  const next2=labels.slice();
+  for(let i=0;i<cells.length;i++){
+   const x=cells[i].x,y=cells[i].y,cur=labels[i],nb=[];
+   let same=0;
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    if(!dx&&!dy)continue;
+    const xx=x+dx,yy=y+dy;
+    if(xx<0||xx>=cols||yy<0||yy>=rows)continue;
+    const L=labels[yy*cols+xx];nb.push(L);if(L===cur)same++;
+   }
+   if(same===0&&nb.length===8){
+    if(m==='balanced'){if(nb.every(L=>L===nb[0]))next2[i]=nb[0]}
+    else{
+     const cnt={};let bestL=nb[0],bestN=0;
+     for(const L of nb){cnt[L]=(cnt[L]||0)+1;if(cnt[L]>bestN){bestN=cnt[L];bestL=L}}
+     next2[i]=bestL;
+    }
+   }
+  }
+  labels=next2;
+ }
+ return labels;
+}
+function rebuild(){
+ if(!sourceData||rebuilding)return;
+ rebuilding=true;
+ const cols=clamp(+$('cols').value||64,8,240);
+ const rows=clamp(+$('rows').value||36,8,240);
+ const K=clamp(Math.round(+$('colorCount').value)||18,2,64);
+ $('build').disabled=true;$('status').textContent='正在计算…';
+ setTimeout(()=>{
+  try{
+   const cells=sampleGrid(cols,rows);
+   const km=cluster(cells,K);
+   const labels=refine(cells,km.labels,km.centers,cols,rows);
+   const palette=km.centers.map((lab,i)=>{
+    let rgb=labRgb(...lab);
+    return {id:codeName(i),lab,rgb,hex:hex(rgb),count:0};
+   });
+   const grid=Array.from({length:rows},()=>Array(cols));
+   labels.forEach((v,i)=>{
+    grid[Math.floor(i/cols)][i%cols]=palette[v].id;
+    palette[v].count++;
+   });
+   let err=0;
+   cells.forEach((c,i)=>err+=distance(c.lab,palette[labels[i]].lab));
+   result={cols,rows,grid,palette,meanDeltaE:err/cells.length,source:{width:sourceData.width,height:sourceData.height},mode:$('mode').value};
+   result.total=cols*rows;
+   // 新重建：清空编辑状态（撤销栈/裁剪/替换），默认画笔取第一个颜色
+   edit.undo.length=0;edit.redo.length=0;edit.replaceSrc=null;edit.cropRect=null;edit.cropStart=null;
+   edit.brush=palette[0]?palette[0].id:null;
+   $('saveProj').disabled=false;$('exportProj').disabled=false;
+   render();
+   ['json','csv','png','rawPng','exportMain'].forEach(id=>$(id).disabled=false);
+   $('status').textContent='重建完成。'+(gridDetect&&gridDetect.cols===cols&&gridDetect.rows===rows?'网格已与原图像素块精确对齐。':'');
+  }catch(e){console.error(e);$('status').textContent='计算失败：'+e.message}
+  $('build').disabled=false;rebuilding=false;
+ },20);
+}
+$('build').onclick=rebuild;
+
+function render(){
+ $('statGrid').textContent=result.cols+'×'+result.rows;
+ $('statTotal').textContent=(result.total!=null?result.total:result.cols*result.rows).toLocaleString();
+ // 实际颜色数 = 还有豆子存在的颜色种数（清除后自动减少）
+ $('statColors').textContent=result.palette.filter(p=>p.count>0).length;
+ $('statError').textContent=result.meanDeltaE.toFixed(1);
+ renderPalette();
+ drawResult();
+}
+function drawRaw(){
+ const c=document.createElement('canvas');c.width=result.cols;c.height=result.rows;
+ const x=c.getContext('2d'),im=x.createImageData(c.width,c.height);
+ const map=new Map(result.palette.map(p=>[p.id,p.rgb]));
+ for(let y=0;y<result.rows;y++)for(let xx=0;xx<result.cols;xx++){
+  const rgb=map.get(result.grid[y][xx]),i=(y*result.cols+xx)*4;
+  if(!rgb)continue; // 空位（已删除）保持透明
+  im.data[i]=rgb[0];im.data[i+1]=rgb[1];im.data[i+2]=rgb[2];im.data[i+3]=255;
+ }
+ x.putImageData(im,0,0);return c;
+}
+function drawResult(){
+ let raw=drawRaw(),c=document.createElement('canvas');
+ let s=Math.min(600/result.cols,400/result.rows);
+ c.width=Math.round(result.cols*s);c.height=Math.round(result.rows*s);
+ let x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(raw,0,0,c.width,c.height);
+ $('resultView').innerHTML='';$('resultView').append(c);
+ drawChart();drawChartMini();
+}
+// 图纸缩略图：把带编号的完整图纸缩放放入中间视图，便于与原图对比轮廓与色块位置
+function drawChartMini(){
+ const src=$('chartView').querySelector('canvas');if(!src)return;
+ const box=$('chartMiniView'),s=Math.min((box.clientWidth-16)/src.width,(box.clientHeight-16)/src.height);
+ const c=document.createElement('canvas');
+ c.width=Math.max(1,Math.round(src.width*s));c.height=Math.max(1,Math.round(src.height*s));
+ const x=c.getContext('2d');x.drawImage(src,0,0,c.width,c.height);
+ box.innerHTML='';box.append(c);
+}
+function drawChart(){
+ if(!result)return;
+ let size=clamp(+$('cellSize').value||24,12,48);
+ let margin=$('showCoord').checked?35:8,top=$('showCoord').checked?28:8;
+ let c=document.createElement('canvas');
+ c.width=margin+result.cols*size+8;c.height=top+result.rows*size+8;
+ let x=c.getContext('2d');x.fillStyle='white';x.fillRect(0,0,c.width,c.height);
+ let map=new Map(result.palette.map(p=>[p.id,p]));
+ // 记录几何信息，供 canvasCell() 把鼠标事件换算成格子坐标
+ edit.cell=size;edit.margin=margin;edit.top=top;edit.chartCanvas=c;
+ for(let y=0;y<result.rows;y++)for(let xx=0;xx<result.cols;xx++){
+  let p=map.get(result.grid[y][xx]),px=margin+xx*size,py=top+y*size;
+  if(p){
+   x.fillStyle=p.hex;x.fillRect(px,py,size,size);
+   if($('showCode').checked&&size>=16){
+    x.fillStyle=(p.rgb[0]*.299+p.rgb[1]*.587+p.rgb[2]*.114)>145?'#111':'#fff';
+    x.font=`bold ${Math.max(8,size*.34)}px Arial`;
+    x.textAlign='center';x.textBaseline='middle';
+    x.fillText(p.id,px+size/2,py+size/2);
+   }
+  }else{ // 已删除的空位：浅灰底 + 中心灰点
+   x.fillStyle='#eef1f3';x.fillRect(px,py,size,size);
+   x.fillStyle='#c3cad1';x.beginPath();
+   x.arc(px+size/2,py+size/2,Math.max(1.5,size*.08),0,7);x.fill();
+  }
+ }
+ if($('showGrid').checked){
+  x.strokeStyle='#343b423d';x.lineWidth=.7;x.beginPath();
+  for(let i=0;i<=result.cols;i++){x.moveTo(margin+i*size,top);x.lineTo(margin+i*size,top+result.rows*size)}
+  for(let i=0;i<=result.rows;i++){x.moveTo(margin,top+i*size);x.lineTo(margin+result.cols*size,top+i*size)}
+  x.stroke();
+ }
+ if($('showCoord').checked){
+  x.fillStyle='#53606c';x.font='10px Arial';x.textAlign='center';x.textBaseline='middle';
+  for(let i=0;i<result.cols;i++)if(i===0||(i+1)%5===0)x.fillText(i+1,margin+i*size+size/2,13);
+  x.textAlign='right';
+  for(let i=0;i<result.rows;i++)if(i===0||(i+1)%5===0)x.fillText(i+1,margin-5,top+i*size+size/2);
+ }
+ // 颜色位置提示：荧光绿发光描出该颜色的所有格子（点色块后持续 1.5 秒）
+ if(edit.highlight&&Date.now()<edit.highlight.until){
+  x.save();
+  const hp=new Path2D();
+  for(let gy=0;gy<result.rows;gy++)for(let gx=0;gx<result.cols;gx++)
+   if(result.grid[gy][gx]===edit.highlight.id)
+    hp.rect(margin+gx*size+1,top+gy*size+1,size-2,size-2);
+  x.shadowColor='#39FF14';x.shadowBlur=Math.max(6,size*.5);
+  x.strokeStyle='#7CFC00';x.lineWidth=2;x.stroke(hp);
+  x.shadowBlur=0;x.strokeStyle='#39FF14';x.lineWidth=1;x.stroke(hp);
+  x.restore();
+ }
+ // 裁剪预览：选区外罩白，红框标出保留区域，四角四边锚点可拖动精细调整
+ if(edit.tool==='crop'&&edit.cropRect){
+  const r=normRect(edit.cropRect),w=r.x1-r.x0+1,h=r.y1-r.y0+1;
+  x.save();x.beginPath();
+  x.rect(margin,top,result.cols*size,result.rows*size);
+  x.rect(margin+r.x0*size,top+r.y0*size,w*size,h*size);
+  x.fillStyle='rgba(255,255,255,.72)';x.fill('evenodd');x.restore();
+  x.strokeStyle='#e05545';x.lineWidth=2;
+  x.strokeRect(margin+r.x0*size,top+r.y0*size,w*size,h*size);
+  const hs=Math.max(7,Math.min(12,size*.45));
+  x.fillStyle='white';x.strokeStyle='#e05545';x.lineWidth=1.5;
+  for(const [hx,hy] of Object.values(cropHandlePts(r))){
+   const px=margin+hx*size,py=top+hy*size;
+   x.fillRect(px-hs/2,py-hs/2,hs,hs);
+   x.strokeRect(px-hs/2,py-hs/2,hs,hs);
+  }
+ }
+ $('chartView').innerHTML='';$('chartView').append(c);
+}
+$('refresh').onclick=()=>{drawResult()};
+['cellSize','showCode','showGrid','showCoord'].forEach(id=>$(id).onchange=()=>{if(result)drawChart()});
+
+$('compareTab').onclick=()=>{
+ $('compare').style.display='block';$('chartArea').style.display='none';
+ $('compareTab').classList.add('primary');$('chartTab').classList.remove('primary');
+};
+$('chartTab').onclick=()=>{
+ $('compare').style.display='none';$('chartArea').style.display='flex';
+ $('chartTab').classList.add('primary');$('compareTab').classList.remove('primary');
+ drawOriginalSide();
+};
+// 图纸缩放：±步进调整单格尺寸（12~48px），还原=24px
+function zoomChart(d){
+ const el=$('cellSize');
+ el.value=clamp((+el.value||24)+d,12,48);
+ drawChart();
+}
+$('zoomOut').onclick=()=>zoomChart(-4);
+$('zoomIn').onclick=()=>zoomChart(4);
+$('zoomFit').onclick=()=>{$('cellSize').value=24;drawChart()};
+// ===== 载入方案后锁定重建参数：方案可能已编辑，重建会覆盖，故整体不可操作 =====
+function setRebuildEnabled(on){
+ ['cols','rows','recommend','build'].forEach(id=>$(id).disabled=!on);
+ document.querySelectorAll('.stepper button').forEach(b=>b.disabled=!on);
+ ['colorSeg','modeSeg'].forEach(id=>$(id).querySelectorAll('button').forEach(b=>b.disabled=!on));
+ $('candidates').querySelectorAll('button').forEach(b=>b.disabled=!on);
+ $('rebuildParams').classList.toggle('locked',!on);
+ $('candidatesSection').classList.toggle('locked',!on);
+}
+
+function download(blob,name){
+ let a=document.createElement('a'),url=URL.createObjectURL(blob);
+ a.href=url;a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function exportChart(){
+ drawChart();
+ const c=$('chartView').querySelector('canvas');
+ c.toBlob(b=>download(b,'pixel-bead-chart.png'));
+}
+$('png').onclick=exportChart;$('exportMain').onclick=exportChart;
+$('rawPng').onclick=()=>{
+ drawRaw().toBlob(b=>download(b,'pixel-bead-preview.png'));
+};
+$('json').onclick=()=>{
+ download(new Blob([JSON.stringify({version:'2.1',...result},null,2)],{type:'application/json'}),'pixel-bead-project.json');
+};
+$('csv').onclick=()=>{
+ download(new Blob(['\uFEFF'+result.grid.map(r=>r.map(v=>v==null?'':v).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),'pixel-bead-grid.csv');
+};
+
+// ============ 模块 9：方案存储与载入（云端） ============
+// 方案 = 调色板 + 网格（含 null 空位）+ 内嵌原始图片（dataUrl）。
+// 完整 JSON 存七牛云端（pindou/proj/<id>.json），本地 localStorage 只存「我的方案」索引。
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function projName(){return ($('projName').value||'未命名方案').trim()||'未命名方案'}
+function projectJSON(){
+ return JSON.stringify({
+  type:'pixel-bead-project',version:3,
+  name:projName(),time:Date.now(),
+  gridInfo:{cols:result.cols,rows:result.rows},
+  palette:result.palette,grid:result.grid,
+  meanDeltaE:result.meanDeltaE,mode:result.mode,
+  source:{width:result.source.width,height:result.source.height,name:sourceName,
+   dataUrl:sourceCanvas?sourceCanvas.toDataURL('image/jpeg',.85):null}
+ });
+}
+// 云端调用封装：网关冷启动可能较慢，fetch 不设短超时
+const PB_API='https://api.peacelove.top';
+async function callFn(fn,body){
+ const r=await fetch(PB_API+'/'+fn,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
+  body:JSON.stringify(Object.assign({},body,{_t:Date.now()}))});
+ const j=await r.json();
+ if(!j.success)throw new Error(j.message||'请求失败');
+ return j.data;
+}
+// 七牛表单直传（token 由 pindou-upload-token 签发）
+async function qiniuPut(uploadUrl,token,key,blob){
+ const fd=new FormData();
+ fd.append('key',key);fd.append('token',token);fd.append('file',blob);
+ const r=await fetch(uploadUrl,{method:'POST',body:fd});
+ if(!r.ok)throw new Error('文件上传失败（HTTP '+r.status+'）');
+ return r.json();
+}
+// 拉取方案 JSON：优先浏览器直连七牛 CDN，失败（CORS 等）走云函数代理兜底
+async function fetchProjectData(fileUrl,id){
+ try{
+  const r=await fetch(fileUrl,{cache:'no-store'});
+  if(!r.ok)throw new Error('http '+r.status);
+  return await r.json();
+ }catch(e){
+  const d=await callFn('pindou-catalog',{action:'getProject',id});
+  return d.project;
+ }
+}
+// 上传当前方案到云端（新建或覆盖同 id），返回 {id,projUrl}
+async function uploadProjectFiles(id){
+ const src=$('resultView').querySelector('canvas');
+ let thumbBlob=null;
+ if(src)await new Promise(res=>src.toBlob(b=>{thumbBlob=b;res()},'image/jpeg',.6));
+ const meta=await callFn('pindou-upload-token',id
+  ?{action:'tokenForProject',id}
+  :{action:'createProject',name:projName(),time:Date.now(),cols:result.cols,rows:result.rows,colorCount:result.palette.length});
+ await qiniuPut(meta.uploadUrl,meta.projToken,meta.projKey,new Blob([projectJSON()],{type:'application/json'}));
+ if(thumbBlob)await qiniuPut(meta.uploadUrl,meta.thumbToken,meta.thumbKey,thumbBlob);
+ await callFn('pindou-upload-token',{action:'commitProject',id:meta.id,projUrl:meta.projUrl,
+  thumbUrl:thumbBlob?meta.thumbUrl:'',name:projName(),cols:result.cols,rows:result.rows,colorCount:result.palette.length});
+ return {id:meta.id,projUrl:meta.projUrl};
+}
+function loadMineIndex(){try{return JSON.parse(localStorage.getItem('pb-mine')||'[]')}catch(e){return []}}
+function saveMineIndex(list){try{localStorage.setItem('pb-mine',JSON.stringify(list.slice(0,30)))}catch(e){}}
+function renderProjList(){
+ const list=loadMineIndex();
+ $('projList').innerHTML=list.length?list.map(p=>
+  `<div class="projrow" data-key="${esc(p.id)}">
+   <canvas width="44" height="33" data-thumb="${esc(p.thumb||'')}"></canvas>
+   <div class="pinfo"><b title="${esc(p.name)}">${esc(p.name)}</b><small>${p.cols}×${p.rows} · ${new Date(p.time).toLocaleString()}</small></div>
+   <button type="button" data-act="load">载入</button>
+   <button type="button" data-act="del">删</button>
+  </div>`).join(''):'<span class="hint">暂无已保存方案</span>';
+ $('projList').querySelectorAll('canvas').forEach(cv=>{
+  if(!cv.dataset.thumb)return;
+  const cx=cv.getContext('2d'),im=new Image();
+  im.onload=()=>cx.drawImage(im,0,0,cv.width,cv.height);
+  im.src=cv.dataset.thumb;
+ });
+}
+$('saveProj').onclick=async()=>{
+ if(!result)return;
+ $('saveProj').disabled=true;$('status').textContent='正在保存到云端…';
+ try{
+  const saved=await uploadProjectFiles(null);
+  const src=$('resultView').querySelector('canvas');
+  let thumb='';if(src){try{thumb=src.toDataURL('image/jpeg',.6)}catch(e){}}
+  const list=loadMineIndex();
+  list.unshift({id:saved.id,projUrl:saved.projUrl,name:projName(),time:Date.now(),cols:result.cols,rows:result.rows,thumb});
+  saveMineIndex(list);
+  edit.projKey=saved.id;$('saveChanges').disabled=false; // 保存后可继续「保存修改」覆盖
+  renderProjList();
+  $('status').textContent='已保存到云端（默认私有，需在商城后台手动上架才对外可见）。';
+ }catch(e){
+  $('status').textContent='保存失败：'+e.message;
+ }
+ $('saveProj').disabled=false;
+};
+$('exportProj').onclick=()=>{
+ if(!result)return;
+ download(new Blob([projectJSON()],{type:'application/json'}),projName()+'.pbproj.json');
+};
+// 保存修改：把当前编辑覆盖写回云端原方案（同 id），不产生两份版本
+$('saveChanges').onclick=async()=>{
+ if(!result||!edit.projKey)return;
+ $('saveChanges').disabled=true;$('status').textContent='正在保存修改到云端…';
+ const key=edit.projKey;
+ try{
+  await uploadProjectFiles(key);
+  const src=$('resultView').querySelector('canvas');
+  let thumb='';if(src){try{thumb=src.toDataURL('image/jpeg',.6)}catch(e){}}
+  const list=loadMineIndex();
+  const it=list.find(p=>p.id===key);
+  if(it){it.name=projName();it.time=Date.now();it.cols=result.cols;it.rows=result.rows;it.thumb=thumb}
+  saveMineIndex(list);renderProjList();
+  $('status').textContent='已把当前修改保存到方案「'+projName()+'」（原版本已覆盖）。';
+ }catch(e){
+  $('status').textContent='保存失败：'+e.message;
+ }
+ $('saveChanges').disabled=false;
+};
+$('importProj').onclick=()=>$('projFile').click();
+$('projFile').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;
+ const r=new FileReader();
+ r.onload=()=>{try{loadProject(JSON.parse(r.result))}catch(err){$('status').textContent='方案载入失败：'+err.message}};
+ r.readAsText(f);e.target.value='';
+};
+// 载入方案：恢复网格与调色板；内嵌原图解码成功则恢复参考图（失败不阻断编辑）
+// key=方案在本地方案列表中的存储键，有 key 时「保存修改」可覆盖原方案
+function loadProject(data,key){
+ if(!data||data.type!=='pixel-bead-project'||!Array.isArray(data.grid)||!Array.isArray(data.palette))
+  throw new Error('不是有效的拼豆方案文件');
+ edit.projKey=key||null;
+ result={cols:data.gridInfo.cols,rows:data.gridInfo.rows,grid:data.grid,
+  palette:data.palette,meanDeltaE:data.meanDeltaE||0,mode:data.mode||'balanced',
+  source:data.source||{width:0,height:0},total:0};
+ recalcCounts();prunePalette(); // 载入时清掉数量为 0 的颜色
+ edit.undo.length=0;edit.redo.length=0;edit.replaceSrc=null;
+ edit.cropRect=null;edit.cropStart=null;
+ edit.brush=result.palette[0]?result.palette[0].id:null;
+ setTool('browse');
+ $('cols').value=result.cols;$('rows').value=result.rows;
+ $('projName').value=data.name||'';
+ $('fileInfo').textContent='已载入方案「'+(data.name||'未命名')+'」'+(data.source&&data.source.dataUrl?'（含原图参考）':'');
+ ['json','csv','png','rawPng','exportMain','saveProj','exportProj','refresh','build','recommend'].forEach(id=>$(id).disabled=false);
+ // 方案可能已被编辑过：锁定重建参数，防止重建覆盖方案内容
+ setRebuildEnabled(false);
+ // 来自本地方案列表（有 key）时允许「保存修改」覆盖原方案；导入文件则无原方案可覆盖
+ $('saveChanges').disabled=!edit.projKey;
+ render();
+ $('chartTab').click();
+ $('status').textContent='方案已载入，可直接编辑。';
+ if(data.source&&data.source.dataUrl){
+  const im=new Image();
+  im.onload=()=>{
+   image=im;
+   sourceCanvas=document.createElement('canvas');
+   sourceCanvas.width=im.naturalWidth;sourceCanvas.height=im.naturalHeight;
+   const ctx=sourceCanvas.getContext('2d',{willReadFrequently:true});
+   ctx.drawImage(im,0,0);
+   sourceData=ctx.getImageData(0,0,sourceCanvas.width,sourceCanvas.height);
+   gridDetect=null;sourceName=data.source.name||'方案原图';
+   drawOriginal();drawOriginalSide();
+  };
+  im.src=data.source.dataUrl;
+ }
+}
+$('projList').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-act]');if(!b)return;
+ const key=b.closest('.projrow').dataset.key;
+ if(b.dataset.act==='del'){
+  // 仅从「我的方案」列表移除；云端记录保留，可在商城后台彻底删除
+  saveMineIndex(loadMineIndex().filter(p=>p.id!==key));
+  renderProjList();
+  $('status').textContent='已从列表移除（云端记录保留，可在商城后台删除）。';
+ }else{
+  const it=loadMineIndex().find(p=>p.id===key);
+  if(!it)return;
+  $('status').textContent='正在从云端载入方案…';
+  fetchProjectData(it.projUrl,it.id).then(data=>{
+   loadProject(data,it.id);
+  }).catch(err=>{$('status').textContent='方案载入失败：'+err.message});
+ }
+});
+
+// ============ 模块 10：图纸编辑器 ============
+// 画笔/橡皮直接点涂或拖拽连涂；裁剪按格子矩形拖拽（天然吸附网格，绝无半格）；
+// 撤销/重做保存整张网格快照（上限 50 步），Ctrl+Z / Ctrl+Y。
+function recalcCounts(){
+ const cnt={};let total=0;
+ for(const row of result.grid)for(const v of row)if(v!=null){cnt[v]=(cnt[v]||0)+1;total++}
+ for(const p of result.palette)p.count=cnt[p.id]||0;
+ result.total=total;
+}
+function normRect(r){return {x0:Math.min(r.x0,r.x1),y0:Math.min(r.y0,r.y1),x1:Math.max(r.x0,r.x1),y1:Math.max(r.y0,r.y1)}}
+function updateEditBar(){
+ $('undoBtn').disabled=!edit.undo.length;
+ $('redoBtn').disabled=!edit.redo.length;
+ const r=edit.cropRect;
+ const valid=r&&(r.x0!==r.x1||r.y0!==r.y1);
+ $('applyCrop').style.display=(edit.tool==='crop'&&valid)?'':'none';
+ $('cancelCrop').style.display=edit.tool==='crop'?'':'none';
+}
+function updateBrushInfo(){
+ const p=(result&&edit.brush)?result.palette.find(q=>q.id===edit.brush):null;
+ const el=$('brushInfo');
+ if(!p){el.style.display='none';return}
+ el.style.display='inline-flex';
+ el.querySelector('i').style.background=p.hex;
+ el.querySelector('em').textContent=p.id;
+}
+function setTool(t){
+ edit.tool=t;edit.cropStart=null;edit.cropRect=null;edit.cropDrag=null;
+ $('editBar').querySelectorAll('button[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));
+ $('applyCrop').style.display='none';$('cancelCrop').style.display='none';
+ // 扩展面板：仅扩展模式显示，进入时初始化为当前尺寸
+ $('expandPanel').style.display=t==='expand'?'flex':'none';
+ if(t==='expand'){
+  if(!result){$('status').textContent='请先上传图片重建或载入方案，再扩展画布。'}
+  else{
+   $('expandCur').textContent='当前 '+result.cols+'×'+result.rows;
+   $('expCols').value=result.cols;$('expRows').value=result.rows;
+   $('expandWarn').textContent='';
+   $('status').textContent='点击预设模板直接扩展，或用加减按钮按 10 微调后点「确认扩展」；原内容会自动居中。';
+  }
+ }else if(t==='crop'){
+  $('status').textContent='在画布上拖动框选区域；拖动四角/四边锚点可精细调整，拖动选区内部可整体移动，完成后点「确认裁剪」。';
+ }
+ $('chartView').style.cursor=t==='crop'?'crosshair':'default';
+ updateBrushInfo();updateEditBar();
+ if(result)drawChart();
+}
+$('editBar').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-tool]');
+ if(b)setTool(b.dataset.tool);
+});
+$('undoBtn').onclick=doUndo;$('redoBtn').onclick=doRedo;
+function pushUndo(){
+ // 快照保存网格+调色板+画布尺寸：裁剪/扩展会改尺寸，撤销需全部还原
+ edit.undo.push(JSON.stringify({grid:result.grid,palette:result.palette,cols:result.cols,rows:result.rows}));
+ if(edit.undo.length>50)edit.undo.shift();
+ edit.redo.length=0;
+ updateEditBar();
+}
+function applyGrid(snap){
+ result.grid=snap.grid;result.palette=snap.palette;
+ result.cols=snap.cols;result.rows=snap.rows;
+ recalcCounts();render();
+}
+function doUndo(){
+ if(!result||!edit.undo.length)return;
+ edit.redo.push(JSON.stringify({grid:result.grid,palette:result.palette,cols:result.cols,rows:result.rows}));
+ applyGrid(JSON.parse(edit.undo.pop()));
+ updateEditBar();
+}
+function doRedo(){
+ if(!result||!edit.redo.length)return;
+ edit.undo.push(JSON.stringify({grid:result.grid,palette:result.palette,cols:result.cols,rows:result.rows}));
+ applyGrid(JSON.parse(edit.redo.pop()));
+ updateEditBar();
+}
+// ===== 快捷键 =====
+// 取色快捷键可自定义（默认 I；Alt 常被浏览器菜单/系统抢占所以不作默认），持久化到 localStorage
+let pickKey='i';
+try{pickKey=(localStorage.getItem('pb-picker-key')||'i').toLowerCase()}catch(e){}
+let pickKeyHeld=false,pickKeyListening=false;
+function pickKeyLabel(){return pickKey==='none'?'已禁用':pickKey.toUpperCase()}
+document.addEventListener('keydown',e=>{
+ if(pickKeyListening){ // 正在自定义快捷键：捕获下一次按键，Esc 取消
+  e.preventDefault();
+  if(e.key!=='Escape'){
+   pickKey=e.key.length===1?e.key.toLowerCase():e.key;
+   try{localStorage.setItem('pb-picker-key',pickKey)}catch(err){}
+  }
+  pickKeyListening=false;
+  $('pickKeyBtn').textContent=pickKeyLabel();
+  return;
+ }
+ if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+ if(e.key.toLowerCase()===pickKey&&pickKey!=='none'&&!e.ctrlKey&&!e.metaKey&&!e.altKey)pickKeyHeld=true;
+ if(!(e.ctrlKey||e.metaKey))return;
+ const k=e.key.toLowerCase();
+ if(k==='z'){e.preventDefault();e.shiftKey?doRedo():doUndo()}
+ else if(k==='y'){e.preventDefault();doRedo()}
+});
+document.addEventListener('keyup',e=>{if(e.key.toLowerCase()===pickKey)pickKeyHeld=false});
+window.addEventListener('blur',()=>pickKeyHeld=false); // 失焦时释放，避免按键状态卡住
+$('pickKeyBtn').onclick=()=>{
+ pickKeyListening=true;
+ $('pickKeyBtn').textContent='按任意键…';
+};
+// 鼠标事件 → 格子坐标（含 CSS 缩放换算），超出网格返回 null
+function canvasCell(e){
+ const c=edit.chartCanvas;if(!c||!result)return null;
+ const rect=c.getBoundingClientRect();
+ const mx=(e.clientX-rect.left)*(c.width/rect.width)-edit.margin;
+ const my=(e.clientY-rect.top)*(c.height/rect.height)-edit.top;
+ const gx=Math.floor(mx/edit.cell),gy=Math.floor(my/edit.cell);
+ if(gx<0||gy<0||gx>=result.cols||gy>=result.rows)return null;
+ return {x:gx,y:gy};
+}
+// 扩展模式专用坐标换算已废弃（扩展改为预设模板面板）
+let painting=false;
+function paintCell(cell){
+ const nv=edit.tool==='eraser'?null:edit.brush;
+ if(nv==null&&edit.tool!=='eraser')return;
+ if(result.grid[cell.y][cell.x]===nv)return;
+ if(!edit._stroke){pushUndo();edit._stroke=true} // 一次拖拽只记一步撤销
+ result.grid[cell.y][cell.x]=nv;
+ recalcCounts();prunePalette();render();
+}
+// 取色：把格子颜色设为画笔并自动切到画笔工具（不闪烁高亮）
+function pickColor(cell){
+ const v=result.grid[cell.y][cell.x];
+ if(v==null){$('status').textContent='该格是空位，没有颜色可取。';return}
+ setBrush(v,{flash:false});
+ $('status').textContent='已取色 '+v+'，已设为画笔。';
+}
+// ===== 裁剪框交互：8 个锚点（四角+四边）拖动调整 / 选区内拖动整体移动 / 空白处拖动重新框选 =====
+// 锚点位置（格子坐标，边界锚点位于格子边缘线上）
+function cropHandlePts(r){
+ const cx=r.x0+(r.x1-r.x0+1)/2,cy=r.y0+(r.y1-r.y0+1)/2;
+ return {nw:[r.x0,r.y0],n:[cx,r.y0],ne:[r.x1+1,r.y0],w:[r.x0,cy],e:[r.x1+1,cy],sw:[r.x0,r.y1+1],s:[cx,r.y1+1],se:[r.x1+1,r.y1+1]};
+}
+function handleCursor(h){
+ return {nw:'nwse-resize',se:'nwse-resize',ne:'nesw-resize',sw:'nesw-resize',n:'ns-resize',s:'ns-resize',e:'ew-resize',w:'ew-resize'}[h];
+}
+// 命中测试：鼠标位置（格子浮点坐标）距锚点中心 12px 内视为命中，角点优先
+function hitHandle(r,pos){
+ const th=12/edit.cell;
+ for(const [k,[hx,hy]] of Object.entries(cropHandlePts(r)))
+  if(Math.abs(pos.mx-hx)<=th&&Math.abs(pos.my-hy)<=th)return k;
+ return null;
+}
+// 鼠标事件 → 画布浮点坐标（格子单位，可为小数，用于锚点/移动命中）
+function canvasPos(e){
+ const c=edit.chartCanvas;if(!c||!result||!edit.cell)return null;
+ const rect=c.getBoundingClientRect();
+ return {mx:((e.clientX-rect.left)*(c.width/rect.width)-edit.margin)/edit.cell,
+         my:((e.clientY-rect.top)*(c.height/rect.height)-edit.top)/edit.cell};
+}
+// 拖拽过程中用 rAF 合并重绘，保证锚点拖动流畅无卡顿
+let cropRaf=0;
+function scheduleCropDraw(){
+ if(cropRaf)return;
+ cropRaf=requestAnimationFrame(()=>{cropRaf=0;drawChart()});
+}
+$('chartView').addEventListener('mousedown',e=>{
+ if(!result)return;
+ if(e.altKey||pickKeyHeld||edit.tool==='picker'){ // 快捷键取色：任何工具下都可用
+  const cell=canvasCell(e);if(cell)pickColor(cell);
+ }else if(edit.tool==='brush'||edit.tool==='eraser'){
+  const cell=canvasCell(e);if(!cell)return;
+  painting=true;paintCell(cell);
+ }else if(edit.tool==='crop'){
+  const pos=canvasPos(e);if(!pos)return;
+  const r=edit.cropRect?normRect(edit.cropRect):null;
+  const h=r?hitHandle(r,pos):null;
+  if(h){ // 拖动锚点调整对应边/角
+   edit.cropDrag={mode:h,rect:r};
+  }else if(r&&pos.mx>=r.x0&&pos.mx<=r.x1+1&&pos.my>=r.y0&&pos.my<=r.y1+1){
+   edit.cropDrag={mode:'move',rect:r,ox:pos.mx,oy:pos.my}; // 整体移动
+  }else{ // 空白处重新框选
+   const cx=clamp(Math.floor(pos.mx),0,result.cols-1),cy=clamp(Math.floor(pos.my),0,result.rows-1);
+   edit.cropStart={x:cx,y:cy};edit.cropRect={x0:cx,y0:cy,x1:cx,y1:cy};
+   edit.cropDrag={mode:'new'};
+  }
+  updateEditBar();drawChart();
+ }
+ e.preventDefault();
+});
+window.addEventListener('mousemove',e=>{
+ if(!result)return;
+ if(painting&&(edit.tool==='brush'||edit.tool==='eraser')){
+  const cell=canvasCell(e);if(cell)paintCell(cell);
+ }else if(edit.tool==='crop'&&edit.cropDrag){
+  const pos=canvasPos(e);if(!pos)return;
+  const d=edit.cropDrag;
+  if(d.mode==='new'){
+   const cx=clamp(Math.floor(pos.mx),0,result.cols-1),cy=clamp(Math.floor(pos.my),0,result.rows-1);
+   edit.cropRect={x0:edit.cropStart.x,y0:edit.cropStart.y,x1:cx,y1:cy};
+  }else if(d.mode==='move'){
+   let dx=Math.round(pos.mx-d.ox),dy=Math.round(pos.my-d.oy);
+   dx=clamp(dx,-d.rect.x0,result.cols-1-d.rect.x1);
+   dy=clamp(dy,-d.rect.y0,result.rows-1-d.rect.y1);
+   edit.cropRect={x0:d.rect.x0+dx,y0:d.rect.y0+dy,x1:d.rect.x1+dx,y1:d.rect.y1+dy};
+  }else{ // 锚点：调整对应边/角，始终限制在画布内
+   const r={...d.rect};
+   if(d.mode.includes('e'))r.x1=clamp(Math.floor(pos.mx),0,result.cols-1);
+   if(d.mode.includes('w'))r.x0=clamp(Math.floor(pos.mx),0,result.cols-1);
+   if(d.mode.includes('n'))r.y0=clamp(Math.floor(pos.my),0,result.rows-1);
+   if(d.mode.includes('s'))r.y1=clamp(Math.floor(pos.my),0,result.rows-1);
+   edit.cropRect=r;
+  }
+  updateEditBar();scheduleCropDraw();
+ }else if(edit.tool==='crop'&&!edit.cropDrag){
+  // 悬停光标反馈：锚点→方向箭头，选区内→移动，其余→十字
+  const pos=canvasPos(e);if(!pos)return;
+  const r=edit.cropRect?normRect(edit.cropRect):null;
+  const h=r?hitHandle(r,pos):null;
+  $('chartView').style.cursor=h?handleCursor(h):
+   (r&&pos.mx>=r.x0&&pos.mx<=r.x1+1&&pos.my>=r.y0&&pos.my<=r.y1+1?'move':'crosshair');
+ }
+});
+window.addEventListener('mouseup',()=>{painting=false;edit._stroke=false;edit.cropDrag=null});
+// 确认裁剪：严格按格子整行整列切分，绝不出现半格
+$('applyCrop').onclick=()=>{
+ if(!result||!edit.cropRect)return;
+ const r=normRect(edit.cropRect);
+ if(r.x0===r.x1&&r.y0===r.y1)return;
+ pushUndo();
+ const grid=[];
+ for(let y=r.y0;y<=r.y1;y++)grid.push(result.grid[y].slice(r.x0,r.x1+1));
+ result.grid=grid;result.cols=r.x1-r.x0+1;result.rows=grid.length;
+ recalcCounts();
+ setTool('browse');
+ render();
+ $('status').textContent='已裁剪为 '+result.cols+'×'+result.rows+' 格（按网格整格裁剪）。';
+};
+$('cancelCrop').onclick=()=>setTool('browse');
+
+// ===== 扩展画布：预设模板直接选择 + 步长 10 微调，尺寸校验后原内容自动居中 =====
+function validateExpand(w,h){
+ if(w<result.cols||h<result.rows){
+  const msg='所选尺寸 '+w+'×'+h+' 小于当前图纸 '+result.cols+'×'+result.rows+'，画布尺寸必须大于当前图纸尺寸，已阻止。';
+  $('expandWarn').textContent='⚠ '+msg;
+  $('status').textContent=msg;
+  return false;
+ }
+ $('expandWarn').textContent='';
+ return true;
+}
+function doExpand(w,h){
+ pushUndo();
+ const ox=Math.floor((w-result.cols)/2),oy=Math.floor((h-result.rows)/2); // 内容居中偏移
+ const g=Array.from({length:h},()=>Array(w).fill(null));
+ for(let y=0;y<result.rows;y++)for(let x=0;x<result.cols;x++)g[y+oy][x+ox]=result.grid[y][x];
+ result.grid=g;result.cols=w;result.rows=h;
+ recalcCounts();
+ setTool('browse');
+ render();
+ $('status').textContent='画布已扩展为 '+w+'×'+h+' 格，原内容已居中，新增区域为空位，可用画笔补豆。';
+}
+// 预设模板：校验通过直接生效
+document.querySelectorAll('#expandPanel [data-tpl]').forEach(b=>b.onclick=()=>{
+ if(!result)return;
+ const w=+b.dataset.w,h=+b.dataset.h;
+ if(!validateExpand(w,h))return;
+ if(w===result.cols&&h===result.rows){$('expandWarn').textContent='⚠ 所选尺寸与当前画布相同，无需扩展。';return}
+ doExpand(w,h);
+});
+// 自定义微调：步长固定 10
+document.querySelectorAll('#expandPanel .estepper button').forEach(b=>b.onclick=()=>{
+ const el=$(b.dataset.for);
+ el.value=clamp((+el.value||50)+(+b.dataset.step),8,240);
+ $('expandWarn').textContent='';
+});
+// 确认扩展（自定义尺寸）
+$('applyExpandBtn').onclick=()=>{
+ if(!result)return;
+ const w=clamp(+$('expCols').value||result.cols,8,240),h=clamp(+$('expRows').value||result.rows,8,240);
+ $('expCols').value=w;$('expRows').value=h;
+ if(!validateExpand(w,h))return;
+ if(w===result.cols&&h===result.rows){$('expandWarn').textContent='⚠ 新尺寸与当前画布相同，请先调整。';return}
+ doExpand(w,h);
+};
+$('cancelExpand').onclick=()=>setTool('browse');
+
+// ============ 模块 11：颜色批量操作 ============
+// 笔=把该色设为画笔并切到画笔工具；换=进入替换模式后点目标色完成全图替换；清=该色全部置空
+// 排序：按颜色（色环角度→饱和度→明暗，相近色相邻，方便就近替换合并）/按数量
+function rgbHsl(r,g,b){
+ r/=255;g/=255;b/=255;
+ const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;
+ if(mx===mn)return [0,0,l];
+ const d=mx-mn,s=l>.5?d/(2-mx-mn):d/(mx+mn);
+ let h;
+ if(mx===r)h=(g-b)/d+(g<b?6:0);
+ else if(mx===g)h=(b-r)/d+2;
+ else h=(r-g)/d+4;
+ return [h*60,s,l];
+}
+function sortPalette(){
+ const arr=result.palette.slice();
+ if(paletteSort==='count')return arr.sort((a,b)=>b.count-a.count||a.id.localeCompare(b.id));
+ return arr.sort((a,b)=>{
+  const A=rgbHsl(...a.rgb),B=rgbHsl(...b.rgb);
+  const gA=A[1]<.12,gB=B[1]<.12;
+  if(gA!==gB)return gA?1:-1;              // 灰色（低饱和）排最后
+  if(Math.abs(A[0]-B[0])>.5)return A[0]-B[0]; // 色环角度
+  if(Math.abs(A[1]-B[1])>.02)return A[1]-B[1]; // 饱和度
+  return B[2]-A[2];                        // 同色系由亮到暗
+ });
+}
+// 自动删除数量为 0 的颜色（手动添加的 custom 颜色保留）；若画笔色被删则回落
+function prunePalette(){
+ result.palette=result.palette.filter(p=>p.count>0||p.custom);
+ if(edit.brush&&!result.palette.some(p=>p.id===edit.brush))
+  edit.brush=result.palette[0]?result.palette[0].id:null;
+ updateBrushInfo();
+}
+function renderPalette(){
+ if(!result){$('palette').innerHTML='重建后显示颜色统计';return}
+ $('palette').classList.toggle('replacing',!!edit.replaceSrc);
+ const head=edit.replaceSrc?`<div class="hint" style="color:#d97b29;font-weight:bold">替换模式：点击目标颜色色块，把「${esc(edit.replaceSrc)}」全部换成该色。</div>`:'';
+ const rows=sortPalette().map(p=>
+  `<div class="colorrow${p.id===edit.brush?' brush':''}" data-id="${esc(p.id)}">
+   <div class="swatch" style="background:${p.hex}" title="点击设为画笔颜色"></div>
+   <b>${esc(p.id)}</b><span>${p.hex}</span><span>${p.count}</span>
+   <span class="rowops">
+    <button type="button" data-op="brush" title="设为画笔颜色">笔</button>
+    <button type="button" data-op="replace" title="批量替换该颜色">换</button>
+    <button type="button" data-op="clear" title="批量清除该颜色（变空位）">清</button>
+   </span>
+  </div>`).join('');
+ $('palette').innerHTML=head+rows;
+}
+// 荧光绿闪烁提示该颜色位置（1.5 秒）；取色操作不闪烁，只有主动设笔刷才提示
+function flashBrush(pid){
+ edit.highlight={id:pid,until:Date.now()+1500};
+ clearTimeout(edit._hlTimer);
+ edit._hlTimer=setTimeout(()=>{edit.highlight=null;if(result)drawChart()},1550);
+}
+function setBrush(pid,opt){
+ edit.brush=pid;
+ if(!opt||opt.flash!==false)flashBrush(pid);
+ if(edit.tool!=='brush')setTool('brush');else updateBrushInfo();
+ if(result)drawChart();
+ renderPalette();
+}
+function doReplaceColor(from,to){
+ pushUndo();
+ for(const row of result.grid)for(let i=0;i<row.length;i++)if(row[i]===from)row[i]=to;
+ recalcCounts();prunePalette();render(); // 被替换色数量归 0，自动移除
+}
+function clearColor(id){
+ pushUndo();
+ for(const row of result.grid)for(let i=0;i<row.length;i++)if(row[i]===id)row[i]=null;
+ recalcCounts();prunePalette();render(); // 该色数量归 0，自动移除
+ $('status').textContent='已清除颜色 '+id+'，对应位置变为空位（可撤销）。';
+}
+$('palette').addEventListener('click',e=>{
+ if(!result)return;
+ const row=e.target.closest('.colorrow');if(!row)return;
+ const pid=row.dataset.id;
+ const op=e.target.closest('[data-op]');
+ if(op){
+  const o=op.dataset.op;
+  if(o==='brush')setBrush(pid);
+  else if(o==='replace'){edit.replaceSrc=pid;renderPalette()}
+  else if(o==='clear')clearColor(pid);
+  return;
+ }
+ // 点色块：替换模式下=确认替换目标；否则=设为画笔
+ if(e.target.closest('.swatch')){
+  if(edit.replaceSrc&&edit.replaceSrc!==pid){
+   const from=edit.replaceSrc;edit.replaceSrc=null;
+   doReplaceColor(from,pid);
+   $('status').textContent='已把颜色 '+from+' 全部替换为 '+pid+'。';
+  }else setBrush(pid);
+ }
+});
+
+// ============ 添加自定义颜色：取色盘 + HEX 输入 ============
+function nextColorId(){
+ const used=new Set(result.palette.map(p=>p.id));
+ for(let band=0;band<26;band++)for(let n=1;n<=9;n++){
+  const id=String.fromCharCode(65+band)+n;
+  if(!used.has(id))return id;
+ }
+ return 'X'+Date.now()%100;
+}
+$('addColorBtn').onclick=()=>{
+ if(!result){$('status').textContent='请先上传图片重建或载入方案。';return}
+ const p=$('addColorPanel');
+ p.style.display=p.style.display==='none'?'block':'none';
+ if(p.style.display==='block'){$('newColorHex').value=$('newColorPick').value.toUpperCase();$('newColorHex').focus()}
+};
+$('newColorPick').oninput=()=>{$('newColorHex').value=$('newColorPick').value.toUpperCase()};
+$('newColorHex').oninput=()=>{
+ const v=$('newColorHex').value.trim();
+ if(/^#[0-9a-fA-F]{6}$/.test(v))$('newColorPick').value=v;
+};
+$('addColorOk').onclick=()=>{
+ if(!result)return;
+ let v=$('newColorHex').value.trim();
+ if(!/^#?[0-9a-fA-F]{6}$/.test(v)){$('status').textContent='请输入有效的 6 位 HEX 颜色值，如 #FF8800。';return}
+ if(v[0]!=='#')v='#'+v;
+ const rgb=[parseInt(v.slice(1,3),16),parseInt(v.slice(3,5),16),parseInt(v.slice(5,7),16)];
+ const id=nextColorId();
+ result.palette.push({id,lab:rgbLab(...rgb),rgb,hex:v.toUpperCase(),count:0,custom:true});
+ $('addColorPanel').style.display='none';
+ setBrush(id); // 自动设为画笔并闪烁提示
+ $('status').textContent='已添加颜色 '+id+' '+v.toUpperCase()+'，已设为画笔，可涂到画布上。';
+};
+$('addColorCancel').onclick=()=>{$('addColorPanel').style.display='none'};
+
+// 初始化：渲染本地方案列表，工具条复位，调色板排序默认按颜色
+$('paletteSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+ paletteSort=b.dataset.v;
+ $('paletteSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));
+ renderPalette();
+});
+$('pickKeyBtn').textContent=pickKeyLabel();
+renderProjList();
+setTool('browse');
+</script>
+</body>
+</html>

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拼豆商城 - PIXEL BEAD</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f7;color:#26313b;font:14px Arial,"Microsoft YaHei",sans-serif}
+header{height:58px;background:white;border-bottom:1px solid #e3e8ed;padding:0 22px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+.logo{font-size:18px;font-weight:bold;letter-spacing:1px}
+.logo span{color:#278477}
+button{font:inherit;border:1px solid #dce3e8;border-radius:7px;padding:7px 12px;background:white;cursor:pointer}
+button.primary{background:#267c75;color:white;border-color:#267c75}
+button.small{padding:5px 10px;font-size:12px}
+main{max-width:1280px;margin:16px auto;padding:0 14px}
+a.backlink{text-decoration:none;color:#267c75;font-weight:bold;font-size:13px}
+/* 分类 tab */
+#catBar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+#catBar button{padding:8px 18px;border-radius:20px}
+#catBar button.active{background:#267c75;color:white;border-color:#267c75}
+/* 卡片网格 */
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.pcard{background:white;border:1px solid #e5e9ed;border-radius:11px;overflow:hidden;cursor:pointer;transition:box-shadow .15s,transform .15s;display:flex;flex-direction:column}
+.pcard:hover{box-shadow:0 6px 20px rgba(30,40,50,.12);transform:translateY(-2px)}
+.pcard .thumb{height:160px;background:#fafbfc;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.pcard .thumb img{max-width:100%;max-height:100%;object-fit:contain}
+.pcard .pbody{padding:11px 13px 13px;display:flex;flex-direction:column;gap:6px;flex:1}
+.pcard b{font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.pcard .intro{font-size:12px;color:#78838d;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:19px}
+.pcard .pmeta{display:flex;justify-content:space-between;align-items:center;margin-top:auto;font-size:11px;color:#98a1a9}
+.price-tag{color:#d97b29;font-weight:bold;font-size:12px}
+/* 空态/加载 */
+.empty{padding:60px 0;text-align:center;color:#98a1a9}
+/* 详情弹窗 */
+#mask{position:fixed;inset:0;background:rgba(20,28,36,.5);display:none;z-index:50}
+#detail{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:51;background:white;border-radius:13px;width:min(1080px,94vw);height:min(760px,90vh);display:none;flex-direction:column;box-shadow:0 14px 50px rgba(20,30,40,.3);overflow:hidden}
+#detail .dhead{padding:16px 20px 12px;border-bottom:1px solid #edf0f2;display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex:none}
+#detail .dhead h2{margin:0 0 6px;font-size:18px}
+#detail .dhead .dmeta{font-size:12px;color:#78838d;line-height:1.7}
+#detail .dbody{flex:1;display:flex;min-height:0}
+#detail .dleft{flex:1;min-width:0;display:flex;flex-direction:column;border-right:1px solid #edf0f2}
+#detail .dtabs{display:flex;gap:6px;padding:10px 14px;flex:none;align-items:center}
+#detail .dtabs button{padding:6px 14px;font-size:13px}
+#detail .dtabs button.active{background:#e6f2f0;border-color:#278477;color:#176a65;font-weight:bold}
+#detail .stage{flex:1;overflow:auto;background:#eef1f3;display:flex;align-items:flex-start;justify-content:center;padding:14px}
+#detail .stage canvas{image-rendering:pixelated;background:white;box-shadow:0 2px 10px rgba(30,40,50,.1)}
+#detail .stage img{max-width:100%;max-height:100%;object-fit:contain;background:white}
+#detail .dright{width:250px;flex:none;display:flex;flex-direction:column;min-height:0}
+#detail .dright h4{margin:0;padding:12px 14px 8px;font-size:13px;color:#596572;flex:none}
+#palList{flex:1;overflow:auto;padding:0 14px 14px}
+.palerow{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #f0f2f4;font-size:12px}
+.palerow .sw{width:24px;height:24px;border-radius:5px;border:1px solid #ddd;flex:none}
+.palerow .cd{font-weight:bold;width:34px}
+.palerow .hx{color:#98a1a9;font-size:11px}
+.palerow .ct{margin-left:auto;color:#596572}
+#detailClose{width:30px;height:30px;padding:0;font-size:16px;line-height:1;border-radius:7px;flex:none}
+.hint{font-size:12px;color:#98a1a9}
+#status{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#26313b;color:white;padding:9px 18px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99;max-width:80vw}
+#status.show{opacity:.95}
+@media(max-width:720px){#detail .dright{display:none}.dbody{flex-direction:column}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">拼豆 <span>商城</span> <small style="font-size:11px;color:#89939c">PIXEL BEAD 图纸库</small></div>
+ <a class="backlink" href="index.html">→ 返回拼豆工具</a>
+</header>
+
+<main>
+ <div id="catBar"><button class="active" data-cat="">全部</button></div>
+ <div id="grid"><div class="empty">加载中…</div></div>
+</main>
+
+<!-- 详情弹窗 -->
+<div id="mask"></div>
+<div id="detail">
+ <div class="dhead">
+  <div style="min-width:0">
+   <h2 id="dName"></h2>
+   <div class="dmeta" id="dMeta"></div>
+  </div>
+  <button id="detailClose" title="关闭">✕</button>
+ </div>
+ <div class="dbody">
+  <div class="dleft">
+   <div class="dtabs">
+    <button id="tabEff" class="active">效果图</button>
+    <button id="tabChart">拼豆图纸（网格 + 色号）</button>
+    <button class="small" id="zoomOut" title="缩小">－</button>
+    <button class="small" id="zoomIn" title="放大">＋</button>
+    <button class="small" id="zoomFit" title="还原">还原</button>
+   </div>
+   <div class="stage" id="stage"></div>
+  </div>
+  <div class="dright">
+   <h4>配色清单（<span id="palCount"></span> 色）</h4>
+   <div id="palList"></div>
+  </div>
+ </div>
+</div>
+<div id="status"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const API='https://api.peacelove.top';
+const CACHE_KEY='pb-shop-catalog';
+let catalog={version:'',categories:[],projects:[]};
+let curCat='',curDetail=null,cellSize=24;
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+let statusTimer=null;
+function showStatus(msg){
+ $('status').textContent=msg;$('status').classList.add('show');
+ clearTimeout(statusTimer);statusTimer=setTimeout(()=>$('status').classList.remove('show'),3000);
+}
+async function callFn(fn,body){
+ const r=await fetch(API+'/'+fn,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
+  body:JSON.stringify(Object.assign({},body,{_t:Date.now()}))});
+ const j=await r.json();
+ if(!j.success)throw new Error(j.message||'请求失败');
+ return j.data;
+}
+async function fetchProjectData(fileUrl,id){
+ try{
+  const r=await fetch(fileUrl,{cache:'no-store'});
+  if(!r.ok)throw new Error('http '+r.status);
+  return await r.json();
+ }catch(e){
+  const d=await callFn('pindou-catalog',{action:'getProject',id});
+  return d.project;
+ }
+}
+
+/* ================= 目录加载 ================= */
+async function loadCatalog(){
+ // 先展示缓存（秒开），再后台刷新
+ try{
+  const c=JSON.parse(localStorage.getItem(CACHE_KEY));
+  if(c&&c.projects){catalog=c;renderCats();renderGrid()}
+ }catch(e){}
+ try{
+  const d=await callFn('pindou-catalog',{});
+  catalog=d;
+  try{localStorage.setItem(CACHE_KEY,JSON.stringify(d))}catch(e){}
+  renderCats();renderGrid();
+ }catch(e){
+  if(!catalog.projects.length)
+   $('grid').innerHTML='<div class="empty">目录加载失败：'+esc(e.message)+'<br><button class="small" onclick="loadCatalog()" style="margin-top:10px">重试</button></div>';
+ }
+}
+
+/* ================= 渲染 ================= */
+function renderCats(){
+ const bar=$('catBar');
+ const used=new Set(catalog.projects.map(p=>p.categoryId));
+ bar.innerHTML='<button data-cat="" class="'+(curCat===''?'active':'')+'">全部</button>'+
+  catalog.categories.map(c=>
+   `<button data-cat="${esc(c.id)}" class="${curCat===c.id?'active':''}" ${used.has(c.id)?'':'style="opacity:.55"'}>${esc(c.name)}</button>`).join('');
+}
+function renderGrid(){
+ const list=catalog.projects.filter(p=>!curCat||p.categoryId===curCat);
+ $('grid').innerHTML=list.length?list.map(p=>{
+  const t=p.time?new Date(p.time).toLocaleDateString():'';
+  // 付费字段预留：price 后续接入支付时由后台下发；当前全部免费可看
+  const priceHtml=p.price!=null?`<span class="price-tag">￥${esc(p.price)}</span>`:'<span class="price-tag">免费</span>';
+  return `<div class="pcard" data-id="${esc(p.id)}">
+   <div class="thumb"><img src="${esc(p.thumbUrl)}" alt="" loading="lazy" onerror="this.style.display='none'"></div>
+   <div class="pbody">
+    <b title="${esc(p.name)}">${esc(p.name)}</b>
+    <div class="intro">${esc(p.intro)||'暂无介绍'}</div>
+    <div class="pmeta"><span>${p.cols}×${p.rows} · ${p.colorCount} 色 · ${t}</span>${priceHtml}</div>
+   </div>
+  </div>`;
+ }).join(''):'<div class="empty" style="grid-column:1/-1">该分类下暂无上架方案</div>';
+}
+$('catBar').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-cat]');if(!b)return;
+ curCat=b.dataset.cat;renderCats();renderGrid();
+});
+
+/* ================= 详情 ================= */
+$('grid').addEventListener('click',async e=>{
+ const card=e.target.closest('.pcard');if(!card)return;
+ const meta=catalog.projects.find(p=>p.id===card.dataset.id);
+ if(!meta)return;
+ openDetail(meta);
+});
+function fmtDate(t){return t?new Date(t).toLocaleString('zh-CN',{hour12:false}):''}
+async function openDetail(meta){
+ $('mask').style.display='block';
+ $('detail').style.display='flex';
+ $('dName').textContent=meta.name;
+ $('dMeta').innerHTML=`${meta.cols}×${meta.rows} 格 · ${meta.colorCount} 色 · ${fmtDate(meta.time)}${meta.intro?'<br>'+esc(meta.intro):''}`;
+ $('stage').innerHTML='<div class="empty">加载方案中…</div>';
+ $('palList').innerHTML='';$('palCount').textContent='…';
+ curDetail={meta,proj:null};cellSize=24;
+ setTab(true);
+ try{
+  const proj=await fetchProjectData('https://7ncdn.peacelove.top/pindou/proj/'+encodeURIComponent(meta.id)+'.json',meta.id);
+  if(!curDetail||curDetail.meta.id!==meta.id)return; // 已切换其他方案
+  curDetail.proj=proj;
+  renderStage();
+  renderPalette(proj);
+ }catch(e){
+  $('stage').innerHTML='<div class="empty">方案加载失败：'+esc(e.message)+'</div>';
+ }
+}
+function closeDetail(){$('mask').style.display='none';$('detail').style.display='none';curDetail=null}
+$('detailClose').onclick=closeDetail;
+$('mask').onclick=closeDetail;
+
+function setTab(isEff){
+ $('tabEff').classList.toggle('active',isEff);
+ $('tabChart').classList.toggle('active',!isEff);
+ if(curDetail)renderStage();
+}
+$('tabEff').onclick=()=>setTab(true);
+$('tabChart').onclick=()=>setTab(false);
+
+// 渲染主视图：效果图（放大色块）或完整图纸（网格线+色号+行列坐标）
+function renderStage(){
+ if(!curDetail)return;
+ const stage=$('stage');
+ if(!curDetail.proj)return;
+ const proj=curDetail.proj;
+ const cols=proj.gridInfo.cols,rows=proj.gridInfo.rows;
+ if($('tabEff').classList.contains('active')){
+  // 效果图：纯色块放大，最近邻插值保持像素感
+  const scale=Math.max(1,Math.round(Math.min(720/cols,520/rows)));
+  const c=document.createElement('canvas');c.width=cols*scale;c.height=rows*scale;
+  const x=c.getContext('2d');
+  const map=new Map(proj.palette.map(p=>[p.id,p.rgb]));
+  for(let y=0;y<rows;y++)for(let i=0;i<cols;i++){
+   const rgb=map.get(proj.grid[y][i]);if(!rgb)continue;
+   x.fillStyle=`rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+   x.fillRect(i*scale,y*scale,scale,scale);
+  }
+  stage.innerHTML='';stage.append(c);
+ }else{
+  stage.innerHTML='';stage.append(drawChartCanvas(proj,cellSize));
+ }
+}
+// 完整图纸：网格线 + 色号 + 行列坐标（与工具页图纸样式一致）
+function drawChartCanvas(proj,size){
+ const cols=proj.gridInfo.cols,rows=proj.gridInfo.rows;
+ const margin=35,top=28;
+ const c=document.createElement('canvas');
+ c.width=margin+cols*size+8;c.height=top+rows*size+8;
+ const x=c.getContext('2d');
+ x.fillStyle='white';x.fillRect(0,0,c.width,c.height);
+ const map=new Map(proj.palette.map(p=>[p.id,p]));
+ for(let y=0;y<rows;y++)for(let i=0;i<cols;i++){
+  const p=map.get(proj.grid[y][i]),px=margin+i*size,py=top+y*size;
+  if(p){
+   x.fillStyle=p.hex;x.fillRect(px,py,size,size);
+   if(size>=16){
+    x.fillStyle=(p.rgb[0]*.299+p.rgb[1]*.587+p.rgb[2]*.114)>145?'#111':'#fff';
+    x.font=`bold ${Math.max(8,size*.34)}px Arial`;
+    x.textAlign='center';x.textBaseline='middle';
+    x.fillText(p.id,px+size/2,py+size/2);
+   }
+  }else{
+   x.fillStyle='#eef1f3';x.fillRect(px,py,size,size);
+   x.fillStyle='#c3cad1';x.beginPath();
+   x.arc(px+size/2,py+size/2,Math.max(1.5,size*.08),0,7);x.fill();
+  }
+ }
+ x.strokeStyle='#343b423d';x.lineWidth=.7;x.beginPath();
+ for(let i=0;i<=cols;i++){x.moveTo(margin+i*size,top);x.lineTo(margin+i*size,top+rows*size)}
+ for(let i=0;i<=rows;i++){x.moveTo(margin,top+i*size);x.lineTo(margin+cols*size,top+i*size)}
+ x.stroke();
+ x.fillStyle='#53606c';x.font='10px Arial';x.textAlign='center';x.textBaseline='middle';
+ for(let i=0;i<cols;i++)if(i===0||(i+1)%5===0)x.fillText(i+1,margin+i*size+size/2,13);
+ x.textAlign='right';
+ for(let i=0;i<rows;i++)if(i===0||(i+1)%5===0)x.fillText(i+1,margin-5,top+i*size+size/2);
+ return c;
+}
+function zoomChart(d){
+ cellSize=Math.max(10,Math.min(48,cellSize+d));
+ if(curDetail&&curDetail.proj&&!$('tabEff').classList.contains('active'))renderStage();
+}
+$('zoomIn').onclick=()=>zoomChart(4);
+$('zoomOut').onclick=()=>zoomChart(-4);
+$('zoomFit').onclick=()=>{cellSize=24;if(curDetail&&curDetail.proj&&!$('tabEff').classList.contains('active'))renderStage()};
+
+function renderPalette(proj){
+ const total={};
+ for(const row of proj.grid)for(const v of row)if(v!=null)total[v]=(total[v]||0)+1;
+ $('palCount').textContent=proj.palette.length;
+ $('palList').innerHTML=proj.palette.map(p=>
+  `<div class="palerow">
+   <span class="sw" style="background:${esc(p.hex)}"></span>
+   <span class="cd">${esc(p.id)}</span>
+   <span class="hx">${esc(p.hex)}</span>
+   <span class="ct">× ${total[p.id]||0}</span>
+  </div>`).join('');
+}
+
+loadCatalog();
+</script>
+</body>
+</html>

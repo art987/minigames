@@ -1,0 +1,9 @@
+{
+  "name": "pindou-catalog",
+  "version": "1.0.0",
+  "description": "拼豆商城公开目录（分类 + 已上架方案，前台只读）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

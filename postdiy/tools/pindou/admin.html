@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拼豆商城后台管理</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f7;color:#26313b;font:14px Arial,"Microsoft YaHei",sans-serif}
+header{height:58px;background:white;border-bottom:1px solid #e3e8ed;padding:0 22px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:18px;font-weight:bold;letter-spacing:1px}
+.logo span{color:#278477}
+button,select,input,textarea{font:inherit}
+button{border:1px solid #dce3e8;border-radius:7px;padding:7px 12px;background:white;cursor:pointer}
+button.primary{background:#267c75;color:white;border-color:#267c75}
+button.danger{color:#d43a2f;border-color:#e8b5ae}
+button.small{padding:4px 8px;font-size:12px}
+main{max-width:1200px;margin:18px auto;padding:0 14px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{padding:9px 22px}
+.tabs button.active{background:#267c75;color:white;border-color:#267c75}
+.card{background:white;border:1px solid #e5e9ed;border-radius:11px;padding:16px;margin-bottom:14px}
+.card h3{margin:0 0 12px;font-size:14px}
+.hint{font-size:12px;color:#78838d;line-height:1.6}
+/* 登录 */
+#loginView{max-width:340px;margin:80px auto}
+#loginView .card{padding:24px}
+#loginView input{width:100%;padding:10px;border:1px solid #ddd;border-radius:7px;margin-bottom:10px}
+#loginView button{width:100%}
+/* 分类表 */
+.catrow{display:flex;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #eee;flex-wrap:wrap}
+.catrow input.nm{width:180px;padding:6px 8px;border:1px solid #ddd;border-radius:6px}
+.catrow input.od{width:60px;padding:6px;text-align:center;border:1px solid #ddd;border-radius:6px}
+.catrow .cnt{font-size:12px;color:#78838d;width:90px}
+.catrow button{flex:none}
+.arrow{width:32px;padding:6px 0;text-align:center;font-weight:bold}
+/* 方案表 */
+.bar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.bar input[type=text]{padding:8px;border:1px solid #ddd;border-radius:7px}
+.projrow{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #eee}
+.projrow img{width:110px;height:82px;object-fit:contain;background:#fafbfc;border:1px solid #e3e8ed;border-radius:6px;flex:none}
+.projrow .pmain{flex:1;min-width:0;display:grid;gap:6px}
+.projrow .pmain input[type=text]{padding:6px 8px;border:1px solid #ddd;border-radius:6px;width:100%}
+.projrow textarea{padding:6px 8px;border:1px solid #ddd;border-radius:6px;width:100%;resize:vertical;min-height:34px}
+.projrow .meta{font-size:12px;color:#78838d}
+.projrow .pside{flex:none;width:190px;display:flex;flex-direction:column;gap:6px}
+.projrow .pside select,.projrow .pside input{padding:6px 8px;border:1px solid #ddd;border-radius:6px;width:100%}
+.projrow .pbtns{display:flex;gap:6px;flex-wrap:wrap}
+.online-tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:bold}
+.online-tag.on{background:#e3f3e6;color:#1d7a3a}
+.online-tag.off{background:#f1e6e6;color:#b03a2e}
+/* 弹窗（替代 alert/confirm） */
+#modalMask{position:fixed;inset:0;background:rgba(20,28,36,.45);display:none;z-index:90}
+#modalBox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:91;background:white;border-radius:11px;padding:20px;width:min(360px,92vw);display:none;box-shadow:0 10px 40px rgba(30,40,50,.25)}
+#modalBox .mtitle{font-weight:bold;margin-bottom:10px}
+#modalBox .mtext{font-size:13px;color:#596572;margin-bottom:16px;line-height:1.6}
+#modalBox .mbtns{display:flex;gap:8px;justify-content:flex-end}
+#status{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#26313b;color:white;padding:9px 18px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99;max-width:80vw}
+#status.show{opacity:.95}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">拼豆商城 · <span>后台管理</span></div>
+ <div style="display:flex;gap:8px;align-items:center">
+  <a href="shop.html" style="color:#267c75;font-weight:bold;text-decoration:none">商城前台</a>
+  <button class="small" id="logoutBtn" style="display:none">退出登录</button>
+ </div>
+</header>
+
+<!-- 登录 -->
+<main id="loginView">
+ <div class="card">
+  <h3>管理员登录</h3>
+  <input id="loginUser" type="text" placeholder="账号" autocomplete="username">
+  <input id="loginPass" type="password" placeholder="密码" autocomplete="current-password">
+  <button class="primary" id="loginBtn">登 录</button>
+  <div class="hint" id="loginMsg" style="margin-top:10px"></div>
+ </div>
+</main>
+
+<!-- 主界面 -->
+<main id="appView" style="display:none">
+ <div class="tabs">
+  <button id="tabCats" class="active">分类管理</button>
+  <button id="tabProjs">方案管理</button>
+ </div>
+
+ <div id="catsCard" class="card">
+  <h3>分类列表</h3>
+  <div class="bar">
+   <input type="text" id="newCatName" placeholder="新分类名称" style="padding:8px;border:1px solid #ddd;border-radius:7px">
+   <button class="primary small" id="addCatBtn">＋ 添加分类</button>
+   <span class="hint">排序数字越小越靠前；↑↓ 调整顺序</span>
+  </div>
+  <div id="catList"><div class="hint">加载中…</div></div>
+ </div>
+
+ <div id="projsCard" class="card" style="display:none">
+  <h3>方案列表（含未上架的私有方案）</h3>
+  <div class="bar">
+   <input type="text" id="searchKw" placeholder="按方案名称 / id 搜索">
+   <button class="small" id="searchBtn">搜索</button>
+   <button class="small" id="refreshBtn">刷新</button>
+   <button class="small" id="importBtn">导入 .pbproj.json 文件</button>
+   <input id="importFile" type="file" accept=".json,application/json" style="display:none">
+   <span class="hint" id="projSummary"></span>
+  </div>
+  <div id="projList"><div class="hint">加载中…</div></div>
+ </div>
+</main>
+
+<div id="modalMask"></div>
+<div id="modalBox">
+ <div class="mtitle" id="mTitle"></div>
+ <div class="mtext" id="mText"></div>
+ <div class="mbtns">
+  <button id="mCancel">取消</button>
+  <button class="primary" id="mOk">确定</button>
+ </div>
+</div>
+<div id="status"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const API='https://api.peacelove.top';
+const AUTH_KEY='pb-admin-auth';
+let auth=null,cats=[],projs=[];
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+let statusTimer=null;
+function showStatus(msg){
+ $('status').textContent=msg;$('status').classList.add('show');
+ clearTimeout(statusTimer);statusTimer=setTimeout(()=>$('status').classList.remove('show'),3200);
+}
+// 自定义确认弹窗（浏览器内嵌测试环境禁用原生 confirm）
+let modalCb=null;
+function askConfirm(title,text,cb){
+ $('mTitle').textContent=title;$('mText').textContent=text;
+ $('modalMask').style.display='block';$('modalBox').style.display='block';modalCb=cb;
+}
+function closeModal(){$('modalMask').style.display='none';$('modalBox').style.display='none';modalCb=null}
+$('mCancel').onclick=closeModal;
+$('mOk').onclick=()=>{const cb=modalCb;closeModal();if(cb)cb()};
+$('modalMask').onclick=closeModal;
+
+async function callFn(fn,body){
+ const r=await fetch(API+'/'+fn,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
+  body:JSON.stringify(Object.assign({},body,{_t:Date.now()}))});
+ const j=await r.json();
+ if(!j.success)throw new Error(j.message||'请求失败');
+ return j.data;
+}
+async function manage(action,actionData){
+ return callFn('pindou-manage',{adminUserId:auth.u,adminPassword:auth.p,action,actionData});
+}
+// 七牛表单直传
+async function qiniuPut(uploadUrl,token,key,blob){
+ const fd=new FormData();
+ fd.append('key',key);fd.append('token',token);fd.append('file',blob);
+ const r=await fetch(uploadUrl,{method:'POST',body:fd});
+ if(!r.ok)throw new Error('文件上传失败（HTTP '+r.status+'）');
+ return r.json();
+}
+// 由方案 JSON 生成效果图缩略（纯色块，无编号）
+function makeThumbBlob(proj){
+ const cols=proj.gridInfo.cols,rows=proj.gridInfo.rows;
+ const scale=Math.max(1,Math.round(Math.min(320/cols,240/rows)));
+ const c=document.createElement('canvas');c.width=cols*scale;c.height=rows*scale;
+ const x=c.getContext('2d');
+ const map=new Map(proj.palette.map(p=>[p.id,p.rgb]));
+ for(let y=0;y<rows;y++)for(let i=0;i<cols;i++){
+  const rgb=map.get(proj.grid[y][i]);if(!rgb)continue;
+  x.fillStyle=`rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+  x.fillRect(i*scale,y*scale,scale,scale);
+ }
+ return new Promise(res=>c.toBlob(b=>res(b),'image/jpeg',.75));
+}
+
+/* ================= 登录 ================= */
+$('loginBtn').onclick=doLogin;
+$('loginPass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+async function doLogin(){
+ const u=$('loginUser').value.trim(),p=$('loginPass').value;
+ if(!u||!p){$('loginMsg').textContent='请输入账号和密码';return}
+ $('loginBtn').disabled=true;$('loginMsg').textContent='登录中…';
+ try{
+  await callFn('pindou-manage',{adminUserId:u,adminPassword:p,action:'verify'});
+  auth={u,p};localStorage.setItem(AUTH_KEY,JSON.stringify(auth));
+  enterApp();
+ }catch(e){
+  $('loginMsg').textContent='登录失败：'+e.message;
+ }
+ $('loginBtn').disabled=false;
+}
+$('logoutBtn').onclick=()=>{auth=null;localStorage.removeItem(AUTH_KEY);location.reload()};
+function enterApp(){
+ $('loginView').style.display='none';$('appView').style.display='block';$('logoutBtn').style.display='';
+ loadCats();
+}
+
+/* ================= 分类 ================= */
+async function loadCats(){
+ $('catList').innerHTML='<div class="hint">加载中…</div>';
+ try{
+  cats=(await manage('listCategories')).sort((a,b)=>(a.order||0)-(b.order||0));
+  renderCats();
+ }catch(e){$('catList').innerHTML='<div class="hint">加载失败：'+esc(e.message)+'</div>'}
+}
+function catProjCount(id){return projs.filter(p=>p.categoryId===id).length}
+function renderCats(){
+ if(!cats.length){$('catList').innerHTML='<div class="hint">暂无分类，先添加一个吧</div>';return}
+ $('catList').innerHTML=cats.map((c,i)=>`
+  <div class="catrow" data-id="${esc(c._id)}">
+   <input class="nm" value="${esc(c.name)}" placeholder="分类名称">
+   <input class="od" type="number" value="${c.order||0}" title="排序">
+   <span class="cnt">${catProjCount(c._id)} 个方案</span>
+   <button class="small arrow" data-act="up" ${i===0?'disabled':''}>↑</button>
+   <button class="small arrow" data-act="down" ${i===cats.length-1?'disabled':''}>↓</button>
+   <button class="small primary" data-act="save">保存</button>
+   <button class="small danger" data-act="del">删除</button>
+  </div>`).join('');
+}
+$('catList').addEventListener('click',async e=>{
+ const b=e.target.closest('button[data-act]');if(!b)return;
+ const row=b.closest('.catrow'),id=row.dataset.id;
+ const cat=cats.find(c=>c._id===id);
+ const i=cats.findIndex(c=>c._id===id);
+ try{
+  if(b.dataset.act==='save'){
+   await manage('updateCategory',{id,name:row.querySelector('.nm').value,order:+row.querySelector('.od').value||0});
+   showStatus('分类已保存');loadCats();
+  }else if(b.dataset.act==='del'){
+   askConfirm('删除分类','确定删除分类「'+cat.name+'」？其下 '+catProjCount(id)+' 个方案将变为未分类（方案本身保留）。',async()=>{
+    await manage('deleteCategory',{id});showStatus('分类已删除');loadCats();if(projs.length)loadProjs();
+   });
+  }else if(b.dataset.act==='up'||b.dataset.act==='down'){
+   const j=b.dataset.act==='up'?i-1:i+1;
+   if(j<0||j>=cats.length)return;
+   const a=cats[i],b2=cats[j];
+   const list=[{id:a._id,order:b2.order||0},{id:b2._id,order:a.order||0}];
+   // order 相同时按位置互换兜底
+   if((a.order||0)===(b2.order||0)){list[0].order=(b2.order||j);list[1].order=(a.order||i)}
+   await manage('reorderCategories',{list});
+   loadCats();
+  }
+ }catch(err){showStatus('操作失败：'+err.message)}
+});
+$('addCatBtn').onclick=async()=>{
+ const name=$('newCatName').value.trim();
+ if(!name){showStatus('请输入分类名称');return}
+ try{
+  const minOrder=cats.length?Math.min(...cats.map(c=>c.order||0)):0;
+  await manage('addCategory',{name,order:cats.length?minOrder-1:0});
+  $('newCatName').value='';showStatus('分类已添加');loadCats();
+ }catch(e){showStatus('添加失败：'+e.message)}
+};
+
+/* ================= 方案 ================= */
+function tabSwitch(isCats){
+ $('tabCats').classList.toggle('active',isCats);$('tabProjs').classList.toggle('active',!isCats);
+ $('catsCard').style.display=isCats?'block':'none';$('projsCard').style.display=isCats?'none':'block';
+ if(!isCats)loadProjs();
+}
+$('tabCats').onclick=()=>tabSwitch(true);
+$('tabProjs').onclick=()=>tabSwitch(false);
+$('refreshBtn').onclick=()=>loadProjs();
+$('searchBtn').onclick=()=>loadProjs($('searchKw').value.trim());
+
+async function loadProjs(kw){
+ $('projList').innerHTML='<div class="hint">加载中…</div>';
+ try{
+  cats=(await manage('listCategories')).sort((a,b)=>(a.order||0)-(b.order||0));
+  projs=await manage('listProjects',{keyword:kw||''});
+  renderProjs();
+ }catch(e){$('projList').innerHTML='<div class="hint">加载失败：'+esc(e.message)+'</div>'}
+}
+function renderProjs(){
+ const onN=projs.filter(p=>p.online).length;
+ $('projSummary').textContent=`共 ${projs.length} 个，已上架 ${onN} 个`;
+ if(!projs.length){$('projList').innerHTML='<div class="hint">暂无方案（在工具页保存后会出现在这里）</div>';return}
+ const catOpts=cid=>'<option value="">未分类</option>'+cats.map(c=>
+  `<option value="${esc(c._id)}" ${c._id===cid?'selected':''}>${esc(c.name)}</option>`).join('');
+ $('projList').innerHTML=projs.map(p=>`
+  <div class="projrow" data-id="${esc(p._id)}">
+   <img src="${esc(p.thumbUrl)||'data:image/gif;base64,R0lGODlhAQABAAAAACw='}" alt="" onerror="this.style.visibility='hidden'">
+   <div class="pmain">
+    <div><span class="online-tag ${p.online?'on':'off'}">${p.online?'已上架':'私有'}</span>
+     ${p.uploaded?'':'<span class="online-tag off" title="方案文件还没上传完成">未上传</span>'}</div>
+    <input type="text" class="f-name" value="${esc(p.name)}" placeholder="方案名称">
+    <textarea class="f-intro" placeholder="方案介绍（展示在商城卡片与详情页）">${esc(p.intro)}</textarea>
+    <div class="meta">${esc(p.id)} · ${p.cols}×${p.rows} · ${p.colorCount} 色 · 保存于 ${new Date(p.time||p.updatedAt||Date.now()).toLocaleString()}</div>
+   </div>
+   <div class="pside">
+    <select class="f-cat">${catOpts(p.categoryId)}</select>
+    <input type="number" class="f-order" value="${p.order||0}" title="排序（越小越靠前）">
+    <div class="pbtns">
+     <button class="small primary" data-act="save">保存</button>
+     <button class="small" data-act="toggle">${p.online?'下架':'上架'}</button>
+     <button class="small arrow" data-act="up">↑</button>
+     <button class="small arrow" data-act="down">↓</button>
+     <button class="small danger" data-act="del">删除</button>
+    </div>
+   </div>
+  </div>`).join('');
+}
+$('projList').addEventListener('click',async e=>{
+ const b=e.target.closest('button[data-act]');if(!b)return;
+ const row=b.closest('.projrow'),_id=row.dataset.id;
+ const p=projs.find(x=>x._id===_id);
+ const i=projs.findIndex(x=>x._id===_id);
+ const pick=()=>({name:row.querySelector('.f-name').value,intro:row.querySelector('.f-intro').value,
+  categoryId:row.querySelector('.f-cat').value,order:+row.querySelector('.f-order').value||0});
+ try{
+  if(b.dataset.act==='save'){
+   await manage('updateProject',Object.assign({_id},pick()));
+   showStatus('方案「'+pick().name+'」已保存');
+  }else if(b.dataset.act==='toggle'){
+   await manage('updateProject',{_id,online:!p.online});
+   showStatus(p.online?'已下架（前台不再展示）':'已上架（商城前台可见）');
+   loadProjs($('searchKw').value.trim());
+  }else if(b.dataset.act==='del'){
+   askConfirm('删除方案','确定删除方案「'+p.name+'」？商城前台将不再展示（七牛上的历史文件保留）。',async()=>{
+    await manage('deleteProject',{_id});showStatus('方案已删除');loadProjs($('searchKw').value.trim());
+   });
+  }else if(b.dataset.act==='up'||b.dataset.act==='down'){
+   const j=b.dataset.act==='up'?i-1:i+1;
+   if(j<0||j>=projs.length)return;
+   const a=p,b2=projs[j];
+   let oa=a.order||0,ob=b2.order||0;
+   if(oa===ob){oa=j;ob=i} // 相同排序值时按位置互换
+   await manage('reorderProjects',{list:[{id:a._id,order:ob},{id:b2._id,order:oa}]});
+   loadProjs($('searchKw').value.trim());
+  }
+ }catch(err){showStatus('操作失败：'+err.message)}
+});
+// 导入 .pbproj.json：上传到七牛 + 建档（默认私有，导入后在列表里编辑上架）
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';
+ if(!f)return;
+ showStatus('正在导入…');
+ try{
+  const proj=JSON.parse(await f.text());
+  if(proj.type!=='pixel-bead-project'||!Array.isArray(proj.grid))throw new Error('不是有效的拼豆方案文件');
+  const name=(proj.name||f.name.replace(/\.pbproj\.json$|\.json$/i,'')||'导入方案').slice(0,60);
+  const meta=await callFn('pindou-upload-token',{action:'createProject',name,
+   time:proj.time||Date.now(),cols:proj.gridInfo.cols,rows:proj.gridInfo.rows,colorCount:proj.palette.length});
+  const thumbBlob=await makeThumbBlob(proj);
+  await qiniuPut(meta.uploadUrl,meta.projToken,meta.projKey,new Blob([JSON.stringify(proj)],{type:'application/json'}));
+  await qiniuPut(meta.uploadUrl,meta.thumbToken,meta.thumbKey,thumbBlob);
+  await callFn('pindou-upload-token',{action:'commitProject',id:meta.id,projUrl:meta.projUrl,thumbUrl:meta.thumbUrl,
+   name,cols:proj.gridInfo.cols,rows:proj.gridInfo.rows,colorCount:proj.palette.length});
+  showStatus('导入成功：「'+name+'」（默认私有，可在列表中编辑上架）');
+  loadProjs();
+ }catch(err){showStatus('导入失败：'+err.message)}
+};
+
+/* ================= 启动 ================= */
+(function init(){
+ try{auth=JSON.parse(localStorage.getItem(AUTH_KEY))}catch(e){auth=null}
+ if(auth&&auth.u){enterApp()}
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "pindou-manage",
+  "version": "1.0.0",
+  "description": "拼豆管理后台（分类/方案管理，独立密码鉴权）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}
