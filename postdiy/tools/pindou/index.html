@@ -1097,11 +1097,18 @@ async function fetchProjectData(fileUrl,id){
   return d.project;
  }
 }
+// 标准效果图缩略图：直接由网格+调色板绘制放大（与商城详情「效果图」完全同源，不依赖当前画布状态）
+function makeThumbCanvas(){
+ const s=Math.max(1,Math.min(20,Math.floor(640/result.cols)));
+ const c=document.createElement('canvas');
+ c.width=result.cols*s;c.height=result.rows*s;
+ const x=c.getContext('2d');x.imageSmoothingEnabled=false;
+ x.drawImage(drawRaw(),0,0,c.width,c.height);
+ return c;
+}
 // 上传当前方案到云端（新建或覆盖同 id），返回 {id,projUrl}
 async function uploadProjectFiles(id){
- const src=$('resultView').querySelector('canvas');
- let thumbBlob=null;
- if(src)await new Promise(res=>src.toBlob(b=>{thumbBlob=b;res()},'image/jpeg',.6));
+ const thumbBlob=await new Promise(res=>makeThumbCanvas().toBlob(b=>res(b),'image/jpeg',.8));
  const meta=await callFn('pindou-upload-token',id
   ?{action:'tokenForProject',id}
   :{action:'createProject',name:projName(),time:Date.now(),cols:result.cols,rows:result.rows,colorCount:result.palette.length});
@@ -1134,8 +1141,7 @@ $('saveProj').onclick=async()=>{
  $('saveProj').disabled=true;$('status').textContent='正在保存到云端…';
  try{
   const saved=await uploadProjectFiles(null);
-  const src=$('resultView').querySelector('canvas');
-  let thumb='';if(src){try{thumb=src.toDataURL('image/jpeg',.6)}catch(e){}}
+  let thumb='';try{thumb=makeThumbCanvas().toDataURL('image/jpeg',.6)}catch(e){}
   const list=loadMineIndex();
   list.unshift({id:saved.id,projUrl:saved.projUrl,name:projName(),time:Date.now(),cols:result.cols,rows:result.rows,thumb});
   saveMineIndex(list);
@@ -1158,15 +1164,16 @@ $('saveChanges').onclick=async()=>{
  const key=edit.projKey;
  try{
   await uploadProjectFiles(key);
-  const src=$('resultView').querySelector('canvas');
-  let thumb='';if(src){try{thumb=src.toDataURL('image/jpeg',.6)}catch(e){}}
+  let thumb='';try{thumb=makeThumbCanvas().toDataURL('image/jpeg',.6)}catch(e){}
   const list=loadMineIndex();
   const it=list.find(p=>p.id===key);
   if(it){it.name=projName();it.time=Date.now();it.cols=result.cols;it.rows=result.rows;it.thumb=thumb}
   saveMineIndex(list);renderProjList();
   $('status').textContent='已把当前修改保存到方案「'+projName()+'」（原版本已覆盖）。';
  }catch(e){
-  $('status').textContent='保存失败：'+e.message;
+  $('status').textContent=e.message&&e.message.includes('不存在')
+   ?'保存失败：原方案已在后台被删除，请改用「保存方案」另存为新方案。'
+   :'保存失败：'+e.message;
  }
  $('saveChanges').disabled=false;
 };
