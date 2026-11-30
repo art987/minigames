@@ -409,6 +409,26 @@ $('file').onchange=e=>{
  im.src=url;
  e.target.value='';
 };
+// 全局 Ctrl+V：剪贴板里有图片时直接进入导入前调整（裁切/调色）流程
+document.addEventListener('paste',e=>{
+ const items=e.clipboardData&&e.clipboardData.items;
+ if(!items)return;
+ let file=null;
+ for(const it of items){
+  if(it.kind==='file'&&it.type&&it.type.indexOf('image/')===0){file=it.getAsFile();break}
+ }
+ if(!file)return;
+ e.preventDefault();
+ // 已有图片在导入调整中时不覆盖，避免打断当前操作
+ if($('preEditModal').classList.contains('show')){
+  $('status').textContent='已有图片在导入调整中，请先「确认导入」或关闭后再粘贴新图。';
+  return;
+ }
+ const url=URL.createObjectURL(file),im=new Image();
+ im.onload=()=>{URL.revokeObjectURL(url);peOpen(im,file.name||'剪贴板图片.png')};
+ im.onerror=()=>{$('status').textContent='剪贴板图片读取失败'};
+ im.src=url;
+});
 // 载入（可能经过导入前调整的）图片，走检测网格 + 重建流程
 function loadImportedImage(src,name){
  sourceName=name;
