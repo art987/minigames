@@ -128,6 +128,14 @@ const AUTH_KEY='pb-admin-auth';
 let auth=null,cats=[],projs=[];
 
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+// 缩略图加载失败（CDN 偶发坏响应被浏览器 ORB 拦截等）：自动带时间戳重试一次，仍失败则隐藏
+window.orbRetry=im=>{
+ if(im.dataset.retried){im.style.visibility='hidden';return}
+ im.dataset.retried='1';
+ const u=im.src;
+ if(u.startsWith('data:')){im.style.visibility='hidden';return}
+ im.src=u+(u.includes('?')?'&':'?')+'r='+Date.now();
+};
 let statusTimer=null;
 function showStatus(msg){
  $('status').textContent=msg;$('status').classList.add('show');
@@ -283,7 +291,7 @@ function renderProjs(){
   `<option value="${esc(c._id)}" ${c._id===cid?'selected':''}>${esc(c.name)}</option>`).join('');
  $('projList').innerHTML=projs.map(p=>`
   <div class="projrow" data-id="${esc(p._id)}">
-   <img src="${esc(p.thumbUrl)||'data:image/gif;base64,R0lGODlhAQABAAAAACw='}" alt="" onerror="this.style.visibility='hidden'">
+   <img src="${esc(p.thumbUrl)||'data:image/gif;base64,R0lGODlhAQABAAAAACw='}" alt="" onerror="orbRetry(this)">
    <div class="pmain">
     <div><span class="online-tag ${p.online?'on':'off'}">${p.online?'已上架':'私有'}</span>
      ${p.uploaded?'':'<span class="online-tag off" title="方案文件还没上传完成">未上传</span>'}</div>

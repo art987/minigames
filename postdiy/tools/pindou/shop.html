@@ -111,6 +111,13 @@ let catalog={version:'',categories:[],projects:[]};
 let curCat='',curDetail=null,cellSize=24,highlightId=null,legendHits=[],effScale=10;
 
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+// 缩略图加载失败（含 CDN 偶发坏响应被浏览器 ORB 拦截）：自动带时间戳重试一次，仍失败则隐藏
+window.orbRetry=im=>{
+ if(im.dataset.retried){im.style.display='none';return}
+ im.dataset.retried='1';
+ const u=im.src;
+ im.src=u+(u.includes('?')?'&':'?')+'r='+Date.now();
+};
 let statusTimer=null;
 function showStatus(msg){
  $('status').textContent=msg;$('status').classList.add('show');
@@ -167,7 +174,7 @@ function renderGrid(){
   // 付费字段预留：price 后续接入支付时由后台下发；当前全部免费可看
   const priceHtml=p.price!=null?`<span class="price-tag">￥${esc(p.price)}</span>`:'<span class="price-tag">免费</span>';
   return `<div class="pcard" data-id="${esc(p.id)}">
-   <div class="thumb"><img src="${esc(p.thumbUrl)}" alt="" loading="lazy" onerror="this.style.display='none'"></div>
+   <div class="thumb"><img src="${esc(p.thumbUrl)}" alt="" loading="lazy" onerror="orbRetry(this)"></div>
    <div class="pbody">
     <b title="${esc(p.name)}">${esc(p.name)}</b>
     <div class="intro">${esc(p.intro)||'暂无介绍'}</div>
