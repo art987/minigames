@@ -84,11 +84,11 @@ main{max-width:1200px;margin:18px auto;padding:0 14px}
 <!-- 主界面 -->
 <main id="appView" style="display:none">
  <div class="tabs">
-  <button id="tabCats" class="active">分类管理</button>
-  <button id="tabProjs">方案管理</button>
+  <button id="tabCats">分类管理</button>
+  <button id="tabProjs" class="active">方案管理</button>
  </div>
 
- <div id="catsCard" class="card">
+ <div id="catsCard" class="card" style="display:none">
   <h3>分类列表</h3>
   <div class="bar">
    <input type="text" id="newCatName" placeholder="新分类名称" style="padding:8px;border:1px solid #ddd;border-radius:7px">
@@ -98,7 +98,7 @@ main{max-width:1200px;margin:18px auto;padding:0 14px}
   <div id="catList"><div class="hint">加载中…</div></div>
  </div>
 
- <div id="projsCard" class="card" style="display:none">
+ <div id="projsCard" class="card">
   <h3>方案列表（含未上架的私有方案）</h3>
   <div class="bar">
    <input type="text" id="searchKw" placeholder="按方案名称 / id 搜索">
@@ -213,7 +213,7 @@ async function doLogin(){
 $('logoutBtn').onclick=()=>{auth=null;localStorage.removeItem(AUTH_KEY);location.reload()};
 function enterApp(){
  $('loginView').style.display='none';$('appView').style.display='block';$('logoutBtn').style.display='';
- loadCats();
+ loadProjs(); // 默认展示方案管理标签
 }
 
 /* ================= 分类 ================= */
