@@ -9,105 +9,37 @@
 </head>
 <body>
 <header>
- <div class="logo">PIXEL <span>BEAD</span> <small style="font-size:11px;color:#89939c">2.1 RECONSTRUCTION</small></div>
- <div style="display:flex;gap:10px;align-items:center">
-  <a href="shop.html" style="text-decoration:none;color:#267c75;font-weight:bold;border:1px solid #bcd9d4;background:#f2f9f8;border-radius:7px;padding:8px 14px">拼豆商城</a>
-  <button class="primary" id="exportMain" disabled>导出拼豆图纸 PNG</button>
+ <div class="logo">PIXEL <span>BEAD</span> <small style="font-size:11px;color:#89939c">2.1</small></div>
+ <div class="viewswitch" id="viewSwitch">
+  <button id="compareTab" class="active">前后对比</button>
+  <button id="chartTab">拼豆图纸</button>
+ </div>
+ <div class="htools">
+  <label class="hbtn primary" for="file" title="上传图片，导入后自动检测像素块并重建">＋图片</label>
+  <input id="file" type="file" accept="image/*" style="display:none">
+  <button class="hbtn" id="projBtn" title="方案管理：保存 / 导出 / 导入 / 云端方案">方案</button>
+  <button class="hbtn primary" id="saveChanges" style="display:none" title="把当前修改保存回载入的方案（覆盖原版本，不产生新方案）">保存修改</button>
+  <a class="hbtn link" href="shop.html">商城</a>
  </div>
 </header>
-<main>
-<div class="layout">
-
-<aside class="panel">
- <div class="section">
-  <h3>① 上传原图</h3>
-  <label class="upload">
-   <div style="font-size:26px">＋</div>
-   <b>点击上传图片</b>
-   <div class="hint">PNG / JPG / WEBP</div>
-   <input id="file" type="file" accept="image/*">
-  </label>
-  <div id="fileInfo" class="status">尚未上传</div>
+<main id="stage">
+<section id="compare">
+ <div class="compare">
+  <div class="view">
+   <div class="view-title">① 原始图片</div>
+   <div class="view-body" id="originalView"><label class="upload-hero" for="file"><b>＋ 点击上传图片</b><small>PNG / JPG / WEBP · 导入后自动检测像素块并实时重建</small></label></div>
+  </div>
+  <div class="view">
+   <div class="view-title">② 拼豆重建效果</div>
+   <div class="view-body" id="resultView">等待重建</div>
+  </div>
  </div>
-
- <div class="section" id="rebuildParams">
-  <h3>② 重建参数</h3>
-  <div class="field"><label>网格列数</label><span class="stepper"><button type="button" data-step="-1" data-for="cols">−</button><input id="cols" type="number" min="8" max="240" value="64"><button type="button" data-step="1" data-for="cols">＋</button></span></div>
-  <div class="field"><label>网格行数</label><span class="stepper"><button type="button" data-step="-1" data-for="rows">−</button><input id="rows" type="number" min="8" max="240" value="36"><button type="button" data-step="1" data-for="rows">＋</button></span></div>
-  <div class="field col"><label>颜色数量</label>
-   <span class="seg" id="colorSeg" style="margin-bottom:6px"><button data-v="6">6</button><button data-v="12">12</button><button data-v="16">16</button><button data-v="18">18</button><button data-v="20">20</button><button data-v="24">24</button></span>
-   <span class="stepper"><button type="button" data-step="-1" data-for="colorCount">−</button><input id="colorCount" type="number" min="2" max="64" value="18"><button type="button" data-step="1" data-for="colorCount">＋</button></span>
-  </div>
-  <div class="field col"><label>重建模式</label>
-   <div class="seg" id="modeSeg">
-    <button data-v="balanced">均衡</button><button data-v="outline">轮廓</button><button data-v="detail">细节</button><button data-v="simple">简洁</button>
-   </div>
-   <input type="hidden" id="mode" value="balanced">
-  </div>
-  <div class="actions">
-   <button id="recommend" disabled>推荐网格</button>
-   <button class="primary" id="build" disabled>开始重建</button>
-  </div>
+ <div class="stage-hints">
+  <div id="fileInfo" class="status">尚未上传</div>
   <div id="status" class="status"></div>
  </div>
+</section>
 
- <div class="section" id="candidatesSection">
-  <h3>③ 网格方案</h3>
-  <div id="candidates" class="hint">上传图片后生成候选方案</div>
-  <div class="hint">自动根据原图宽高比推荐三个分辨率。也可以手动调整行列数。</div>
- </div>
-
- <div class="section">
-  <h3>④ 图纸设置</h3>
-  <div class="field"><label>单格尺寸</label><input id="cellSize" type="number" value="24" min="2" max="48"></div>
-  <label class="hint"><input type="checkbox" id="showCode" checked> 显示颜色编号</label><br>
-  <label class="hint"><input type="checkbox" id="showGrid" checked> 显示网格线</label><br>
-  <label class="hint"><input type="checkbox" id="showCoord" checked> 显示行列坐标</label>
-  <div class="field" style="margin-top:10px"><label>取色快捷键</label><button id="pickKeyBtn" type="button" style="width:105px">I</button></div>
-  <label class="hint">点击按钮后按新按键即可自定义；取色=按住该键点击画布（Alt 也可用）</label>
-  <button id="refresh" disabled style="width:100%;margin-top:10px">更新图纸</button>
- </div>
-
- <div class="section">
-  <h3>⑤ 方案管理</h3>
-  <div class="field"><label>方案名称</label><input id="projName" placeholder="未命名方案" style="width:130px"></div>
-  <div class="actions">
-   <button id="saveProj" disabled>保存方案</button>
-   <button id="exportProj" disabled>导出文件</button>
-  </div>
-  <button id="importProj" style="width:100%;margin-top:7px">导入方案文件</button>
-  <button id="cloudBtn" style="width:100%;margin-top:7px">云端方案…</button>
-  <input id="projFile" type="file" accept=".json,application/json" style="display:none">
-  <div class="hint">方案保存到云端服务器（默认私有，需在商城后台上架才对外可见），也可导出为 .pbproj.json 文件分享。「云端方案」可载入云端任意方案继续编辑。</div>
- </div>
-</aside>
-
-<section class="panel">
- <div class="workspace-title">
-  <h3 style="margin:0">重建工作台</h3>
-  <div>
-   <button id="compareTab" class="primary">前后对比</button>
-   <button id="chartTab">拼豆图纸</button>
-   <button id="saveChanges" disabled title="把当前修改保存回载入的方案（覆盖原版本，不产生新方案）">保存修改</button>
-  </div>
- </div>
-
- <div id="compare">
-  <div class="compare">
-   <div class="view">
-    <div class="view-title">① 原始图片</div>
-    <div class="view-body" id="originalView">等待上传</div>
-   </div>
-   <div class="view">
-    <div class="view-title">② 拼豆图纸（缩略）</div>
-    <div class="view-body" id="chartMiniView">等待重建</div>
-   </div>
-   <div class="view">
-    <div class="view-title">③ 拼豆重建效果</div>
-    <div class="view-body" id="resultView">等待重建</div>
-   </div>
-  </div>
- </div>
  <div id="chartArea" class="view chart" style="display:none">
   <div id="chartMain">
    <div class="view-title">拼豆图纸
@@ -163,61 +95,90 @@
   </div>
  </div>
 
- <div class="stats">
-  <div class="stat"><b id="statGrid">—</b><small>网格尺寸</small></div>
-  <div class="stat"><b id="statTotal">—</b><small>拼豆总数</small></div>
-  <div class="stat"><b id="statColors">—</b><small>实际颜色数</small></div>
-  <div class="stat"><b id="statError">—</b><small>平均 LAB 色差</small></div>
- </div>
- <div class="hint">色差是采样颜色与最终调色板之间的平均 LAB 距离，并不等于主观视觉相似度。</div>
 </section>
 
-<aside class="panel right">
- <div class="section">
-  <h3>⑥ 颜色统计</h3>
-  <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
-   <div class="seg" id="paletteSeg" style="flex:1">
-    <button data-v="color" class="active">按颜色</button><button data-v="count">按数量</button>
-   </div>
-   <button id="addColorBtn" type="button" title="添加自定义颜色" style="padding:6px 9px;font-size:12px;flex:none">＋色</button>
+</main>
+
+<!-- 底部调节 dock：点按钮在其上方弹出选项排（互斥），实时重建 -->
+<div id="dock">
+ <div id="dockPop" style="display:none">
+  <div class="pop" data-pop="grid">
+   <span class="pop-label">列</span>
+   <span class="stepper"><button type="button" data-step="-4" data-for="cols">−</button><input id="cols" type="number" min="8" max="240" value="64"><button type="button" data-step="4" data-for="cols">＋</button></span>
+   <span class="pop-label">行</span>
+   <span class="stepper"><button type="button" data-step="-4" data-for="rows">−</button><input id="rows" type="number" min="8" max="240" value="36"><button type="button" data-step="4" data-for="rows">＋</button></span>
+   <span class="hint" style="flex-basis:100%;margin:0">改列数自动按原图比例换算行数；上传后已智能匹配</span>
   </div>
-  <div id="addColorPanel" style="display:none;margin-bottom:8px">
-   <div style="display:flex;gap:6px;align-items:center">
-    <input type="color" id="newColorPick" value="#FF8800" title="取色盘" style="width:38px;height:32px;padding:2px;flex:none">
-    <input type="text" id="newColorHex" value="#FF8800" maxlength="7" placeholder="#FF8800" title="直接输入 HEX 颜色值" style="flex:1;min-width:0;padding:6px;border:1px solid #ddd;border-radius:6px">
-    <button id="addColorOk" type="button" class="primary" style="padding:6px 10px;font-size:12px;flex:none">添加</button>
-    <button id="addColorCancel" type="button" style="padding:6px 10px;font-size:12px;flex:none">取消</button>
-   </div>
-   <div class="hint">取色盘选色或直接输入 HEX；添加后自动设为画笔，手动添加的颜色不会被自动清理。</div>
+  <div class="pop" data-pop="color">
+   <span class="seg" id="colorSeg"><button data-v="6">6</button><button data-v="12">12</button><button data-v="16">16</button><button data-v="18">18</button><button data-v="20">20</button><button data-v="24">24</button></span>
+   <span class="stepper"><button type="button" data-step="-1" data-for="colorCount">−</button><input id="colorCount" type="number" min="2" max="64" value="18"><button type="button" data-step="1" data-for="colorCount">＋</button></span>
   </div>
-  <div id="palette" class="palette">重建后显示颜色统计</div>
- </div>
- <div class="section">
-  <h3>⑦ 导出数据</h3>
-  <div class="actions">
+  <div class="pop" data-pop="mode">
+   <div class="seg" id="modeSeg">
+    <button data-v="balanced">均衡</button><button data-v="outline">轮廓</button><button data-v="detail">细节</button><button data-v="simple">简洁</button>
+   </div>
+   <input type="hidden" id="mode" value="balanced">
+  </div>
+  <div class="pop" data-pop="chart">
+   <span class="pop-label">单格</span>
+   <span class="stepper"><button type="button" id="csMinus" title="缩小">−</button><input id="cellSize" type="number" value="24" min="2" max="48"><button type="button" id="csPlus" title="放大">＋</button></span>
+   <label class="hint" style="margin:0"><input type="checkbox" id="showCode" checked> 色号</label>
+   <label class="hint" style="margin:0"><input type="checkbox" id="showGrid" checked> 网格线</label>
+   <label class="hint" style="margin:0"><input type="checkbox" id="showCoord" checked> 坐标</label>
+   <span class="pop-label">取色键</span>
+   <button id="pickKeyBtn" type="button" style="width:auto;padding:4px 10px">I</button>
+  </div>
+  <div class="pop" data-pop="export">
    <button id="json" disabled>JSON</button>
    <button id="csv" disabled>CSV</button>
-  </div>
-  <div class="actions">
    <button id="png" disabled>图纸 PNG</button>
    <button id="rawPng" disabled>纯图 PNG</button>
-  </div>
-  <div id="exportStatus" class="status"></div>
- </div>
- <div class="section">
-  <h3>算法说明</h3>
-  <div class="hint">
-   1. 检测原图像素块的周期与偏移（网格对齐分析）。<br>
-   2. 单元格内做主色直方图采样，避免边界混色。<br>
-   3. 转换 LAB 色彩空间并聚类压缩颜色。<br>
-   4. 结合边缘保护的邻域优化。<br>
-   5. 输出严格二维颜色矩阵。
+   <div class="pp-stats" id="ppStats2" style="flex-basis:100%"></div>
   </div>
  </div>
-</aside>
-
+ <div class="dock-bar">
+  <button type="button" data-pop="grid" title="网格列数 / 行数">网格 <b id="dockGridV">—</b></button>
+  <button type="button" data-pop="color" title="颜色数量">颜色 <b id="dockColorV">18</b></button>
+  <button type="button" data-pop="mode" title="重建模式">模式 <b id="dockModeV">均衡</b></button>
+  <button type="button" data-pop="chart" title="图纸显示设置">图纸</button>
+  <button type="button" data-pop="export" title="导出数据">导出</button>
+ </div>
 </div>
-</main>
+
+<!-- 颜色统计浮动球（可拖动迷你模式）+ 竖条色卡面板 -->
+<div id="palFab" title="颜色统计（可拖动）">🎨</div>
+<div id="palPanel" style="display:none">
+ <div class="pp-head">
+  <b>颜色</b><span id="ppCount" class="hint" style="margin:0"></span>
+  <button type="button" id="palAddBtn" title="添加自定义颜色">＋色</button>
+ </div>
+ <div id="addColorPanel" style="display:none">
+  <div style="display:flex;gap:6px;align-items:center">
+   <input type="color" id="newColorPick" value="#FF8800" title="取色盘" style="width:34px;height:30px;padding:2px;flex:none">
+   <input type="text" id="newColorHex" value="#FF8800" maxlength="7" placeholder="#FF8800" title="直接输入 HEX 颜色值" style="flex:1;min-width:0;padding:5px;border:1px solid #ddd;border-radius:6px">
+   <button id="addColorOk" type="button" class="primary" style="padding:5px 9px;font-size:12px;flex:none">添加</button>
+  </div>
+ </div>
+ <div id="palette" class="palette">重建后显示颜色统计</div>
+ <div class="pp-stats" id="ppStats">—</div>
+</div>
+
+<!-- 方案管理弹窗 -->
+<div id="projMask"></div>
+<div id="projModal">
+ <div class="cm-head"><b>方案管理</b><button type="button" id="projClose" title="关闭">✕</button></div>
+ <div class="pm-body">
+  <div class="field"><label>方案名称</label><input id="projName" placeholder="未命名方案"></div>
+  <div class="actions">
+   <button id="saveProj" disabled>保存方案（云端）</button>
+   <button id="exportProj" disabled>导出文件</button>
+  </div>
+  <button id="importProj">导入方案文件</button>
+  <button id="cloudBtn">云端方案…</button>
+  <input id="projFile" type="file" accept=".json,application/json" style="display:none">
+  <div class="hint">方案保存到云端（默认私有，需在商城后台上架才对外可见），也可导出 .pbproj.json 分享。</div>
+ </div>
+</div>
 
 <div id="preEditModal">
  <div class="pe-head"><b>导入前调整</b><button type="button" id="peClose" title="取消导入并关闭">✕</button></div>
@@ -324,7 +285,7 @@ document.addEventListener('paste',e=>{
 // 载入（可能经过导入前调整的）图片，走检测网格 + 重建流程
 function loadImportedImage(src,name){
  sourceName=name;
- $('saveChanges').disabled=true; // 新上传图片不属于任何已存方案
+ $('saveChanges').disabled=true;$('saveChanges').style.display='none'; // 新上传图片不属于任何已存方案
  image=src;
  sourceCanvas=document.createElement('canvas');
  sourceCanvas.width=src.width;sourceCanvas.height=src.height;
@@ -341,9 +302,8 @@ function loadImportedImage(src,name){
   $('cols').value=64;
   $('rows').value=Math.max(16,Math.round(64*sourceCanvas.height/sourceCanvas.width));
  }
- $('build').disabled=false;$('recommend').disabled=false;$('refresh').disabled=false;
  setRebuildEnabled(true);
- drawOriginal();drawOriginalSide();makeCandidates();rebuild();
+ drawOriginal();drawOriginalSide();rebuild();
  $('status').textContent='图片已载入，自动按检测网格重建中…';
 }
 
@@ -627,31 +587,6 @@ function detectGrid(){
  return {cellW:rx.p,cellH:ry.p,offsetX:rx.off,offsetY:ry.off,
   cols:Math.max(1,Math.round((W-rx.off)/rx.p)),rows:Math.max(1,Math.round((H-ry.off)/ry.p))};
 }
-function makeCandidates(){
- const ratio=sourceCanvas.width/sourceCanvas.height; // image 可能是 canvas（经导入前调整），无 naturalWidth
- // 低中高三档：以网格检测得到的真实列数为"均衡"档基准；未检测到则用当前输入值
- const base=gridDetect?gridDetect.cols:(Number($('cols').value)||64);
- candidates=[.75,1,1.25].map((v,i)=>({
-  cols:clamp(Math.round(base*v),8,240),
-  rows:clamp(Math.round(base*v/ratio),8,240),
-  name:['低细节','均衡','高细节'][i]
- }));
- $('candidates').innerHTML=candidates.map((v,i)=>
- `<button data-i="${i}" style="margin:3px 2px">${v.cols}×${v.rows}<br><small>${v.name}</small></button>`
- ).join('');
- $('candidates').querySelectorAll('button').forEach(b=>b.onclick=()=>{
-  let v=candidates[+b.dataset.i];$('cols').value=v.cols;$('rows').value=v.rows;
-  $('status').textContent='已选择 '+v.name+' 方案';
-  syncCandActive();rebuild();
- });
- syncCandActive();
-}
-// 高亮与当前列数一致的候选方案，让用户知道选中了哪档
-function syncCandActive(){
- const c=+$('cols').value;
- $('candidates').querySelectorAll('button').forEach((b,i)=>
-  b.classList.toggle('active',!!candidates[i]&&candidates[i].cols===c));
-}
 // 行列数等比例联动：改列数自动按原图宽高比换算行数（反之亦然），避免图案比例失真
 function linkGrid(changed){
  if(!image)return;
@@ -663,7 +598,6 @@ function linkGrid(changed){
   const r=clamp(+$('rows').value||36,8,240);
   $('rows').value=r;$('cols').value=clamp(Math.round(r*ratio),8,240);
  }
- syncCandActive();
 }
 // ===== 实时重建接线：任何参数一有变动立即重建 =====
 // 输入框连续敲击用 300ms 防抖合并；按钮/点选组即时触发
@@ -712,7 +646,6 @@ $('colorCount').addEventListener('change',()=>{
  $('colorCount').value=clamp(Math.round(+$('colorCount').value)||18,2,64);
  syncColorCount();rebuild();
 });
-$('recommend').onclick=()=>{makeCandidates();let v=candidates[1];$('cols').value=v.cols;$('rows').value=v.rows;$('status').textContent='已推荐均衡网格。';syncCandActive();rebuild()};
 
 // ============ 模块 4：单元格颜色识别 ============
 // 输入：单元格在原图上的像素范围 [x0,x1)×[y0,y1)
@@ -848,7 +781,7 @@ function rebuild(){
  const cols=clamp(+$('cols').value||64,8,240);
  const rows=clamp(+$('rows').value||36,8,240);
  const K=clamp(Math.round(+$('colorCount').value)||18,2,64);
- $('build').disabled=true;$('status').textContent='正在计算…';
+ $('status').textContent='正在计算…';
  setTimeout(()=>{
   try{
    const cells=sampleGrid(cols,rows);
@@ -872,20 +805,26 @@ function rebuild(){
    edit.brush=palette[0]?palette[0].id:null;
    $('saveProj').disabled=false;$('exportProj').disabled=false;
    render();
-   ['json','csv','png','rawPng','exportMain'].forEach(id=>$(id).disabled=false);
+   ['json','csv','png','rawPng'].forEach(id=>$(id).disabled=false);
    $('status').textContent='重建完成。'+(gridDetect&&gridDetect.cols===cols&&gridDetect.rows===rows?'网格已与原图像素块精确对齐。':'');
   }catch(e){console.error(e);$('status').textContent='计算失败：'+e.message}
-  $('build').disabled=false;rebuilding=false;
+  rebuilding=false;
+  syncDockLabels();
  },20);
 }
-$('build').onclick=rebuild;
+// 重建完成后把当前参数同步到底部 dock 按钮的文字上
+function syncDockLabels(){
+ if($('dockGridV'))$('dockGridV').textContent=$('cols').value+'×'+$('rows').value;
+ if($('dockColorV'))$('dockColorV').textContent=$('colorCount').value;
+ const m=$('mode').value;
+ if($('dockModeV'))$('dockModeV').textContent={balanced:'均衡',outline:'轮廓',detail:'细节',simple:'简洁'}[m]||m;
+}
 
 function render(){
- $('statGrid').textContent=result.cols+'×'+result.rows;
- $('statTotal').textContent=(result.total!=null?result.total:result.cols*result.rows).toLocaleString();
- // 实际颜色数 = 还有豆子存在的颜色种数（清除后自动减少）
- $('statColors').textContent=result.palette.filter(p=>p.count>0).length;
- $('statError').textContent=result.meanDeltaE.toFixed(1);
+ // 统计信息：显示在色卡面板底部与导出弹层
+ const stat=`${result.cols}×${result.rows} · ${result.total.toLocaleString()} 豆 · ${result.palette.filter(p=>p.count>0).length} 色 · 色差 ${result.meanDeltaE.toFixed(1)}`;
+ $('ppStats').textContent=stat;
+ const ps2=$('ppStats2');if(ps2)ps2.textContent=stat;
  renderPalette();
  drawResult();
 }
@@ -906,16 +845,7 @@ function drawResult(){
  c.width=Math.round(result.cols*s);c.height=Math.round(result.rows*s);
  let x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(raw,0,0,c.width,c.height);
  $('resultView').innerHTML='';$('resultView').append(c);
- drawChart();drawChartMini();
-}
-// 图纸缩略图：把带编号的完整图纸缩放放入中间视图，便于与原图对比轮廓与色块位置
-function drawChartMini(){
- const src=$('chartView').querySelector('canvas');if(!src)return;
- const box=$('chartMiniView'),s=Math.min((box.clientWidth-16)/src.width,(box.clientHeight-16)/src.height);
- const c=document.createElement('canvas');
- c.width=Math.max(1,Math.round(src.width*s));c.height=Math.max(1,Math.round(src.height*s));
- const x=c.getContext('2d');x.drawImage(src,0,0,c.width,c.height);
- box.innerHTML='';box.append(c);
+ drawChart();
 }
 function drawChart(){
  if(!result)return;
@@ -1003,18 +933,21 @@ function drawChart(){
  $('chartView').append(c);
  if(edit.tool==='brush'||edit.tool==='eraser')updateBrushGhost(); // 画布尺寸变化后重算笔触预览框位置
 }
-$('refresh').onclick=()=>{drawResult()};
 ['cellSize','showCode','showGrid','showCoord'].forEach(id=>$(id).onchange=()=>{if(result)drawChart()});
 
-$('compareTab').onclick=()=>{
- $('compare').style.display='block';$('chartArea').style.display='none';
- $('compareTab').classList.add('primary');$('chartTab').classList.remove('primary');
-};
-$('chartTab').onclick=()=>{
- $('compare').style.display='none';$('chartArea').style.display='flex';
- $('chartTab').classList.add('primary');$('compareTab').classList.remove('primary');
- drawOriginalSide();
-};
+// 顶部视图切换：前后对比 / 拼豆图纸
+function showView(v){
+ $('compare').style.display=v==='compare'?'block':'none';
+ $('chartArea').style.display=v==='chart'?'flex':'none';
+ $('compareTab').classList.toggle('active',v==='compare');
+ $('chartTab').classList.toggle('active',v==='chart');
+ if(v==='chart')drawOriginalSide();
+}
+$('compareTab').onclick=()=>showView('compare');
+$('chartTab').onclick=()=>showView('chart');
+// 图纸设置弹层里的单格 ± 步进
+$('csMinus').onclick=()=>zoomChart(-4);
+$('csPlus').onclick=()=>zoomChart(4);
 // 图纸缩放：±步进调整单格尺寸（2~48px），还原=24px
 function zoomChart(d){
  const el=$('cellSize');
@@ -1026,12 +959,9 @@ $('zoomIn').onclick=()=>zoomChart(4);
 $('zoomFit').onclick=()=>{$('cellSize').value=24;drawChart()};
 // ===== 载入方案后锁定重建参数：方案可能已编辑，重建会覆盖，故整体不可操作 =====
 function setRebuildEnabled(on){
- ['cols','rows','recommend','build'].forEach(id=>$(id).disabled=!on);
- document.querySelectorAll('.stepper button').forEach(b=>b.disabled=!on);
+ ['cols','rows'].forEach(id=>$(id).disabled=!on);
+ document.querySelectorAll('#dockPop .stepper button').forEach(b=>b.disabled=!on);
  ['colorSeg','modeSeg'].forEach(id=>$(id).querySelectorAll('button').forEach(b=>b.disabled=!on));
- $('candidates').querySelectorAll('button').forEach(b=>b.disabled=!on);
- $('rebuildParams').classList.toggle('locked',!on);
- $('candidatesSection').classList.toggle('locked',!on);
 }
 
 function download(blob,name){
@@ -1044,7 +974,7 @@ function exportChart(){
  const c=$('chartView').querySelector('canvas');
  c.toBlob(b=>download(b,'pixel-bead-chart.png'));
 }
-$('png').onclick=exportChart;$('exportMain').onclick=exportChart;
+$('png').onclick=exportChart;
 $('rawPng').onclick=()=>{
  drawRaw().toBlob(b=>download(b,'pixel-bead-preview.png'));
 };
@@ -1116,7 +1046,7 @@ $('saveProj').onclick=async()=>{
  $('saveProj').disabled=true;$('status').textContent='正在保存到云端…';
  try{
   const saved=await uploadProjectFiles(null);
-  edit.projKey=saved.id;$('saveChanges').disabled=false; // 保存后可继续「保存修改」覆盖
+  edit.projKey=saved.id;$('saveChanges').disabled=false;$('saveChanges').style.display=''; // 保存后可继续「保存修改」覆盖
   $('status').textContent='已保存到云端（默认私有，需在商城后台手动上架才对外可见）。';
  }catch(e){
   $('status').textContent='保存失败：'+e.message;
@@ -1165,13 +1095,13 @@ function loadProject(data,key){
  $('cols').value=result.cols;$('rows').value=result.rows;
  $('projName').value=data.name||'';
  $('fileInfo').textContent='已载入方案「'+(data.name||'未命名')+'」'+(data.source&&data.source.dataUrl?'（含原图参考）':'');
- ['json','csv','png','rawPng','exportMain','saveProj','exportProj','refresh','build','recommend'].forEach(id=>$(id).disabled=false);
+ ['json','csv','png','rawPng','saveProj','exportProj'].forEach(id=>$(id).disabled=false);
  // 方案可能已被编辑过：锁定重建参数，防止重建覆盖方案内容
  setRebuildEnabled(false);
  // 来自本地方案列表（有 key）时允许「保存修改」覆盖原方案；导入文件则无原方案可覆盖
- $('saveChanges').disabled=!edit.projKey;
+ $('saveChanges').disabled=!edit.projKey;$('saveChanges').style.display=edit.projKey?'':'none';
  render();
- $('chartTab').click();
+ showView('chart');
  $('status').textContent='方案已载入，可直接编辑。';
  if(data.source&&data.source.dataUrl){
   const im=new Image();
@@ -1707,15 +1637,17 @@ function prunePalette(){
  updateBrushInfo();
 }
 function renderPalette(){
- if(!result){$('palette').innerHTML='重建后显示颜色统计';return}
+ if(!$('palette'))return;
+ if(!result){$('palette').innerHTML='<span class="hint">重建后显示颜色统计</span>';return}
  $('palette').classList.toggle('replacing',!!edit.replaceSrc);
- const head=edit.replaceSrc?`<div class="hint" style="color:#d97b29;font-weight:bold">替换模式：点击目标颜色色块，把「${esc(edit.replaceSrc)}」全部换成该色。</div>`:'';
+ const pc=$('ppCount');if(pc)pc.textContent=result.palette.length+' 色';
+ const head=edit.replaceSrc?`<div class="hint" style="color:#d97b29;font-weight:bold;padding:2px 4px">替换模式：点目标色块替换「${esc(edit.replaceSrc)}」</div>`:'';
+ // 紧凑竖条：只显示色块+色号+数量（不显示 HEX 色值，节省空间）；操作按钮 hover/选中时浮现
  const rows=sortPalette().map(p=>
   `<div class="colorrow${p.id===edit.brush?' brush':''}" data-id="${esc(p.id)}">
    <div class="swatch" style="background:${p.hex}" title="点击设为画笔颜色"></div>
-   <b>${esc(p.id)}</b><span>${p.hex}</span><span>${p.count}</span>
+   <b>${esc(p.id)}</b><span class="cnt">${p.count}</span>
    <span class="rowops">
-    <button type="button" data-op="brush" title="设为画笔颜色">笔</button>
     <button type="button" data-op="replace" title="批量替换该颜色">换</button>
     <button type="button" data-op="clear" title="批量清除该颜色（变空位）">清</button>
    </span>
@@ -1778,7 +1710,7 @@ function nextColorId(){
  }
  return 'X'+Date.now()%100;
 }
-$('addColorBtn').onclick=()=>{
+$('palAddBtn').onclick=()=>{
  if(!result){$('status').textContent='请先上传图片重建或载入方案。';return}
  const p=$('addColorPanel');
  p.style.display=p.style.display==='none'?'block':'none';
@@ -1799,18 +1731,87 @@ $('addColorOk').onclick=()=>{
  result.palette.push({id,lab:rgbLab(...rgb),rgb,hex:v.toUpperCase(),count:0,custom:true});
  $('addColorPanel').style.display='none';
  setBrush(id); // 自动设为画笔并闪烁提示
- $('status').textContent='已添加颜色 '+id+' '+v.toUpperCase()+'，已设为画笔，可涂到画布上。';
+ $('status').textContent='已添加颜色 '+id+'，已设为画笔，可涂到画布上。';
 };
-$('addColorCancel').onclick=()=>{$('addColorPanel').style.display='none'};
 
-// 初始化：渲染本地方案列表，工具条复位，调色板排序默认按颜色
-$('paletteSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
- paletteSort=b.dataset.v;
- $('paletteSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));
- renderPalette();
-});
+// 初始化：工具条复位
 $('pickKeyBtn').textContent=pickKeyLabel();
 setTool('browse');
+syncDockLabels();
+
+// ===== 底部 dock 弹层：点按钮在其上方弹出选项排，互斥显示 =====
+document.querySelectorAll('.dock-bar button').forEach(b=>b.onclick=()=>{
+ const name=b.dataset.pop,pop=$('dockPop');
+ const cur=pop.style.display!=='none'&&pop.querySelector('.pop.show');
+ closeDockPop();
+ if(cur&&cur.dataset.pop===name)return; // 再点同一个按钮收起
+ pop.style.display='block';
+ pop.querySelectorAll('.pop').forEach(p=>p.classList.toggle('show',p.dataset.pop===name));
+ const r=b.getBoundingClientRect(),pr=pop.getBoundingClientRect();
+ // 弹层水平跟随按钮（不超出视口）
+ let left=r.left+r.width/2-pr.width/2;
+ left=clamp(left,8,innerWidth-pr.width-8);
+ pop.style.left=left+'px';
+});
+function closeDockPop(){
+ const pop=$('dockPop');
+ pop.style.display='none';
+ pop.querySelectorAll('.pop').forEach(p=>p.classList.remove('show'));
+}
+document.addEventListener('pointerdown',e=>{
+ const pop=$('dockPop');
+ if(pop.style.display==='none')return;
+ if(e.target.closest('#dockPop')||e.target.closest('.dock-bar'))return;
+ closeDockPop();
+},true);
+
+// ===== 方案管理弹窗 =====
+$('projBtn').onclick=()=>{$('projMask').classList.add('show');$('projModal').classList.add('show')};
+function closeProj(){$('projMask').classList.remove('show');$('projModal').classList.remove('show')}
+$('projClose').onclick=closeProj;
+$('projMask').onclick=closeProj;
+
+// ===== 颜色统计浮动球：可拖动，点击展开/收起竖条色卡面板 =====
+(function(){
+ const fab=$('palFab'),panel=$('palPanel');
+ let drag=null,moved=false;
+ // 恢复上次位置
+ try{
+  const pos=JSON.parse(localStorage.getItem('pb-fab-pos'));
+  if(pos){fab.style.left=clamp(pos.x,8,innerWidth-56)+'px';fab.style.top=clamp(pos.y,8,innerHeight-56)+'px'}
+ }catch(e){}
+ function place(){
+  const r=fab.getBoundingClientRect();
+  panel.style.left=clamp(r.left+r.width/2-110,8,innerWidth-228)+'px';
+  panel.style.top=Math.max(8,r.top-panel.offsetHeight-10)+'px';
+ }
+ fab.addEventListener('pointerdown',e=>{
+  const r=fab.getBoundingClientRect();
+  drag={dx:e.clientX-r.left,dy:e.clientY-r.top};
+  moved=false;
+  try{fab.setPointerCapture(e.pointerId)}catch(_){}
+  e.preventDefault();
+ });
+ fab.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const x=clamp(e.clientX-drag.dx,8,innerWidth-56),y=clamp(e.clientY-drag.dy,8,innerHeight-56);
+  if(Math.abs(x-parseFloat(fab.style.left||56))>2||Math.abs(y-parseFloat(fab.style.top||56))>2)moved=true;
+  fab.style.left=x+'px';fab.style.top=y+'px';
+  if(panel.style.display!=='none')place();
+ });
+ const end=e=>{
+  if(!drag)return;
+  drag=null;
+  try{localStorage.setItem('pb-fab-pos',JSON.stringify({x:parseFloat(fab.style.left)||56,y:parseFloat(fab.style.top)||56}))}catch(_){}
+  if(!moved){ // 视为点击：展开/收起面板
+   const show=panel.style.display==='none';
+   panel.style.display=show?'block':'none';
+   if(show){place();renderPalette()}
+  }
+ };
+ fab.addEventListener('pointerup',end);
+ fab.addEventListener('pointercancel',()=>drag=null);
+})();
 </script>
 </body>
 </html>
