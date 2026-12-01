@@ -1284,6 +1284,17 @@ function updateBrushInfo(){
  el.querySelector('i').style.background=p.hex;
  el.querySelector('em').textContent=p.id;
 }
+// 吸管光标：SVG 吸管指向左上，热点(1,1)=吸管尖端，取色时尖端精确对准目标色块
+const EYE_CURSOR="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg stroke='%23000' stroke-width='1' stroke-linejoin='round'%3E%3Cpath d='M1 1L4.5 2.3 2.3 4.5Z' fill='%23fff'/%3E%3Cpath d='M4.5 2.3L16 13.8 13.8 16 2.3 4.5Z' fill='%23fff'/%3E%3Cpath d='M16 13.8L19.5 17.3 17.3 19.5 13.8 16Z' fill='%23bbb'/%3E%3C/g%3E%3C/svg%3E\") 1 1, crosshair";
+// 各工具在画布上的基础光标（取色状态下的吸管光标另行覆盖）
+function chartBaseCursor(){
+ const t=edit.tool;
+ return (t==='crop'||t==='select')?'crosshair':(t==='brush'||t==='eraser')?'none':t==='picker'?EYE_CURSOR:'default';
+}
+// 取色光标切换：picking=true 显示吸管（尖端对准色块），false 恢复当前工具基础光标
+function updatePickCursor(picking){
+ $('chartView').style.cursor=picking?EYE_CURSOR:chartBaseCursor();
+}
 function setTool(t){
  edit.tool=t;edit.cropStart=null;edit.cropRect=null;edit.cropDrag=null;edit.selStart=null;edit.selectRect=null;
  $('editBar').querySelectorAll('button[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));
@@ -1310,7 +1321,7 @@ function setTool(t){
    ?('按住拖动涂色（当前大小 '+brushSizeVal()+'×'+brushSizeVal()+'）。调整「大小」可一次涂多格。')
    :('按住拖动擦除（当前大小 '+brushSizeVal()+'×'+brushSizeVal()+'）。调整「大小」可一次擦多格。');
  }
- $('chartView').style.cursor=(t==='crop'||t==='select')?'crosshair':(t==='brush'||t==='eraser'?'none':'default');
+ $('chartView').style.cursor=chartBaseCursor();
  if(t!=='brush'&&t!=='eraser'){hoverEvt=null;updateBrushGhost()}
  updateBrushInfo();updateEditBar();
  if(result)drawChart();
@@ -1362,13 +1373,17 @@ document.addEventListener('keydown',e=>{
   return;
  }
  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
- if(e.key.toLowerCase()===pickKey&&pickKey!=='none'&&!e.ctrlKey&&!e.metaKey&&!e.altKey)pickKeyHeld=true;
+ if(e.key==='Alt'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();updatePickCursor(true)} // 按住 Alt 立即切换吸管光标
+ if(e.key.toLowerCase()===pickKey&&pickKey!=='none'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){pickKeyHeld=true;updatePickCursor(true)}
  if(!(e.ctrlKey||e.metaKey))return;
  const k=e.key.toLowerCase();
  if(k==='z'){e.preventDefault();e.shiftKey?doRedo():doUndo()}
  else if(k==='y'){e.preventDefault();doRedo()}
 });
-document.addEventListener('keyup',e=>{if(e.key.toLowerCase()===pickKey)pickKeyHeld=false});
+document.addEventListener('keyup',e=>{
+ if(e.key.toLowerCase()===pickKey)pickKeyHeld=false;
+ if(e.key==='Alt'||e.key.toLowerCase()===pickKey)updatePickCursor(e.altKey||pickKeyHeld||edit.tool==='picker');
+});
 window.addEventListener('blur',()=>pickKeyHeld=false); // 失焦时释放，避免按键状态卡住
 $('pickKeyBtn').onclick=()=>{
  pickKeyListening=true;
@@ -1396,13 +1411,18 @@ function paintCell(cell){
  const nv=edit.tool==='eraser'?null:edit.brush;
  if(nv==null&&edit.tool!=='eraser')return;
  const a=brushArea(cell);
+ // 先探测是否有变化：快照必须记录修改前的状态，否则撤销会恢复成"已涂完"导致撤销无效
  let changed=false;
- for(let y=a.y0;y<=a.y1;y++)for(let x=a.x0;x<=a.x1;x++){
+ for(let y=a.y0;y<=a.y1&&!changed;y++)for(let x=a.x0;x<=a.x1;x++){
   if(y<0||x<0||y>=result.rows||x>=result.cols)continue;
-  if(result.grid[y][x]!==nv){result.grid[y][x]=nv;changed=true}
+  if(result.grid[y][x]!==nv){changed=true;break}
  }
  if(!changed)return;
- if(!edit._stroke){pushUndo();edit._stroke=true} // 一次拖拽只记一步撤销
+ if(!edit._stroke){pushUndo();edit._stroke=true} // 一次拖拽只记一步撤销（此时网格尚未修改）
+ for(let y=a.y0;y<=a.y1;y++)for(let x=a.x0;x<=a.x1;x++){
+  if(y<0||x<0||y>=result.rows||x>=result.cols)continue;
+  result.grid[y][x]=nv;
+ }
  recalcCounts();prunePalette();render();
 }
 // 取色：把格子颜色设为画笔并自动切到画笔工具（不闪烁高亮）
@@ -1515,6 +1535,12 @@ function updateBrushGhost(){
 }
 window.addEventListener('mousemove',e=>{
  if(!result)return;
+ // 取色光标：Alt / 取色快捷键按住或取色工具下，鼠标在画布上显示吸管；离开画布恢复基础光标
+ // 注意 e.target 可能是 window（合成事件）等非 Node 对象，contains 会抛错，需先校验 nodeType
+ const cv=$('chartView'),c=edit.chartCanvas;
+ const overChart=c&&e.target&&e.target.nodeType===1&&(e.target===c||c.contains(e.target));
+ if(overChart)updatePickCursor(e.altKey||pickKeyHeld||edit.tool==='picker');
+ else if(cv.style.cursor!==chartBaseCursor())updatePickCursor(false);
  if(edit.tool==='brush'||edit.tool==='eraser'){hoverEvt=e;updateBrushGhost()}
  if(painting&&(edit.tool==='brush'||edit.tool==='eraser')){
   const cell=canvasCell(e);if(cell)paintCell(cell);
