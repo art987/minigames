@@ -59,7 +59,7 @@
 
  <div class="section">
   <h3>④ 图纸设置</h3>
-  <div class="field"><label>单格尺寸</label><input id="cellSize" type="number" value="24" min="12" max="48"></div>
+  <div class="field"><label>单格尺寸</label><input id="cellSize" type="number" value="24" min="2" max="48"></div>
   <label class="hint"><input type="checkbox" id="showCode" checked> 显示颜色编号</label><br>
   <label class="hint"><input type="checkbox" id="showGrid" checked> 显示网格线</label><br>
   <label class="hint"><input type="checkbox" id="showCoord" checked> 显示行列坐标</label>
@@ -909,7 +909,7 @@ function drawChartMini(){
 }
 function drawChart(){
  if(!result)return;
- let size=clamp(+$('cellSize').value||24,12,48);
+ let size=clamp(+$('cellSize').value||24,2,48);
  let margin=$('showCoord').checked?35:8,top=$('showCoord').checked?28:8;
  let c=document.createElement('canvas');
  c.width=margin+result.cols*size+8;c.height=top+result.rows*size+8;
@@ -939,7 +939,7 @@ function drawChart(){
   for(let i=0;i<=result.rows;i++){x.moveTo(margin,top+i*size);x.lineTo(margin+result.cols*size,top+i*size)}
   x.stroke();
  }
- if($('showCoord').checked){
+ if($('showCoord').checked&&size>=7){ // 格子太小时坐标文字会重叠，省略
   x.fillStyle='#53606c';x.font='10px Arial';x.textAlign='center';x.textBaseline='middle';
   for(let i=0;i<result.cols;i++)if(i===0||(i+1)%5===0)x.fillText(i+1,margin+i*size+size/2,13);
   x.textAlign='right';
@@ -988,10 +988,10 @@ $('chartTab').onclick=()=>{
  $('chartTab').classList.add('primary');$('compareTab').classList.remove('primary');
  drawOriginalSide();
 };
-// 图纸缩放：±步进调整单格尺寸（12~48px），还原=24px
+// 图纸缩放：±步进调整单格尺寸（2~48px），还原=24px
 function zoomChart(d){
  const el=$('cellSize');
- el.value=clamp((+el.value||24)+d,12,48);
+ el.value=clamp((+el.value||24)+d,2,48);
  drawChart();
 }
 $('zoomOut').onclick=()=>zoomChart(-4);

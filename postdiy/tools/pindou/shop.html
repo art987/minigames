@@ -331,7 +331,7 @@ function fitChartSize(){
  if(!curDetail||!curDetail.proj)return 24;
  const stage=$('stage'),proj=curDetail.proj;
  const aw=stage.clientWidth-50,ah=stage.clientHeight-40;
- return Math.max(8,Math.min(48,Math.floor(Math.min((aw-43)/proj.gridInfo.cols,(ah-36)/proj.gridInfo.rows))));
+ return Math.max(2,Math.min(48,Math.floor(Math.min((aw-43)/proj.gridInfo.cols,(ah-36)/proj.gridInfo.rows))));
 }
 // 完整图纸：网格线（每 5 格加重）+ 色号 + 行列坐标（配色信息由底部配色清单栏承担，画布内不再重复绘制图例）
 function drawChartCanvas(proj,size){
@@ -374,14 +374,16 @@ function drawChartCanvas(proj,size){
   x.lineWidth=major?1.5:.6;
   x.beginPath();x.moveTo(margin,top+i*size);x.lineTo(margin+cols*size,top+i*size);x.stroke();
  }
- x.fillStyle='#53606c';x.font='10px Arial';x.textAlign='center';x.textBaseline='middle';
- for(let i=0;i<cols;i++)if(i===0||(i+1)%5===0)x.fillText(i+1,margin+i*size+size/2,13);
- x.textAlign='right';
- for(let i=0;i<rows;i++)if(i===0||(i+1)%5===0)x.fillText(i+1,margin-5,top+i*size+size/2);
+ if(size>=7){ // 格子太小时坐标文字会重叠，省略
+  x.fillStyle='#53606c';x.font='10px Arial';x.textAlign='center';x.textBaseline='middle';
+  for(let i=0;i<cols;i++)if(i===0||(i+1)%5===0)x.fillText(i+1,margin+i*size+size/2,13);
+  x.textAlign='right';
+  for(let i=0;i<rows;i++)if(i===0||(i+1)%5===0)x.fillText(i+1,margin-5,top+i*size+size/2);
+ }
  return c;
 }
 function zoomChart(d){
- cellSize=Math.max(8,Math.min(48,cellSize+d));
+ cellSize=Math.max(2,Math.min(48,cellSize+d));
  if(curDetail&&curDetail.proj)renderStage();
 }
 $('zoomIn').onclick=()=>zoomChart(4);
@@ -406,7 +408,7 @@ $('zoomFit').onclick=()=>{cellSize=fitChartSize();if(curDetail&&curDetail.proj)r
    const now=performance.now();
    if(now-lastT>30){ // 30ms 节流重绘
     lastT=now;
-    const t=Math.max(8,Math.min(48,Math.round(baseCell*dist()/baseDist)));
+    const t=Math.max(2,Math.min(48,Math.round(baseCell*dist()/baseDist)));
     if(t!==cellSize){cellSize=t;renderStage()}
    }
   }
