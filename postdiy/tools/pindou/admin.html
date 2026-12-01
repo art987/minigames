@@ -134,9 +134,19 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 const projCache={};
 async function getProjCached(fileUrl){
  if(projCache[fileUrl])return projCache[fileUrl];
- const r=await fetch(fileUrl+(fileUrl.includes('?')?'&':'?')+'r='+Date.now(),{cache:'no-store'});
- if(!r.ok)throw new Error('http '+r.status);
- const p=await r.json();
+ let p;
+ try{
+  // 直连七牛 CDN（该 CDN 对带 query 参数的请求返回 403，不可加时间戳）
+  const r=await fetch(fileUrl,{cache:'no-store'});
+  if(!r.ok)throw new Error('http '+r.status);
+  p=await r.json();
+ }catch(e){
+  // 代理兜底（需要方案 id：fileUrl 形如 https://<cdn>/pindou/proj/<id>.json）
+  const m=String(fileUrl).match(/pindou\/proj\/([A-Za-z0-9_-]+)\.json$/);
+  if(!m)throw e;
+  const d=await callFn('pindou-catalog',{action:'getProject',id:m[1]});
+  p=d.project;
+ }
  projCache[fileUrl]=p;
  return p;
 }
@@ -146,7 +156,9 @@ function renderProjThumbs(){
   if(!url){box.innerHTML='<span class="ph">未上传</span>';return}
   getProjCached(url).then(proj=>{
    const cols=proj.gridInfo.cols,rows=proj.gridInfo.rows;
-   const s=Math.max(1,Math.floor(Math.min(100/cols,72/rows)));
+   // 尽可能占满容器宽度并保持图案完整
+   const w=box.clientWidth-2||100,h=box.clientHeight-2||72;
+   const s=Math.max(1,Math.floor(Math.min(w/cols,h/rows)));
    const c=document.createElement('canvas');c.width=cols*s;c.height=rows*s;
    const x=c.getContext('2d');
    const map=new Map(proj.palette.map(p=>[p.id,p.rgb]));
@@ -154,6 +166,25 @@ function renderProjThumbs(){
     const rgb=map.get(proj.grid[y][i]);if(!rgb)continue;
     x.fillStyle=`rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
     x.fillRect(i*s,y*s,s,s);
+   }
+   if(s>=4){ // 细网格线
+    x.lineWidth=1;x.strokeStyle='rgba(0,0,0,.18)';
+    x.beginPath();
+    for(let i=1;i<cols;i++){x.moveTo(i*s+.5,0);x.lineTo(i*s+.5,rows*s)}
+    for(let j=1;j<rows;j++){x.moveTo(0,j*s+.5);x.lineTo(cols*s,j*s+.5)}
+    x.stroke();
+   }
+   if(s>=3){ // 每5格加重线
+    x.lineWidth=Math.min(2,Math.max(1,s*.14));x.strokeStyle='rgba(20,30,40,.6)';
+    x.beginPath();
+    for(let i=5;i<cols;i+=5){x.moveTo(i*s+.5,0);x.lineTo(i*s+.5,rows*s)}
+    for(let j=5;j<rows;j+=5){x.moveTo(0,j*s+.5);x.lineTo(cols*s,j*s+.5)}
+    x.stroke();
+   }
+   if(s>=9){ // 格子够大时标注色号
+    x.fillStyle='rgba(0,0,0,.62)';x.font=Math.floor(s*.42)+'px Arial';
+    x.textAlign='center';x.textBaseline='middle';
+    proj.grid.forEach((row,y)=>row.forEach((id,i)=>{if(id)x.fillText(id,(i+.5)*s,(y+.5)*s)}));
    }
    c.style.maxWidth='100%';c.style.maxHeight='100%';
    box.innerHTML='';box.append(c);
