@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>拼豆商城 - PIXEL BEAD</title>
 <style>
 *{box-sizing:border-box}
@@ -44,7 +44,7 @@ a.backlink{text-decoration:none;color:#267c75;font-weight:bold;font-size:13px}
 #detail .dtabs{display:flex;gap:6px;padding:10px 14px;flex:none;align-items:center}
 #detail .dtabs button{padding:6px 14px;font-size:13px}
 #detail .dtabs button.active{background:#e6f2f0;border-color:#278477;color:#176a65;font-weight:bold}
-#detail .stage{flex:1;overflow:auto;background:#eef1f3;display:flex;align-items:stretch;justify-content:flex-start;padding:14px}
+#detail .stage{flex:1;overflow:auto;background:#eef1f3;display:flex;align-items:stretch;justify-content:flex-start;padding:14px;touch-action:pan-x pan-y} /* 允许单指滚动，双指交给自定义捏合缩放 */
 #detail .stage canvas{image-rendering:pixelated;background:white;box-shadow:0 2px 10px rgba(30,40,50,.1);margin:auto;cursor:pointer}
 #detail .stage img{max-width:100%;max-height:100%;object-fit:contain;background:white}
 #detail .dright{width:250px;flex:none;display:flex;flex-direction:column;min-height:0}
@@ -61,7 +61,18 @@ a.backlink{text-decoration:none;color:#267c75;font-weight:bold;font-size:13px}
 .hint{font-size:12px;color:#98a1a9}
 #status{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#26313b;color:white;padding:9px 18px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99;max-width:80vw}
 #status.show{opacity:.95}
-@media(max-width:720px){#detail .dright{display:none}.dbody{flex-direction:column}}
+/* 手机端：详情弹窗全屏，顶部信息栏固定，画布手势缩放，色卡固定底部一栏（不可缩放） */
+@media(max-width:720px){
+ #detail{inset:0;left:0;top:0;transform:none;width:100vw;height:100vh;height:100dvh;border-radius:0}
+ .dbody{flex-direction:column}
+ #detail .dleft{flex:1;min-height:0}
+ #detail .dright{width:100%;flex:none;height:88px;border-right:none;border-top:1px solid #edf0f2;display:flex;flex-direction:column}
+ #detail .dright h4{padding:7px 12px 5px;font-size:12px}
+ #palList{flex:1;overflow-x:auto;overflow-y:hidden;display:flex;gap:8px;align-items:center;padding:0 12px 8px}
+ .palerow{flex:none;border-bottom:none;padding:4px 8px;border:1px solid #f0f2f4;border-radius:7px}
+ .palerow .hx{display:none}
+ .palerow .ct{margin-left:2px}
+}
 </style>
 </head>
 <body>
@@ -473,6 +484,34 @@ function zoomChart(d){
 $('zoomIn').onclick=()=>zoomChart(4);
 $('zoomOut').onclick=()=>zoomChart(-4);
 $('zoomFit').onclick=()=>{cellSize=fitChartSize();if(curDetail&&curDetail.proj)renderStage()};
+
+// 手机端双指捏合缩放图纸：调整单格尺寸重绘，与 ± 按钮完全同一套缩放逻辑（内容级缩放，非页面缩放）
+(function(){
+ const stage=$('stage');
+ const pts=new Map();
+ let baseDist=0,baseCell=24,lastT=0;
+ const dist=()=>{const a=[...pts.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};
+ stage.addEventListener('pointerdown',e=>{
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===2){baseDist=dist();baseCell=cellSize}
+ });
+ stage.addEventListener('pointermove',e=>{
+  const p=pts.get(e.pointerId);
+  if(!p)return;
+  p.x=e.clientX;p.y=e.clientY;
+  if(pts.size===2&&baseDist>0){
+   const now=performance.now();
+   if(now-lastT>30){ // 30ms 节流重绘
+    lastT=now;
+    const t=Math.max(8,Math.min(48,Math.round(baseCell*dist()/baseDist)));
+    if(t!==cellSize){cellSize=t;renderStage()}
+   }
+  }
+ });
+ const end=e=>{pts.delete(e.pointerId);if(pts.size<2)baseDist=0};
+ stage.addEventListener('pointerup',end);
+ stage.addEventListener('pointercancel',end);
+})();
 
 // 单色高亮：再次点击同一颜色取消；其余颜色变淡，便于看清该颜色分布
 function toggleHighlight(id){
