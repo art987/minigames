@@ -1479,7 +1479,7 @@ $('chartView').addEventListener('mousedown',e=>{
  }
  e.preventDefault();
 });
-// ===== 画笔/橡皮笔触预览：跟随鼠标的黑色线框，尺寸与当前画笔大小（格数）严格一致 =====
+// ===== 画笔/橡皮笔触预览：线框边缘严格对齐网格线，内部填充当前画笔颜色 =====
 let hoverEvt=null;
 function updateBrushGhost(){
  const g=$('brushGhost');
@@ -1490,13 +1490,22 @@ function updateBrushGhost(){
  // 与实际作用一致：clamp 到画布范围
  const x0=clamp(a.x0,0,result.cols-1),y0=clamp(a.y0,0,result.rows-1);
  const x1=clamp(a.x1,0,result.cols-1),y1=clamp(a.y1,0,result.rows-1);
- const c=edit.chartCanvas,rect=c.getBoundingClientRect();
+ const cv=$('chartView'),c=edit.chartCanvas;
+ const cvr=cv.getBoundingClientRect(),rect=c.getBoundingClientRect();
  const sx=rect.width/c.width,sy=rect.height/c.height; // 显示缩放比（缩放/还原后仍精确）
+ // 相对 chartView 的画布偏移用 rect 差值计算（避免 offsetLeft 语义歧义与滚动影响），边缘像素取整保证与网格线对齐
+ const ox=rect.left-cvr.left,oy=rect.top-cvr.top;
  g.style.display='block';
- g.style.left=(c.offsetLeft+x0*edit.cell*sx)+'px';
- g.style.top=(c.offsetTop+y0*edit.cell*sy)+'px';
- g.style.width=((x1-x0+1)*edit.cell*sx)+'px';
- g.style.height=((y1-y0+1)*edit.cell*sy)+'px';
+ g.style.left=Math.round(ox+x0*edit.cell*sx)+'px';
+ g.style.top=Math.round(oy+y0*edit.cell*sy)+'px';
+ g.style.width=Math.round((x1-x0+1)*edit.cell*sx)+'px';
+ g.style.height=Math.round((y1-y0+1)*edit.cell*sy)+'px';
+ // 线框内背景=当前画笔颜色（橡皮=白色，表示擦除后露出的白底）；取色/换色时同步调用即刻更新
+ if(edit.tool==='eraser'){g.style.background='rgba(255,255,255,.55)'}
+ else{
+  const p=edit.brush?result.palette.find(q=>q.id===edit.brush):null;
+  g.style.background=p?'rgba('+p.rgb[0]+','+p.rgb[1]+','+p.rgb[2]+',.4)':'rgba(0,0,0,.12)';
+ }
 }
 window.addEventListener('mousemove',e=>{
  if(!result)return;
@@ -1693,6 +1702,7 @@ function setBrush(pid,opt){
  if(edit.tool!=='brush')setTool('brush');else updateBrushInfo();
  if(result)drawChart();
  renderPalette();
+ updateBrushGhost(); // 取色/换色时立即同步笔触预览框的填充颜色
 }
 function doReplaceColor(from,to){
  pushUndo();
