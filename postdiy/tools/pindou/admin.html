@@ -157,7 +157,7 @@ function renderProjThumbs(){
   getProjCached(url).then(proj=>{
    // 带网格图纸渲染（与商城卡片一致）：内部=显示×DPR，网格线恒 1 物理像素不因缩放变细
    const cols=proj.gridInfo.cols,rows=proj.gridInfo.rows;
-   const w=box.clientWidth-2||100,h=box.clientHeight-2||72;
+   const w=box.clientWidth*.9||100,h=box.clientHeight*.9||72;
    const dpr=Math.min(2,window.devicePixelRatio||1);
    const k=Math.min(w/cols,h/rows);
    const dispW=cols*k,dispH=rows*k;
@@ -166,7 +166,7 @@ function renderProjThumbs(){
    c.style.width=dispW+'px';c.style.height=dispH+'px';
    const x=c.getContext('2d');
    const px=v=>Math.round(v*k*dpr);
-   x.fillStyle='#e3eaf2'; // 空格区域淡灰蓝底色
+   x.fillStyle='#ffffff'; // 网格背景纯白
    x.fillRect(0,0,c.width,c.height);
    const map=new Map(proj.palette.map(p=>[p.id,p.rgb]));
    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
@@ -176,7 +176,7 @@ function renderProjThumbs(){
    }
    const kp=k*dpr;
    if(kp>=1){ // 淡灰蓝网格线
-    x.lineWidth=1;x.strokeStyle='rgba(110,138,165,.55)';
+    x.lineWidth=1;x.strokeStyle='rgba(110,138,165,.3)';
     x.beginPath();
     for(let i=1;i<cols;i++){const g=px(i)+.5;x.moveTo(g,0);x.lineTo(g,c.height)}
     for(let j=1;j<rows;j++){const g=px(j)+.5;x.moveTo(0,g);x.lineTo(c.width,g)}
