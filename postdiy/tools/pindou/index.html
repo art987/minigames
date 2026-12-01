@@ -119,15 +119,6 @@
    </div>
    <input type="hidden" id="mode" value="balanced">
   </div>
-  <div class="pop" data-pop="chart">
-   <span class="pop-label">单格</span>
-   <span class="stepper"><button type="button" id="csMinus" title="缩小">−</button><input id="cellSize" type="number" value="24" min="2" max="48"><button type="button" id="csPlus" title="放大">＋</button></span>
-   <label class="hint" style="margin:0"><input type="checkbox" id="showCode" checked> 色号</label>
-   <label class="hint" style="margin:0"><input type="checkbox" id="showGrid" checked> 网格线</label>
-   <label class="hint" style="margin:0"><input type="checkbox" id="showCoord" checked> 坐标</label>
-   <span class="pop-label">取色键</span>
-   <button id="pickKeyBtn" type="button" style="width:auto;padding:4px 10px">I</button>
-  </div>
   <div class="pop" data-pop="export">
    <button id="json" disabled>JSON</button>
    <button id="csv" disabled>CSV</button>
@@ -140,17 +131,27 @@
   <button type="button" data-pop="grid" title="网格列数 / 行数">网格 <b id="dockGridV">—</b></button>
   <button type="button" data-pop="color" title="颜色数量">颜色 <b id="dockColorV">18</b></button>
   <button type="button" data-pop="mode" title="重建模式">模式 <b id="dockModeV">均衡</b></button>
-  <button type="button" data-pop="chart" title="图纸显示设置">图纸</button>
   <button type="button" data-pop="export" title="导出数据">导出</button>
  </div>
 </div>
+<!-- 图纸显示设置：全部使用默认值（隐藏保留供 JS 读取） -->
+<div style="display:none">
+ <input id="cellSize" type="number" value="24" min="2" max="48">
+ <input type="checkbox" id="showCode" checked>
+ <input type="checkbox" id="showGrid" checked>
+ <input type="checkbox" id="showCoord" checked>
+</div>
 
-<!-- 颜色统计浮动球（可拖动迷你模式）+ 竖条色卡面板 -->
-<div id="palFab" title="颜色统计（可拖动）">🎨</div>
+<!-- 颜色统计：胶囊小按钮（可拖动）↔ 竖条色卡面板 -->
+<div id="palFab" title="拖动移动 · 点击展开颜色统计">颜色统计</div>
 <div id="palPanel" style="display:none">
  <div class="pp-head">
   <b>颜色</b><span id="ppCount" class="hint" style="margin:0"></span>
+  <div class="seg" id="paletteSeg" title="排序方式">
+   <button data-v="color" class="active" title="按颜色排序（相近色相邻）">按颜色</button><button data-v="count" title="按数量排序">按数量</button>
+  </div>
   <button type="button" id="palAddBtn" title="添加自定义颜色">＋色</button>
+  <button type="button" id="palMinBtn" title="缩小为小按钮">−</button>
  </div>
  <div id="addColorPanel" style="display:none">
   <div style="display:flex;gap:6px;align-items:center">
@@ -945,9 +946,6 @@ function showView(v){
 }
 $('compareTab').onclick=()=>showView('compare');
 $('chartTab').onclick=()=>showView('chart');
-// 图纸设置弹层里的单格 ± 步进
-$('csMinus').onclick=()=>zoomChart(-4);
-$('csPlus').onclick=()=>zoomChart(4);
 // 图纸缩放：±步进调整单格尺寸（2~48px），还原=24px
 function zoomChart(d){
  const el=$('cellSize');
@@ -1286,22 +1284,11 @@ function doRedo(){
  updateEditBar();
 }
 // ===== 快捷键 =====
-// 取色快捷键可自定义（默认 I；Alt 常被浏览器菜单/系统抢占所以不作默认），持久化到 localStorage
+// 取色快捷键：默认 I（曾支持自定义，界面简化后固定读取历史存储），Alt 也可取色
 let pickKey='i';
 try{pickKey=(localStorage.getItem('pb-picker-key')||'i').toLowerCase()}catch(e){}
-let pickKeyHeld=false,pickKeyListening=false;
-function pickKeyLabel(){return pickKey==='none'?'已禁用':pickKey.toUpperCase()}
+let pickKeyHeld=false;
 document.addEventListener('keydown',e=>{
- if(pickKeyListening){ // 正在自定义快捷键：捕获下一次按键，Esc 取消
-  e.preventDefault();
-  if(e.key!=='Escape'){
-   pickKey=e.key.length===1?e.key.toLowerCase():e.key;
-   try{localStorage.setItem('pb-picker-key',pickKey)}catch(err){}
-  }
-  pickKeyListening=false;
-  $('pickKeyBtn').textContent=pickKeyLabel();
-  return;
- }
  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
  if(e.key==='Alt'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();updatePickCursor(true)} // 按住 Alt 立即切换吸管光标
  if(e.key.toLowerCase()===pickKey&&pickKey!=='none'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){pickKeyHeld=true;updatePickCursor(true)}
@@ -1315,10 +1302,6 @@ document.addEventListener('keyup',e=>{
  if(e.key==='Alt'||e.key.toLowerCase()===pickKey)updatePickCursor(e.altKey||pickKeyHeld||edit.tool==='picker');
 });
 window.addEventListener('blur',()=>pickKeyHeld=false); // 失焦时释放，避免按键状态卡住
-$('pickKeyBtn').onclick=()=>{
- pickKeyListening=true;
- $('pickKeyBtn').textContent='按任意键…';
-};
 // 鼠标事件 → 格子坐标（含 CSS 缩放换算），超出网格返回 null
 function canvasCell(e){
  const c=edit.chartCanvas;if(!c||!result)return null;
@@ -1734,8 +1717,12 @@ $('addColorOk').onclick=()=>{
  $('status').textContent='已添加颜色 '+id+'，已设为画笔，可涂到画布上。';
 };
 
-// 初始化：工具条复位
-$('pickKeyBtn').textContent=pickKeyLabel();
+// 初始化：工具条复位；色卡排序（按颜色 / 按数量）
+$('paletteSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+ paletteSort=b.dataset.v;
+ $('paletteSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));
+ renderPalette();
+});
 setTool('browse');
 syncDockLabels();
 
@@ -1771,22 +1758,34 @@ function closeProj(){$('projMask').classList.remove('show');$('projModal').class
 $('projClose').onclick=closeProj;
 $('projMask').onclick=closeProj;
 
-// ===== 颜色统计浮动球：可拖动，点击展开/收起竖条色卡面板 =====
+// ===== 颜色统计：胶囊小按钮（可拖动）↔ 竖条色卡面板，点击互切 =====
 (function(){
  const fab=$('palFab'),panel=$('palPanel');
  let drag=null,moved=false;
  // 恢复上次位置
  try{
   const pos=JSON.parse(localStorage.getItem('pb-fab-pos'));
-  if(pos){fab.style.left=clamp(pos.x,8,innerWidth-56)+'px';fab.style.top=clamp(pos.y,8,innerHeight-56)+'px'}
+  if(pos){fab.style.right='auto';fab.style.bottom='auto';fab.style.left=clamp(pos.x,8,innerWidth-100)+'px';fab.style.top=clamp(pos.y,8,innerHeight-44)+'px'}
  }catch(e){}
- function place(){
+ function place(){ // 面板出现在小按钮上方（若按钮隐藏则以保存位置为准）
   const r=fab.getBoundingClientRect();
-  panel.style.left=clamp(r.left+r.width/2-110,8,innerWidth-228)+'px';
-  panel.style.top=Math.max(8,r.top-panel.offsetHeight-10)+'px';
+  const fx=fab.style.display==='none'?(parseFloat(fab.style.left)||16)+28:r.left+r.width/2;
+  const fy=fab.style.display==='none'?(parseFloat(fab.style.top)||16):r.top;
+  panel.style.left=clamp(fx-110,8,innerWidth-228)+'px';
+  panel.style.top=Math.max(8,fy-panel.offsetHeight-10)+'px';
+ }
+ function expand(){
+  panel.style.display='block';
+  fab.style.display='none'; // 展开时小按钮消失
+  place();renderPalette();
+ }
+ function shrink(){ // 缩小回小按钮
+  panel.style.display='none';
+  fab.style.display='flex';
  }
  fab.addEventListener('pointerdown',e=>{
   const r=fab.getBoundingClientRect();
+  fab.style.right='auto';fab.style.bottom='auto'; // 拖动定位改用 left/top，清掉对侧锚点避免按钮被拉伸
   drag={dx:e.clientX-r.left,dy:e.clientY-r.top};
   moved=false;
   try{fab.setPointerCapture(e.pointerId)}catch(_){}
@@ -1794,23 +1793,19 @@ $('projMask').onclick=closeProj;
  });
  fab.addEventListener('pointermove',e=>{
   if(!drag)return;
-  const x=clamp(e.clientX-drag.dx,8,innerWidth-56),y=clamp(e.clientY-drag.dy,8,innerHeight-56);
-  if(Math.abs(x-parseFloat(fab.style.left||56))>2||Math.abs(y-parseFloat(fab.style.top||56))>2)moved=true;
+  const x=clamp(e.clientX-drag.dx,8,innerWidth-100),y=clamp(e.clientY-drag.dy,8,innerHeight-44);
+  if(Math.abs(x-parseFloat(fab.style.left||16))>2||Math.abs(y-parseFloat(fab.style.top||16))>2)moved=true;
   fab.style.left=x+'px';fab.style.top=y+'px';
-  if(panel.style.display!=='none')place();
  });
  const end=e=>{
   if(!drag)return;
   drag=null;
-  try{localStorage.setItem('pb-fab-pos',JSON.stringify({x:parseFloat(fab.style.left)||56,y:parseFloat(fab.style.top)||56}))}catch(_){}
-  if(!moved){ // 视为点击：展开/收起面板
-   const show=panel.style.display==='none';
-   panel.style.display=show?'block':'none';
-   if(show){place();renderPalette()}
-  }
+  try{localStorage.setItem('pb-fab-pos',JSON.stringify({x:parseFloat(fab.style.left)||16,y:parseFloat(fab.style.top)||16}))}catch(_){}
+  if(!moved)expand(); // 点击（未拖动）→ 面板弹出，小按钮消失
  };
  fab.addEventListener('pointerup',end);
  fab.addEventListener('pointercancel',()=>drag=null);
+ $('palMinBtn').onclick=shrink; // 面板标题栏「−」→ 缩回小按钮
 })();
 </script>
 </body>
