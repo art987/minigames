@@ -60,7 +60,7 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 .pp-tools .seg button{padding:4px 6px;font-size:11px;min-width:0}
 .pp-tools>button{padding:4px 9px;font-size:12px;flex:none}
 #palMinBtn{font-weight:bold}
-#palette{flex:1;overflow:auto;padding:5px 6px}
+#palette{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:5px 6px}
 .pp-stats{flex:none;font-size:11px;color:#78838d;padding:6px 10px;border-top:1px solid #edf0f2;background:#fafbfc;line-height:1.5}
 /* 色卡行：紧凑竖条（色块 + 色号 + 数量），无色值 */
 .palette .colorrow{display:flex;align-items:center;gap:7px;padding:4px 4px;border-bottom:1px solid #f0f2f4;font-size:12px}

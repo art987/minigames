@@ -803,9 +803,10 @@ function rebuild(){
    cells.forEach((c,i)=>err+=distance(c.lab,palette[labels[i]].lab));
    result={cols,rows,grid,palette,meanDeltaE:err/cells.length,source:{width:sourceData.width,height:sourceData.height},mode:$('mode').value};
    result.total=cols*rows;
-   // 新重建：清空编辑状态（撤销栈/裁剪/替换），默认画笔取第一个颜色
+   // 新重建：清空编辑状态（撤销栈/裁剪/替换），清掉未被使用的调色板色，默认画笔取第一个颜色
    edit.undo.length=0;edit.redo.length=0;edit.replaceSrc=null;edit.cropRect=null;edit.cropStart=null;
-   edit.brush=palette[0]?palette[0].id:null;
+   result.palette=result.palette.filter(p=>p.count>0);
+   edit.brush=result.palette[0]?result.palette[0].id:null;
    $('saveProj').disabled=false;$('exportProj').disabled=false;
    render();
    ['json','csv','png','rawPng'].forEach(id=>$(id).disabled=false);
@@ -1043,6 +1044,7 @@ async function uploadProjectFiles(id){
 }
 $('saveProj').onclick=async()=>{
  if(!result)return;
+ pruneForSave(); // 清掉数量为 0 的颜色后再保存
  $('saveProj').disabled=true;$('status').textContent='正在保存到云端…';
  try{
   const saved=await uploadProjectFiles(null);
@@ -1055,11 +1057,13 @@ $('saveProj').onclick=async()=>{
 };
 $('exportProj').onclick=()=>{
  if(!result)return;
+ pruneForSave(); // 导出文件同样不携带未使用的颜色
  download(new Blob([projectJSON()],{type:'application/json'}),projName()+'.pbproj.json');
 };
 // 保存修改：把当前编辑覆盖写回云端原方案（同 id），不产生两份版本
 $('saveChanges').onclick=async()=>{
  if(!result||!edit.projKey)return;
+ pruneForSave(); // 清掉数量为 0 的颜色后再保存
  $('saveChanges').disabled=true;$('status').textContent='正在保存修改到云端…';
  try{
   await uploadProjectFiles(edit.projKey);
@@ -1615,11 +1619,18 @@ function sortPalette(){
  });
 }
 // 自动删除数量为 0 的颜色（手动添加的 custom 颜色保留）；若画笔色被删则回落
-function prunePalette(){
- result.palette=result.palette.filter(p=>p.count>0||p.custom);
+function prunePalette(keepCustom){
+ result.palette=result.palette.filter(p=>p.count>0||(keepCustom&&p.custom));
  if(edit.brush&&!result.palette.some(p=>p.id===edit.brush))
   edit.brush=result.palette[0]?result.palette[0].id:null;
  updateBrushInfo();
+}
+// 保存方案 / 保存修改 / 导出文件前调用：数量为 0 的颜色一律不写入方案（含手动添加的）
+function pruneForSave(){
+ if(!result)return;
+ const had=result.palette.length;
+ prunePalette(false);
+ if(result.palette.length!==had)render();
 }
 function renderPalette(){
  if(!$('palette'))return;
@@ -1786,7 +1797,7 @@ $('projMask').onclick=closeProj;
   panel.style.top=clamp(Math.max(8,py),8,innerHeight-80)+'px';
  }
  function expand(){
-  panel.style.display='block';
+  panel.style.display='flex'; // 必须保持 flex 布局，色卡列表才能在面板高度内滚动
   fab.style.display='none'; // 展开时小按钮消失
   place();renderPalette();
  }
