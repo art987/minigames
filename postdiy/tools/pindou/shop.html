@@ -49,7 +49,10 @@ a.backlink{text-decoration:none;color:#267c75;font-weight:bold;font-size:13px}
 #detail .stage img{max-width:100%;max-height:100%;object-fit:contain;background:white}
 #detail .dright{width:250px;flex:none;display:flex;flex-direction:column;min-height:0}
 #detail .dright h4{margin:0;padding:12px 14px 8px;font-size:13px;color:#596572;flex:none}
-#palList{flex:1;overflow:auto;padding:0 14px 14px}
+#palList{flex:1;overflow:auto;padding:0 14px 14px;display:flex;flex-direction:column}
+/* 「全部」按钮：固定在色卡栏左侧；点击取消高亮，显示所有颜色 */
+.palAll{flex:none;align-self:flex-start;margin-bottom:8px;padding:6px 12px;font-weight:bold;white-space:nowrap;background:#267c75;color:white;border:1px solid #267c75;border-radius:7px;cursor:pointer}
+.palAll.dim{background:#f2f7f6;color:#267c75} /* 有单色高亮时转为弱化态，提示可点击恢复全部 */
 .palerow{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #f0f2f4;font-size:12px;cursor:pointer}
 .palerow:hover{background:#f2f7f6}
 .palerow.active{background:#e6f2f0;outline:1.5px solid #278477}
@@ -67,8 +70,8 @@ a.backlink{text-decoration:none;color:#267c75;font-weight:bold;font-size:13px}
  .dbody{flex-direction:column}
  #detail .dleft{flex:1;min-height:0}
  #detail .dright{width:100%;flex:none;height:88px;border-right:none;border-top:1px solid #edf0f2;display:flex;flex-direction:column}
- #detail .dright h4{padding:7px 12px 5px;font-size:12px}
- #palList{flex:1;overflow-x:auto;overflow-y:hidden;display:flex;gap:8px;align-items:center;padding:0 12px 8px}
+ #palList{overflow-x:auto;overflow-y:hidden;flex-direction:row;gap:8px;align-items:center;padding:0 12px 8px;margin-bottom:0}
+ .palAll{position:sticky;left:0;z-index:2;align-self:center;margin-bottom:0;box-shadow:2px 0 10px rgba(238,241,243,.95)}
  .palerow{flex:none;border-bottom:none;padding:4px 8px;border:1px solid #f0f2f4;border-radius:7px}
  .palerow .hx{display:none}
  .palerow .ct{margin-left:2px}
@@ -106,8 +109,9 @@ a.backlink{text-decoration:none;color:#267c75;font-weight:bold;font-size:13px}
    </div>
   </div>
   <div class="dright">
-   <h4>配色清单（<span id="palCount"></span> 色）</h4>
-   <div id="palList"></div>
+   <div id="palList">
+    <button class="palAll" id="palAllBtn" title="取消高亮，显示全部颜色">全部（<span id="palCount">0</span>色）</button>
+   </div>
   </div>
  </div>
 </div>
@@ -353,7 +357,7 @@ async function openDetail(meta){
  $('dName').textContent=meta.name;
  $('dMeta').innerHTML=`${meta.cols}×${meta.rows} 格 · ${meta.colorCount} 色 · ${fmtDate(meta.time)}${meta.intro?'<br>'+esc(meta.intro):''}`;
  $('stage').innerHTML='<div class="empty">加载方案中…</div>';
- $('palList').innerHTML='';$('palCount').textContent='…';
+ $('palList').innerHTML='<button class="palAll" id="palAllBtn" title="取消高亮，显示全部颜色">全部（<span id="palCount">…</span>色）</button>';
  curDetail={meta,proj:null};highlightId=null;cellSize=24;
  renderStage();
  try{
@@ -490,11 +494,14 @@ function toggleHighlight(id){
  else highlightId=(highlightId===id)?null:id;
  renderStage();
  document.querySelectorAll('.palerow').forEach(r=>r.classList.toggle('active',!!r.dataset.id&&r.dataset.id===highlightId));
+ const ab=$('palAllBtn');if(ab)ab.classList.toggle('dim',highlightId!=null);
 }
-// 右侧配色清单：点击行 = 高亮该颜色
+// 配色清单点击：左「全部」按钮=取消高亮显示所有颜色；色卡行=高亮该颜色
 $('palList').addEventListener('click',e=>{
+ if(!curDetail||!curDetail.proj)return;
+ if(e.target.closest('.palAll')){toggleHighlight(null);return}
  const row=e.target.closest('.palerow');
- if(row&&curDetail&&curDetail.proj)toggleHighlight(row.dataset.id);
+ if(row)toggleHighlight(row.dataset.id);
 });
 // 画布点击：点色块取该格颜色高亮；点底部图例同样高亮
 $('stage').addEventListener('click',e=>{
@@ -514,8 +521,8 @@ $('stage').addEventListener('click',e=>{
 function renderPalette(proj){
  const total={};
  for(const row of proj.grid)for(const v of row)if(v!=null)total[v]=(total[v]||0)+1;
- $('palCount').textContent=proj.palette.length;
- $('palList').innerHTML=proj.palette.map(p=>
+ $('palList').innerHTML=`<button class="palAll${highlightId?' dim':''}" id="palAllBtn" title="取消高亮，显示全部颜色">全部（<span id="palCount">${proj.palette.length}</span>色）</button>`+
+  proj.palette.map(p=>
   `<div class="palerow${highlightId===p.id?' active':''}" data-id="${esc(p.id)}" title="点击高亮该颜色的位置">
    <span class="sw" style="background:${esc(p.hex)}"></span>
    <span class="cd">${esc(p.id)}</span>
