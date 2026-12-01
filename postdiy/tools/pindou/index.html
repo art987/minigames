@@ -145,13 +145,15 @@
 <!-- 颜色统计：胶囊小按钮（可拖动）↔ 竖条色卡面板 -->
 <div id="palFab" title="拖动移动 · 点击展开颜色统计">颜色统计</div>
 <div id="palPanel" style="display:none">
- <div class="pp-head">
+ <div class="pp-head" title="拖动可移动面板">
   <b>颜色</b><span id="ppCount" class="hint" style="margin:0"></span>
+  <button type="button" id="palMinBtn" title="缩小为小按钮">−</button>
+ </div>
+ <div class="pp-tools">
   <div class="seg" id="paletteSeg" title="排序方式">
    <button data-v="color" class="active" title="按颜色排序（相近色相邻）">按颜色</button><button data-v="count" title="按数量排序">按数量</button>
   </div>
   <button type="button" id="palAddBtn" title="添加自定义颜色">＋色</button>
-  <button type="button" id="palMinBtn" title="缩小为小按钮">−</button>
  </div>
  <div id="addColorPanel" style="display:none">
   <div style="display:flex;gap:6px;align-items:center">
@@ -1767,12 +1769,21 @@ $('projMask').onclick=closeProj;
   const pos=JSON.parse(localStorage.getItem('pb-fab-pos'));
   if(pos){fab.style.right='auto';fab.style.bottom='auto';fab.style.left=clamp(pos.x,8,innerWidth-100)+'px';fab.style.top=clamp(pos.y,8,innerHeight-44)+'px'}
  }catch(e){}
- function place(){ // 面板出现在小按钮上方（若按钮隐藏则以保存位置为准）
-  const r=fab.getBoundingClientRect();
-  const fx=fab.style.display==='none'?(parseFloat(fab.style.left)||16)+28:r.left+r.width/2;
-  const fy=fab.style.display==='none'?(parseFloat(fab.style.top)||16):r.top;
-  panel.style.left=clamp(fx-110,8,innerWidth-228)+'px';
-  panel.style.top=Math.max(8,fy-panel.offsetHeight-10)+'px';
+ function place(){ // 面板优先用上次拖动的记忆位置，否则出现在小按钮上方
+  let px,py;
+  try{
+   const pos=JSON.parse(localStorage.getItem('pb-panel-pos'));
+   if(pos&&panel.style.display==='block'&&panel.style.left){return} // 已在记忆位置（拖动展开）不重置
+   if(pos){px=pos.x;py=pos.y}
+  }catch(e){}
+  if(px==null){
+   const r=fab.getBoundingClientRect();
+   const fx=fab.style.display==='none'?(parseFloat(fab.style.left)||16)+28:r.left+r.width/2;
+   const fy=fab.style.display==='none'?(parseFloat(fab.style.top)||16):r.top;
+   px=fx-110;py=fy-panel.offsetHeight-10;
+  }
+  panel.style.left=clamp(px,8,innerWidth-244)+'px';
+  panel.style.top=clamp(Math.max(8,py),8,innerHeight-80)+'px';
  }
  function expand(){
   panel.style.display='block';
@@ -1783,6 +1794,27 @@ $('projMask').onclick=closeProj;
   panel.style.display='none';
   fab.style.display='flex';
  }
+ // 面板标题栏拖动：按住标题栏移动面板，位置记忆
+ const head=panel.querySelector('.pp-head');
+ let pd=null;
+ head.addEventListener('pointerdown',e=>{
+  if(e.target.closest('button'))return; // 标题栏上的按钮不触发拖动
+  const r=panel.getBoundingClientRect();
+  pd={dx:e.clientX-r.left,dy:e.clientY-r.top};
+  try{head.setPointerCapture(e.pointerId)}catch(_){}
+  e.preventDefault();
+ });
+ head.addEventListener('pointermove',e=>{
+  if(!pd)return;
+  panel.style.left=clamp(e.clientX-pd.dx,8,innerWidth-244)+'px';
+  panel.style.top=clamp(e.clientY-pd.dy,8,innerHeight-80)+'px';
+ });
+ head.addEventListener('pointerup',()=>{
+  if(!pd)return;
+  pd=null;
+  try{localStorage.setItem('pb-panel-pos',JSON.stringify({x:parseFloat(panel.style.left)||16,y:parseFloat(panel.style.top)||16}))}catch(_){}
+ });
+ head.addEventListener('pointercancel',()=>pd=null);
  fab.addEventListener('pointerdown',e=>{
   const r=fab.getBoundingClientRect();
   fab.style.right='auto';fab.style.bottom='auto'; // 拖动定位改用 left/top，清掉对侧锚点避免按钮被拉伸
