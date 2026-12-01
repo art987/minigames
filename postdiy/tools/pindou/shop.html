@@ -146,6 +146,8 @@ function effectCanvas(proj,maxW,maxH){
  c.style.height=dispH+'px';
  const x=c.getContext('2d');
  const px=v=>Math.round(v*k*dpr); // 物理像素栅格
+ x.fillStyle='#e3eaf2'; // 空格区域淡灰蓝底色
+ x.fillRect(0,0,c.width,c.height);
  const map=new Map(proj.palette.map(p=>[p.id,p.rgb]));
  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
   const rgb=map.get(proj.grid[j][i]);if(!rgb)continue;
@@ -153,17 +155,25 @@ function effectCanvas(proj,maxW,maxH){
   x.fillRect(px(i),px(j),px(i+1)-px(i),px(j+1)-px(j));
  }
  const kp=k*dpr; // 每格物理像素
- if(kp>=1){ // 网格线：每格 1 物理像素，清晰可见
-  x.lineWidth=1;x.strokeStyle='rgba(0,0,0,.4)';
+ if(kp>=1){ // 网格线：淡灰蓝，每格 1 物理像素清晰可见且画面柔和
+  x.lineWidth=1;x.strokeStyle='rgba(110,138,165,.55)';
   x.beginPath();
   for(let i=1;i<cols;i++){const g=px(i)+.5;x.moveTo(g,0);x.lineTo(g,c.height)}
   for(let j=1;j<rows;j++){const g=px(j)+.5;x.moveTo(0,g);x.lineTo(c.width,g)}
   x.stroke();
-  x.lineWidth=Math.max(1,Math.round(dpr));x.strokeStyle='rgba(10,20,30,.8)'; // 每5格加重
+  x.lineWidth=Math.max(1,Math.round(dpr));x.strokeStyle='rgba(85,112,140,.8)'; // 每5格加重
   x.beginPath();
   for(let i=5;i<cols;i+=5){const g=px(i)+.5;x.moveTo(g,0);x.lineTo(g,c.height)}
   for(let j=5;j<rows;j+=5){const g=px(j)+.5;x.moveTo(0,g);x.lineTo(c.width,g)}
   x.stroke();
+ }
+ if(kp>=4){ // 空格中心小点，方便定位数格
+  x.fillStyle='rgba(110,138,165,.85)';
+  const d=Math.max(1,Math.round(kp/4));
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+   if(proj.grid[j][i])continue;
+   x.fillRect((px(i)+px(i+1))/2-d/2,(px(j)+px(j+1))/2-d/2,d,d);
+  }
  }
  if(k>=9){ // 格子够大（CSS 像素）时标注色号
   const fs=Math.floor(k*.42);
