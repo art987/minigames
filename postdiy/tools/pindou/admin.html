@@ -181,7 +181,7 @@ function renderProjThumbs(){
     for(let i=1;i<cols;i++){const g=px(i)+.5;x.moveTo(g,0);x.lineTo(g,c.height)}
     for(let j=1;j<rows;j++){const g=px(j)+.5;x.moveTo(0,g);x.lineTo(c.width,g)}
     x.stroke();
-    x.lineWidth=Math.max(1,Math.round(dpr));x.strokeStyle='rgba(85,112,140,.3)';
+    x.lineWidth=Math.max(1,Math.round(dpr));x.strokeStyle='rgba(255,255,255,.3)';
     x.beginPath();
     for(let i=5;i<cols;i+=5){const g=px(i)+.5;x.moveTo(g,0);x.lineTo(g,c.height)}
     for(let j=5;j<rows;j+=5){const g=px(j)+.5;x.moveTo(0,g);x.lineTo(c.width,g)}
