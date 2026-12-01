@@ -1,0 +1,54 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f7;color:#26313b;font:14px Arial,"Microsoft YaHei",sans-serif}
+header{height:58px;background:white;border-bottom:1px solid #e3e8ed;padding:0 22px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:18px;font-weight:bold;letter-spacing:1px}
+.logo span{color:#278477}
+button,select,input,textarea{font:inherit}
+button{border:1px solid #dce3e8;border-radius:7px;padding:7px 12px;background:white;cursor:pointer}
+button.primary{background:#267c75;color:white;border-color:#267c75}
+button.danger{color:#d43a2f;border-color:#e8b5ae}
+button.small{padding:4px 8px;font-size:12px}
+main{max-width:1200px;margin:18px auto;padding:0 14px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{padding:9px 22px}
+.tabs button.active{background:#267c75;color:white;border-color:#267c75}
+.card{background:white;border:1px solid #e5e9ed;border-radius:11px;padding:16px;margin-bottom:14px}
+.card h3{margin:0 0 12px;font-size:14px}
+.hint{font-size:12px;color:#78838d;line-height:1.6}
+/* 登录 */
+#loginView{max-width:340px;margin:80px auto}
+#loginView .card{padding:24px}
+#loginView input{width:100%;padding:10px;border:1px solid #ddd;border-radius:7px;margin-bottom:10px}
+#loginView button{width:100%}
+/* 分类表 */
+.catrow{display:flex;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #eee;flex-wrap:wrap}
+.catrow input.nm{width:180px;padding:6px 8px;border:1px solid #ddd;border-radius:6px}
+.catrow input.od{width:60px;padding:6px;text-align:center;border:1px solid #ddd;border-radius:6px}
+.catrow .cnt{font-size:12px;color:#78838d;width:90px}
+.catrow button{flex:none}
+.arrow{width:32px;padding:6px 0;text-align:center;font-weight:bold}
+/* 方案表 */
+.bar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.bar input[type=text]{padding:8px;border:1px solid #ddd;border-radius:7px}
+.projrow{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #eee}
+.projrow .thumbbox{width:110px;height:82px;object-fit:contain;background:#fafbfc;border:1px solid #e3e8ed;border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.projrow .thumbbox canvas{display:block;margin:0 auto;image-rendering:pixelated} /* 尺寸由 JS 精确设置，内部按 DPR 渲染保证网格线可见 */
+.projrow .thumbbox .ph{font-size:11px;color:#b6bfc7}
+.projrow .pmain{flex:1;min-width:0;display:grid;gap:6px}
+.projrow .pmain input[type=text]{padding:6px 8px;border:1px solid #ddd;border-radius:6px;width:100%}
+.projrow textarea{padding:6px 8px;border:1px solid #ddd;border-radius:6px;width:100%;resize:vertical;min-height:34px}
+.projrow .meta{font-size:12px;color:#78838d}
+.projrow .pside{flex:none;width:190px;display:flex;flex-direction:column;gap:6px}
+.projrow .pside select,.projrow .pside input{padding:6px 8px;border:1px solid #ddd;border-radius:6px;width:100%}
+.projrow .pbtns{display:flex;gap:6px;flex-wrap:wrap}
+.online-tag{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:bold}
+.online-tag.on{background:#e3f3e6;color:#1d7a3a}
+.online-tag.off{background:#f1e6e6;color:#b03a2e}
+/* 弹窗（替代 alert/confirm） */
+#modalMask{position:fixed;inset:0;background:rgba(20,28,36,.45);display:none;z-index:90}
+#modalBox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:91;background:white;border-radius:11px;padding:20px;width:min(360px,92vw);display:none;box-shadow:0 10px 40px rgba(30,40,50,.25)}
+#modalBox .mtitle{font-weight:bold;margin-bottom:10px}
+#modalBox .mtext{font-size:13px;color:#596572;margin-bottom:16px;line-height:1.6}
+#modalBox .mbtns{display:flex;gap:8px;justify-content:flex-end}
+#status{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#26313b;color:white;padding:9px 18px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99;max-width:80vw}
+#status.show{opacity:.95}
