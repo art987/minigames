@@ -41,10 +41,10 @@ a.backlink{text-decoration:none;color:#267c75;font-weight:bold;font-size:13px}
 #detail .dhead .dmeta{font-size:12px;color:#78838d;line-height:1.7}
 #detail .dbody{flex:1;display:flex;min-height:0}
 #detail .dleft{flex:1;min-width:0;display:flex;flex-direction:column;border-right:1px solid #edf0f2}
-#detail .dtabs{display:flex;gap:6px;padding:10px 14px;flex:none;align-items:center}
-#detail .dtabs button{padding:6px 14px;font-size:13px}
-#detail .dtabs button.active{background:#e6f2f0;border-color:#278477;color:#176a65;font-weight:bold}
 #detail .stage{flex:1;overflow:auto;background:#eef1f3;display:flex;align-items:stretch;justify-content:flex-start;padding:14px;touch-action:pan-x pan-y} /* 允许单指滚动，双指交给自定义捏合缩放 */
+#detail .dleft{position:relative} /* 缩放按钮锚定在画布区域右下角 */
+#detail .zoombar{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;z-index:5}
+#detail .zoombar button{min-width:38px;padding:7px 0;font-weight:bold;box-shadow:0 2px 8px rgba(30,40,50,.15)}
 #detail .stage canvas{image-rendering:pixelated;background:white;box-shadow:0 2px 10px rgba(30,40,50,.1);margin:auto;cursor:pointer}
 #detail .stage img{max-width:100%;max-height:100%;object-fit:contain;background:white}
 #detail .dright{width:250px;flex:none;display:flex;flex-direction:column;min-height:0}
@@ -98,13 +98,12 @@ a.backlink{text-decoration:none;color:#267c75;font-weight:bold;font-size:13px}
  </div>
  <div class="dbody">
   <div class="dleft">
-   <div class="dtabs">
-    <b style="font-size:13px;margin-right:6px">拼豆图纸（网格 + 色号）</b>
+   <div class="stage" id="stage"></div>
+   <div class="zoombar">
     <button class="small" id="zoomOut" title="缩小">－</button>
     <button class="small" id="zoomIn" title="放大">＋</button>
     <button class="small" id="zoomFit" title="缩放适应窗口，整图可见">适应</button>
    </div>
-   <div class="stage" id="stage"></div>
   </div>
   <div class="dright">
    <h4>配色清单（<span id="palCount"></span> 色）</h4>
@@ -119,7 +118,7 @@ const $=id=>document.getElementById(id);
 const API='https://api.peacelove.top';
 const CACHE_KEY='pb-shop-catalog';
 let catalog={version:'',categories:[],projects:[]};
-let curCat='',curDetail=null,cellSize=24,highlightId=null,legendHits=[];
+let curCat='',curDetail=null,cellSize=24,highlightId=null;
 
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 // 方案 JSON 加载（带会话缓存 + 3 并发限制）：卡片缩略图与详情弹窗共用
@@ -402,18 +401,12 @@ function fitChartSize(){
  const aw=stage.clientWidth-50,ah=stage.clientHeight-40;
  return Math.max(8,Math.min(48,Math.floor(Math.min((aw-43)/proj.gridInfo.cols,(ah-36)/proj.gridInfo.rows))));
 }
-// 完整图纸：网格线（每 5 格加重）+ 色号 + 行列坐标 + 底部配色图例（色块+色号+数量）
+// 完整图纸：网格线（每 5 格加重）+ 色号 + 行列坐标（配色信息由底部配色清单栏承担，画布内不再重复绘制图例）
 function drawChartCanvas(proj,size){
  const cols=proj.gridInfo.cols,rows=proj.gridInfo.rows;
  const margin=35,top=28;
- const total={};
- for(const row of proj.grid)for(const v of row)if(v!=null)total[v]=(total[v]||0)+1;
- const used=proj.palette.filter(p=>total[p.id]);
- // 预估图例行数（每项约 88px），确定画布高度
- const perRowEst=Math.max(1,Math.floor((margin+cols*size+8-16)/88));
- const legendH=used.length?Math.ceil(used.length/perRowEst)*24+14:0;
  const c=document.createElement('canvas');
- c.width=margin+cols*size+8;c.height=top+rows*size+8+legendH;
+ c.width=margin+cols*size+8;c.height=top+rows*size+8;
  const x=c.getContext('2d');
  x.fillStyle='white';x.fillRect(0,0,c.width,c.height);
  const map=new Map(proj.palette.map(p=>[p.id,p]));
@@ -453,28 +446,6 @@ function drawChartCanvas(proj,size){
  for(let i=0;i<cols;i++)if(i===0||(i+1)%5===0)x.fillText(i+1,margin+i*size+size/2,13);
  x.textAlign='right';
  for(let i=0;i<rows;i++)if(i===0||(i+1)%5===0)x.fillText(i+1,margin-5,top+i*size+size/2);
- // 底部配色图例：色块 + 色号×数量；点击可高亮该颜色（命中区域存入 legendHits）
- legendHits=[];
- if(used.length){
-  let lx=margin,ly=top+rows*size+8+7;
-  x.font='11px Arial';x.textBaseline='middle';
-  for(const p of used){
-   const label=`${p.id}×${total[p.id]}`;
-   const w=22+x.measureText(label).width+12;
-   if(lx+w>c.width-6){lx=margin;ly+=24}
-   const dim=highlightId&&p.id!==highlightId;
-   x.globalAlpha=dim?.3:1;
-   x.fillStyle=p.hex;x.fillRect(lx,ly,16,16);
-   x.strokeStyle=highlightId===p.id?'#267c75':'#c8cfd5';
-   x.lineWidth=highlightId===p.id?2:1;
-   x.strokeRect(lx,ly,16,16);
-   x.fillStyle='#42505c';x.textAlign='left';
-   x.fillText(label,lx+20,ly+8.5);
-   x.globalAlpha=1;
-   legendHits.push({id:p.id,x:lx-2,y:ly-3,x2:lx+w-8,y2:ly+19});
-   lx+=w;
-  }
- }
  return c;
 }
 function zoomChart(d){
@@ -537,10 +508,7 @@ $('stage').addEventListener('click',e=>{
  const gx=Math.floor((mx-ox)/size),gy=Math.floor((my-oy)/size);
  if(gx>=0&&gx<proj.gridInfo.cols&&gy>=0&&gy<proj.gridInfo.rows){
   toggleHighlight(proj.grid[gy][gx]||null);
-  return;
  }
- const hit=legendHits.find(h=>mx>=h.x&&mx<=h.x2&&my>=h.y&&my<=h.y2);
- if(hit)toggleHighlight(hit.id);
 });
 
 function renderPalette(proj){
