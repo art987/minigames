@@ -39,7 +39,7 @@ main{max-width:1200px;margin:18px auto;padding:0 14px}
 .bar input[type=text]{padding:8px;border:1px solid #ddd;border-radius:7px}
 .projrow{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #eee}
 .projrow .thumbbox{width:110px;height:82px;object-fit:contain;background:#fafbfc;border:1px solid #e3e8ed;border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.projrow .thumbbox canvas{max-width:100%;max-height:100%;image-rendering:pixelated}
+.projrow .thumbbox canvas{display:block;margin:0 auto;image-rendering:pixelated} /* 尺寸由 JS 精确设置，内部按 DPR 渲染保证网格线可见 */
 .projrow .thumbbox .ph{font-size:11px;color:#b6bfc7}
 .projrow .pmain{flex:1;min-width:0;display:grid;gap:6px}
 .projrow .pmain input[type=text]{padding:6px 8px;border:1px solid #ddd;border-radius:6px;width:100%}
@@ -155,38 +155,44 @@ function renderProjThumbs(){
   const url=box.dataset.url;
   if(!url){box.innerHTML='<span class="ph">未上传</span>';return}
   getProjCached(url).then(proj=>{
+   // 带网格图纸渲染（与商城卡片一致）：内部=显示×DPR，网格线恒 1 物理像素不因缩放变细
    const cols=proj.gridInfo.cols,rows=proj.gridInfo.rows;
-   // 尽可能占满容器宽度并保持图案完整
    const w=box.clientWidth-2||100,h=box.clientHeight-2||72;
-   const s=Math.max(1,Math.floor(Math.min(w/cols,h/rows)));
-   const c=document.createElement('canvas');c.width=cols*s;c.height=rows*s;
+   const dpr=Math.min(2,window.devicePixelRatio||1);
+   const k=Math.min(w/cols,h/rows);
+   const dispW=cols*k,dispH=rows*k;
+   const c=document.createElement('canvas');
+   c.width=Math.max(1,Math.round(dispW*dpr));c.height=Math.max(1,Math.round(dispH*dpr));
+   c.style.width=dispW+'px';c.style.height=dispH+'px';
    const x=c.getContext('2d');
+   const px=v=>Math.round(v*k*dpr);
    const map=new Map(proj.palette.map(p=>[p.id,p.rgb]));
-   for(let y=0;y<rows;y++)for(let i=0;i<cols;i++){
-    const rgb=map.get(proj.grid[y][i]);if(!rgb)continue;
+   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+    const rgb=map.get(proj.grid[j][i]);if(!rgb)continue;
     x.fillStyle=`rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
-    x.fillRect(i*s,y*s,s,s);
+    x.fillRect(px(i),px(j),px(i+1)-px(i),px(j+1)-px(j));
    }
-   if(s>=4){ // 细网格线
-    x.lineWidth=1;x.strokeStyle='rgba(0,0,0,.18)';
+   const kp=k*dpr;
+   if(kp>=1){
+    x.lineWidth=1;x.strokeStyle='rgba(0,0,0,.4)';
     x.beginPath();
-    for(let i=1;i<cols;i++){x.moveTo(i*s+.5,0);x.lineTo(i*s+.5,rows*s)}
-    for(let j=1;j<rows;j++){x.moveTo(0,j*s+.5);x.lineTo(cols*s,j*s+.5)}
+    for(let i=1;i<cols;i++){const g=px(i)+.5;x.moveTo(g,0);x.lineTo(g,c.height)}
+    for(let j=1;j<rows;j++){const g=px(j)+.5;x.moveTo(0,g);x.lineTo(c.width,g)}
+    x.stroke();
+    x.lineWidth=Math.max(1,Math.round(dpr));x.strokeStyle='rgba(10,20,30,.8)';
+    x.beginPath();
+    for(let i=5;i<cols;i+=5){const g=px(i)+.5;x.moveTo(g,0);x.lineTo(g,c.height)}
+    for(let j=5;j<rows;j+=5){const g=px(j)+.5;x.moveTo(0,g);x.lineTo(c.width,g)}
     x.stroke();
    }
-   if(s>=3){ // 每5格加重线
-    x.lineWidth=Math.min(2,Math.max(1,s*.14));x.strokeStyle='rgba(20,30,40,.6)';
-    x.beginPath();
-    for(let i=5;i<cols;i+=5){x.moveTo(i*s+.5,0);x.lineTo(i*s+.5,rows*s)}
-    for(let j=5;j<rows;j+=5){x.moveTo(0,j*s+.5);x.lineTo(cols*s,j*s+.5)}
-    x.stroke();
-   }
-   if(s>=9){ // 格子够大时标注色号
-    x.fillStyle='rgba(0,0,0,.62)';x.font=Math.floor(s*.42)+'px Arial';
+   if(k>=9){
+    const fs=Math.floor(k*.42);
+    x.fillStyle='rgba(0,0,0,.65)';x.font=fs+'px Arial';
     x.textAlign='center';x.textBaseline='middle';
-    proj.grid.forEach((row,y)=>row.forEach((id,i)=>{if(id)x.fillText(id,(i+.5)*s,(y+.5)*s)}));
+    proj.grid.forEach((row,j)=>row.forEach((id,i)=>{
+     if(id)x.fillText(id,(px(i)+px(i+1))/2,(px(j)+px(j+1))/2);
+    }));
    }
-   c.style.maxWidth='100%';c.style.maxHeight='100%';
    box.innerHTML='';box.append(c);
   }).catch(()=>{box.innerHTML='<span class="ph">无预览</span>'});
  });

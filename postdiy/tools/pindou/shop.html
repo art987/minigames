@@ -24,7 +24,7 @@ a.backlink{text-decoration:none;color:#267c75;font-weight:bold;font-size:13px}
 .pcard{position:absolute;left:0;top:0;background:white;border:1px solid #e5e9ed;border-radius:11px;overflow:hidden;cursor:pointer;transition:box-shadow .15s}
 .pcard:hover{box-shadow:0 6px 20px rgba(30,40,50,.12)}
 .pcard .thumb{background:#fafbfc;overflow:hidden}
-.pcard .thumb canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+.pcard .thumb canvas{display:block;margin:0 auto;image-rendering:pixelated} /* 显示尺寸由 JS 精确设置（=容器宽），内部按 DPR 渲染保证线宽 */
 .pcard .thumb .ph{font-size:11px;color:#b6bfc7;display:block;text-align:center;padding:10px 0}
 .pcard .pbody{padding:11px 13px 13px;display:flex;flex-direction:column;gap:6px;flex:1}
 .pcard b{font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
@@ -131,31 +131,47 @@ function pumpProj(){
    .finally(()=>{projLoading--;pumpProj()});
  }
 }
-// 由方案 JSON 实时渲染带网格的图纸缩略图（网格+每5格加重线+色号，更接近拼豆实物）
+// 由方案 JSON 实时渲染带网格的图纸缩略图。
+// 关键：canvas 内部尺寸=显示尺寸×devicePixelRatio，canvas.style.width 设为精确显示宽度——
+// 网格线恒为 1 物理像素，不因 CSS 缩放被稀释变细；每格线 alpha .4，每 5 格加重线 alpha .8。
 function effectCanvas(proj,maxW,maxH){
  const cols=proj.gridInfo.cols,rows=proj.gridInfo.rows;
- const s=Math.max(1,Math.floor(Math.min(maxW/cols,maxH/rows)));
- const c=document.createElement('canvas');c.width=cols*s;c.height=rows*s;
+ const dpr=Math.min(2,window.devicePixelRatio||1);
+ const k=Math.min(maxW/cols,maxH/rows); // 每格 CSS 像素（等比，保持图案完整）
+ const dispW=cols*k,dispH=rows*k;
+ const c=document.createElement('canvas');
+ c.width=Math.max(1,Math.round(dispW*dpr));
+ c.height=Math.max(1,Math.round(dispH*dpr));
+ c.style.width=dispW+'px';
+ c.style.height=dispH+'px';
  const x=c.getContext('2d');
- drawCells(proj,x,0,0,s);
- if(s>=4){ // 细网格线（每格）
-  x.lineWidth=1;x.strokeStyle='rgba(0,0,0,.18)';
+ const px=v=>Math.round(v*k*dpr); // 物理像素栅格
+ const map=new Map(proj.palette.map(p=>[p.id,p.rgb]));
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+  const rgb=map.get(proj.grid[j][i]);if(!rgb)continue;
+  x.fillStyle=`rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+  x.fillRect(px(i),px(j),px(i+1)-px(i),px(j+1)-px(j));
+ }
+ const kp=k*dpr; // 每格物理像素
+ if(kp>=1){ // 网格线：每格 1 物理像素，清晰可见
+  x.lineWidth=1;x.strokeStyle='rgba(0,0,0,.4)';
   x.beginPath();
-  for(let i=1;i<cols;i++){x.moveTo(i*s+.5,0);x.lineTo(i*s+.5,rows*s)}
-  for(let j=1;j<rows;j++){x.moveTo(0,j*s+.5);x.lineTo(cols*s,j*s+.5)}
+  for(let i=1;i<cols;i++){const g=px(i)+.5;x.moveTo(g,0);x.lineTo(g,c.height)}
+  for(let j=1;j<rows;j++){const g=px(j)+.5;x.moveTo(0,g);x.lineTo(c.width,g)}
+  x.stroke();
+  x.lineWidth=Math.max(1,Math.round(dpr));x.strokeStyle='rgba(10,20,30,.8)'; // 每5格加重
+  x.beginPath();
+  for(let i=5;i<cols;i+=5){const g=px(i)+.5;x.moveTo(g,0);x.lineTo(g,c.height)}
+  for(let j=5;j<rows;j+=5){const g=px(j)+.5;x.moveTo(0,g);x.lineTo(c.width,g)}
   x.stroke();
  }
- if(s>=3){ // 每5格加重线，方便数格
-  x.lineWidth=Math.min(2,Math.max(1,s*.14));x.strokeStyle='rgba(20,30,40,.6)';
-  x.beginPath();
-  for(let i=5;i<cols;i+=5){x.moveTo(i*s+.5,0);x.lineTo(i*s+.5,rows*s)}
-  for(let j=5;j<rows;j+=5){x.moveTo(0,j*s+.5);x.lineTo(cols*s,j*s+.5)}
-  x.stroke();
- }
- if(s>=9){ // 格子够大时标注色号
-  x.fillStyle='rgba(0,0,0,.62)';x.font=Math.floor(s*.42)+'px Arial';
+ if(k>=9){ // 格子够大（CSS 像素）时标注色号
+  const fs=Math.floor(k*.42);
+  x.fillStyle='rgba(0,0,0,.65)';x.font=fs+'px Arial';
   x.textAlign='center';x.textBaseline='middle';
-  proj.grid.forEach((row,y)=>row.forEach((id,i)=>{if(id)x.fillText(id,(i+.5)*s,(y+.5)*s)}));
+  proj.grid.forEach((row,j)=>row.forEach((id,i)=>{
+   if(id)x.fillText(id,(px(i)+px(i+1))/2,(px(j)+px(j+1))/2);
+  }));
  }
  return c;
 }
@@ -165,6 +181,8 @@ async function renderThumb(thumb){
  try{
   const proj=await getProj(id);
   if(!thumb.isConnected)return;
+  if(!thumb.style.height)layoutMasonry(); // 首次布局尚未完成（缓存秒回时 IO 先触发）→ 先同步排布，保证按真实容器尺寸渲染
+  const card=thumb.closest('.pcard');
   const w=thumb.clientWidth-2,h=thumb.clientHeight-2;
   thumb.innerHTML='';
   thumb.append(effectCanvas(proj,Math.max(60,w),Math.max(50,h)));
@@ -292,8 +310,8 @@ function renderGrid(){
    </div>
   </div>`;
  }).join(''):'<div class="empty">该分类下暂无上架方案</div>';
+ layoutMasonry();  // 先同步排布定尺寸（图高按目录元数据计算），避免懒渲染拿到未布局尺寸
  observeThumbs(); // 图纸懒加载（进入视口才渲染）
- queueLayout();   // 瀑布流排布
 }
 $('catBar').addEventListener('click',e=>{
  const b=e.target.closest('button[data-cat]');if(!b)return;
