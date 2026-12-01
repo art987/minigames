@@ -115,11 +115,21 @@
      <button type="button" data-tool="browse" class="active">浏览</button>
      <button type="button" data-tool="brush">画笔</button>
      <button type="button" data-tool="eraser">橡皮</button>
+     <span id="brushSizeCtl" style="display:none;align-items:center;gap:3px;font-size:11px;color:#596572">
+      <label for="brushSize">大小</label>
+      <button type="button" data-bs="-1" title="减小">−</button>
+      <input id="brushSize" type="number" value="1" min="1" max="10" style="width:36px;text-align:center;padding:3px 1px;border:1px solid #ddd;border-radius:5px">
+      <button type="button" data-bs="1" title="增大">＋</button>
+     </span>
      <button type="button" data-tool="picker" title="点击画布取出该格颜色设为画笔；按住快捷键（默认 I，可在图纸设置中自定义）或 Alt 点击画布都可快速取色">取色</button>
+     <button type="button" data-tool="select" title="框选区域：拖动框选，拖动四角/四边锚点调整范围，选区内拖动整体移动；可对选区填充颜色或清除颜色">框选</button>
      <button type="button" data-tool="crop">裁剪</button>
      <button type="button" data-tool="expand" title="选择常用尺寸模板扩展画布，原内容自动居中，可用加减按钮按 10 微调">扩展</button>
      <button type="button" id="undoBtn" disabled>↶撤销</button>
      <button type="button" id="redoBtn" disabled>↷重做</button>
+     <button type="button" id="fillSel" style="display:none">填充颜色</button>
+     <button type="button" id="clearSel" style="display:none">清除颜色</button>
+     <button type="button" id="cancelSel" style="display:none">取消选区</button>
      <button type="button" id="applyCrop" style="display:none">确认裁剪</button>
      <button type="button" id="cancelCrop" style="display:none">取消</button>
      <button type="button" id="zoomOut" title="缩小图纸">－</button>
@@ -249,7 +259,7 @@ let image=null,sourceCanvas=null,sourceData=null,result=null,candidates=[],gridD
 let sourceName='原图';
 // 方案编辑器状态：tool 工具 / brush 画笔颜色id / cropStart·cropRect 裁剪选区 / cropDrag 裁剪拖拽状态 /
 // undo·redo 网格快照栈 / replaceSrc 待替换颜色id / cell·margin·top·chartCanvas 供坐标换算
-let edit={tool:'browse',brush:null,cropStart:null,cropRect:null,cropDrag:null,undo:[],redo:[],replaceSrc:null,cell:0,margin:0,top:0,chartCanvas:null,highlight:null};
+let edit={tool:'browse',brush:null,brushSize:1,cropStart:null,cropRect:null,cropDrag:null,selStart:null,selectRect:null,undo:[],redo:[],replaceSrc:null,cell:0,margin:0,top:0,chartCanvas:null,highlight:null};
 // 调色板排序：color=按色环/饱和度/明暗（相近色相邻，便于合并替换）；count=按数量
 let paletteSort='color';
 
@@ -957,6 +967,21 @@ function drawChart(){
   x.shadowBlur=0;x.strokeStyle='#39FF14';x.lineWidth=1;x.stroke(hp);
   x.restore();
  }
+ // 框选区域：蓝色虚线框 + 8 个锚点（拖动调整范围 / 选区内拖动整体移动）
+ if(edit.tool==='select'&&edit.selectRect){
+  const r=normRect(edit.selectRect);
+  x.save();
+  x.strokeStyle='#267c75';x.lineWidth=1.5;x.setLineDash([5,3]);
+  x.strokeRect(margin+r.x0*size,top+r.y0*size,(r.x1-r.x0+1)*size,(r.y1-r.y0+1)*size);
+  x.setLineDash([]);
+  x.fillStyle='white';x.strokeStyle='#267c75';x.lineWidth=1.5;
+  for(const [hx,hy] of Object.values(cropHandlePts(r))){
+   const px=margin+hx*size,py=top+hy*size,hs=8;
+   x.fillRect(px-hs/2,py-hs/2,hs,hs);
+   x.strokeRect(px-hs/2,py-hs/2,hs,hs);
+  }
+  x.restore();
+ }
  // 裁剪预览：选区外罩白，红框标出保留区域，四角四边锚点可拖动精细调整
  if(edit.tool==='crop'&&edit.cropRect){
   const r=normRect(edit.cropRect),w=r.x1-r.x0+1,h=r.y1-r.y0+1;
@@ -1243,6 +1268,11 @@ function updateEditBar(){
  const valid=r&&(r.x0!==r.x1||r.y0!==r.y1);
  $('applyCrop').style.display=(edit.tool==='crop'&&valid)?'':'none';
  $('cancelCrop').style.display=edit.tool==='crop'?'':'none';
+ const sr=edit.selectRect;
+ const svalid=sr&&(sr.x0!==sr.x1||sr.y0!==sr.y1);
+ $('fillSel').style.display=(edit.tool==='select'&&svalid)?'':'none';
+ $('clearSel').style.display=(edit.tool==='select'&&svalid)?'':'none';
+ $('cancelSel').style.display=edit.tool==='select'&&sr?'':'none';
 }
 function updateBrushInfo(){
  const p=(result&&edit.brush)?result.palette.find(q=>q.id===edit.brush):null;
@@ -1253,9 +1283,12 @@ function updateBrushInfo(){
  el.querySelector('em').textContent=p.id;
 }
 function setTool(t){
- edit.tool=t;edit.cropStart=null;edit.cropRect=null;edit.cropDrag=null;
+ edit.tool=t;edit.cropStart=null;edit.cropRect=null;edit.cropDrag=null;edit.selStart=null;edit.selectRect=null;
  $('editBar').querySelectorAll('button[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));
  $('applyCrop').style.display='none';$('cancelCrop').style.display='none';
+ $('fillSel').style.display='none';$('clearSel').style.display='none';$('cancelSel').style.display='none';
+ // 画笔大小控件：仅画笔/橡皮显示
+ $('brushSizeCtl').style.display=(t==='brush'||t==='eraser')?'inline-flex':'none';
  // 扩展面板：仅扩展模式显示，进入时初始化为当前尺寸
  $('expandPanel').style.display=t==='expand'?'flex':'none';
  if(t==='expand'){
@@ -1268,8 +1301,14 @@ function setTool(t){
   }
  }else if(t==='crop'){
   $('status').textContent='在画布上拖动框选区域；拖动四角/四边锚点可精细调整，拖动选区内部可整体移动，完成后点「确认裁剪」。';
+ }else if(t==='select'){
+  $('status').textContent='拖动框选区域；拖动四角/四边锚点调整范围，选区内拖动整体移动；再点画笔色块选好颜色后「填充颜色」，或「清除颜色」清空选区。';
+ }else if(t==='brush'||t==='eraser'){
+  $('status').textContent=t==='brush'
+   ?('按住拖动涂色（当前大小 '+brushSizeVal()+'×'+brushSizeVal()+'）。调整「大小」可一次涂多格。')
+   :('按住拖动擦除（当前大小 '+brushSizeVal()+'×'+brushSizeVal()+'）。调整「大小」可一次擦多格。');
  }
- $('chartView').style.cursor=t==='crop'?'crosshair':'default';
+ $('chartView').style.cursor=(t==='crop'||t==='select')?'crosshair':(t==='brush'||t==='eraser'?'crosshair':'default');
  updateBrushInfo();updateEditBar();
  if(result)drawChart();
 }
@@ -1343,13 +1382,24 @@ function canvasCell(e){
  return {x:gx,y:gy};
 }
 // 扩展模式专用坐标换算已废弃（扩展改为预设模板面板）
+// 画笔/橡皮按设定大小绘制方形区域（以点击格为中心，1=单格）
 let painting=false;
+function brushArea(cell){
+ const s=clamp(+$('brushSize').value||1,1,10);
+ const r=Math.floor((s-1)/2);
+ return {x0:cell.x-r,y0:cell.y-r,x1:cell.x-r+s-1,y1:cell.y-r+s-1};
+}
 function paintCell(cell){
  const nv=edit.tool==='eraser'?null:edit.brush;
  if(nv==null&&edit.tool!=='eraser')return;
- if(result.grid[cell.y][cell.x]===nv)return;
+ const a=brushArea(cell);
+ let changed=false;
+ for(let y=a.y0;y<=a.y1;y++)for(let x=a.x0;x<=a.x1;x++){
+  if(y<0||x<0||y>=result.rows||x>=result.cols)continue;
+  if(result.grid[y][x]!==nv){result.grid[y][x]=nv;changed=true}
+ }
+ if(!changed)return;
  if(!edit._stroke){pushUndo();edit._stroke=true} // 一次拖拽只记一步撤销
- result.grid[cell.y][cell.x]=nv;
  recalcCounts();prunePalette();render();
 }
 // 取色：把格子颜色设为画笔并自动切到画笔工具（不闪烁高亮）
@@ -1409,6 +1459,20 @@ $('chartView').addEventListener('mousedown',e=>{
    edit.cropDrag={mode:'new'};
   }
   updateEditBar();drawChart();
+ }else if(edit.tool==='select'){
+  const pos=canvasPos(e);if(!pos)return;
+  const r=edit.selectRect?normRect(edit.selectRect):null;
+  const h=r?hitHandle(r,pos):null;
+  if(h){ // 拖动锚点调整选区范围
+   edit.cropDrag={mode:h,rect:r};
+  }else if(r&&pos.mx>=r.x0&&pos.mx<=r.x1+1&&pos.my>=r.y0&&pos.my<=r.y1+1){
+   edit.cropDrag={mode:'move',rect:r,ox:pos.mx,oy:pos.my}; // 选区内拖动整体移动
+  }else{ // 空白处重新框选
+   const cx=clamp(Math.floor(pos.mx),0,result.cols-1),cy=clamp(Math.floor(pos.my),0,result.rows-1);
+   edit.selStart={x:cx,y:cy};edit.selectRect={x0:cx,y0:cy,x1:cx,y1:cy};
+   edit.cropDrag={mode:'new'};
+  }
+  updateEditBar();drawChart();
  }
  e.preventDefault();
 });
@@ -1416,30 +1480,33 @@ window.addEventListener('mousemove',e=>{
  if(!result)return;
  if(painting&&(edit.tool==='brush'||edit.tool==='eraser')){
   const cell=canvasCell(e);if(cell)paintCell(cell);
- }else if(edit.tool==='crop'&&edit.cropDrag){
+ }else if((edit.tool==='crop'||edit.tool==='select')&&edit.cropDrag){
   const pos=canvasPos(e);if(!pos)return;
   const d=edit.cropDrag;
   if(d.mode==='new'){
    const cx=clamp(Math.floor(pos.mx),0,result.cols-1),cy=clamp(Math.floor(pos.my),0,result.rows-1);
-   edit.cropRect={x0:edit.cropStart.x,y0:edit.cropStart.y,x1:cx,y1:cy};
+   if(edit.tool==='crop')edit.cropRect={x0:edit.cropStart.x,y0:edit.cropStart.y,x1:cx,y1:cy};
+   else edit.selectRect={x0:edit.selStart.x,y0:edit.selStart.y,x1:cx,y1:cy};
   }else if(d.mode==='move'){
    let dx=Math.round(pos.mx-d.ox),dy=Math.round(pos.my-d.oy);
    dx=clamp(dx,-d.rect.x0,result.cols-1-d.rect.x1);
    dy=clamp(dy,-d.rect.y0,result.rows-1-d.rect.y1);
-   edit.cropRect={x0:d.rect.x0+dx,y0:d.rect.y0+dy,x1:d.rect.x1+dx,y1:d.rect.y1+dy};
+   const nr={x0:d.rect.x0+dx,y0:d.rect.y0+dy,x1:d.rect.x1+dx,y1:d.rect.y1+dy};
+   if(edit.tool==='crop')edit.cropRect=nr;else edit.selectRect=nr;
   }else{ // 锚点：调整对应边/角，始终限制在画布内
    const r={...d.rect};
    if(d.mode.includes('e'))r.x1=clamp(Math.floor(pos.mx),0,result.cols-1);
    if(d.mode.includes('w'))r.x0=clamp(Math.floor(pos.mx),0,result.cols-1);
    if(d.mode.includes('n'))r.y0=clamp(Math.floor(pos.my),0,result.rows-1);
    if(d.mode.includes('s'))r.y1=clamp(Math.floor(pos.my),0,result.rows-1);
-   edit.cropRect=r;
+   if(edit.tool==='crop')edit.cropRect=r;else edit.selectRect=r;
   }
   updateEditBar();scheduleCropDraw();
- }else if(edit.tool==='crop'&&!edit.cropDrag){
+ }else if((edit.tool==='crop'||edit.tool==='select')&&!edit.cropDrag){
   // 悬停光标反馈：锚点→方向箭头，选区内→移动，其余→十字
   const pos=canvasPos(e);if(!pos)return;
-  const r=edit.cropRect?normRect(edit.cropRect):null;
+  const rect=edit.tool==='crop'?edit.cropRect:edit.selectRect;
+  const r=rect?normRect(rect):null;
   const h=r?hitHandle(r,pos):null;
   $('chartView').style.cursor=h?handleCursor(h):
    (r&&pos.mx>=r.x0&&pos.mx<=r.x1+1&&pos.my>=r.y0&&pos.my<=r.y1+1?'move':'crosshair');
@@ -1461,6 +1528,39 @@ $('applyCrop').onclick=()=>{
  $('status').textContent='已裁剪为 '+result.cols+'×'+result.rows+' 格（按网格整格裁剪）。';
 };
 $('cancelCrop').onclick=()=>setTool('browse');
+// ===== 框选区域：填充颜色 / 清除颜色 / 取消选区 =====
+function brushSizeVal(){return clamp(+$('brushSize').value||1,1,10)}
+function fillSelection(fillId){
+ if(!result||!edit.selectRect)return;
+ const r=normRect(edit.selectRect);
+ if(!fillId){$('status').textContent='请先在右侧配色清单点一个颜色作为画笔色，再填充。';return}
+ pushUndo();
+ for(let y=r.y0;y<=r.y1;y++)for(let x=r.x0;x<=r.x1;x++)result.grid[y][x]=fillId;
+ recalcCounts();prunePalette();render();
+ $('status').textContent='已把选区填充为 '+fillId+'。';
+}
+$('fillSel').onclick=()=>fillSelection(edit.brush);
+$('clearSel').onclick=()=>{
+ if(!result||!edit.selectRect)return;
+ const r=normRect(edit.selectRect);
+ pushUndo();
+ for(let y=r.y0;y<=r.y1;y++)for(let x=r.x0;x<=r.x1;x++)result.grid[y][x]=null;
+ recalcCounts();prunePalette();render();
+ $('status').textContent='已清除选区颜色。';
+};
+$('cancelSel').onclick=()=>setTool('browse');
+// 画笔/橡皮大小：± 步进与直接输入，1~10
+$('brushSizeCtl').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-bs]');if(!b)return;
+ const el=$('brushSize');
+ el.value=clamp((+el.value||1)+(+b.dataset.bs),1,10);
+ el.dispatchEvent(new Event('change'));
+});
+$('brushSize').addEventListener('change',()=>{
+ const v=brushSizeVal();$('brushSize').value=v;
+ if(edit.tool==='brush'||edit.tool==='eraser')
+  $('status').textContent='画笔大小已设为 '+v+'×'+v+'。';
+});
 
 // ===== 扩展画布：预设模板直接选择 + 步长 10 微调，尺寸校验后原内容自动居中 =====
 function validateExpand(w,h){
