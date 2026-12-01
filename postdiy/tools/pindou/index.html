@@ -155,7 +155,7 @@
     <button type="button" id="cancelExpand">取消</button>
     <span id="expandWarn"></span>
    </div>
-   <div class="view-body" id="chartView" style="justify-content:flex-start;align-items:flex-start"></div>
+   <div class="view-body" id="chartView" style="justify-content:flex-start;align-items:flex-start"><div id="brushGhost"></div></div>
   </div>
   <div id="chartSide">
    <div class="view-title" id="chartSideHandle" title="拖动标题栏可移动面板">原图参考<button type="button" id="sideMinBtn" title="收起 / 展开原图参考">−</button></div>
@@ -999,7 +999,9 @@ function drawChart(){
    x.strokeRect(px-hs/2,py-hs/2,hs,hs);
   }
  }
- $('chartView').innerHTML='';$('chartView').append(c);
+ const old=$('chartView').querySelector('canvas');if(old)old.remove(); // 保留 brushGhost 预览层
+ $('chartView').append(c);
+ if(edit.tool==='brush'||edit.tool==='eraser')updateBrushGhost(); // 画布尺寸变化后重算笔触预览框位置
 }
 $('refresh').onclick=()=>{drawResult()};
 ['cellSize','showCode','showGrid','showCoord'].forEach(id=>$(id).onchange=()=>{if(result)drawChart()});
@@ -1308,7 +1310,8 @@ function setTool(t){
    ?('按住拖动涂色（当前大小 '+brushSizeVal()+'×'+brushSizeVal()+'）。调整「大小」可一次涂多格。')
    :('按住拖动擦除（当前大小 '+brushSizeVal()+'×'+brushSizeVal()+'）。调整「大小」可一次擦多格。');
  }
- $('chartView').style.cursor=(t==='crop'||t==='select')?'crosshair':(t==='brush'||t==='eraser'?'crosshair':'default');
+ $('chartView').style.cursor=(t==='crop'||t==='select')?'crosshair':(t==='brush'||t==='eraser'?'none':'default');
+ if(t!=='brush'&&t!=='eraser'){hoverEvt=null;updateBrushGhost()}
  updateBrushInfo();updateEditBar();
  if(result)drawChart();
 }
@@ -1476,8 +1479,28 @@ $('chartView').addEventListener('mousedown',e=>{
  }
  e.preventDefault();
 });
+// ===== 画笔/橡皮笔触预览：跟随鼠标的黑色线框，尺寸与当前画笔大小（格数）严格一致 =====
+let hoverEvt=null;
+function updateBrushGhost(){
+ const g=$('brushGhost');
+ if(!hoverEvt||!result||!edit.cell||(edit.tool!=='brush'&&edit.tool!=='eraser')){g.style.display='none';return}
+ const cell=canvasCell(hoverEvt);
+ if(!cell){g.style.display='none';return} // 移出画布即隐藏
+ const a=brushArea(cell);
+ // 与实际作用一致：clamp 到画布范围
+ const x0=clamp(a.x0,0,result.cols-1),y0=clamp(a.y0,0,result.rows-1);
+ const x1=clamp(a.x1,0,result.cols-1),y1=clamp(a.y1,0,result.rows-1);
+ const c=edit.chartCanvas,rect=c.getBoundingClientRect();
+ const sx=rect.width/c.width,sy=rect.height/c.height; // 显示缩放比（缩放/还原后仍精确）
+ g.style.display='block';
+ g.style.left=(c.offsetLeft+x0*edit.cell*sx)+'px';
+ g.style.top=(c.offsetTop+y0*edit.cell*sy)+'px';
+ g.style.width=((x1-x0+1)*edit.cell*sx)+'px';
+ g.style.height=((y1-y0+1)*edit.cell*sy)+'px';
+}
 window.addEventListener('mousemove',e=>{
  if(!result)return;
+ if(edit.tool==='brush'||edit.tool==='eraser'){hoverEvt=e;updateBrushGhost()}
  if(painting&&(edit.tool==='brush'||edit.tool==='eraser')){
   const cell=canvasCell(e);if(cell)paintCell(cell);
  }else if((edit.tool==='crop'||edit.tool==='select')&&edit.cropDrag){

@@ -90,6 +90,8 @@ h3{font-size:14px;margin:0 0 13px}
 .compare{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .view{background:#edf0f2;border-radius:9px;overflow:auto;min-width:0}
 .view-title{background:#f7f8f9;padding:9px;font-weight:bold;font-size:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#chartView{position:relative} /* 笔触预览框的定位基准 */
+#brushGhost{position:absolute;border:1.5px solid #111;pointer-events:none;display:none;z-index:3;box-shadow:0 0 0 1px rgba(255,255,255,.6) inset}
 .view-body{height:420px;display:flex;align-items:center;justify-content:center;padding:8px;overflow:auto}
 canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:contain}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:12px}
