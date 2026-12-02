@@ -19,13 +19,31 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .hbtn.link{color:#267c75;border-color:#bcd9d4;background:#f2f9f8;font-weight:bold}
 /* ===== 中间工作台 ===== */
 main#stage{flex:1;min-height:0;overflow:auto;padding:12px;max-width:1500px;width:100%;margin:0 auto;display:flex;flex-direction:column}
-#compare{flex:1;min-height:0;display:flex;flex-direction:column}
-.compare{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:10px} /* 手机/电脑都左右排布 */
+#compare{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto} /* 整体可滚动：小屏时参数区也能看到 */
+.compare{flex:0 0 auto;min-height:0;height:min(38vh,380px);display:grid;grid-template-columns:1fr 1fr;gap:10px} /* 对比图固定高度，下方留出平铺参数区 */
 .view{background:#edf0f2;border-radius:9px;overflow:auto;min-width:0;display:flex;flex-direction:column}
 .view-title{background:#f7f8f9;padding:8px 10px;font-weight:bold;font-size:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:none}
 .view-body{flex:1;min-height:200px;display:flex;align-items:center;justify-content:center;padding:8px;overflow:auto}
 #compare .view-body{height:auto}
 .stage-hints{flex:none;padding-top:8px}
+/* 创建设置参数区：网格/颜色/模式三块平铺，替代 dock 弹层，点触直接调 */
+#setupPanel{flex:none;padding:8px 12px 10px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;border-top:1px solid #e3e8ed;background:white} /* 宽屏三块并排，首屏全可见 */
+.setup-actions{display:flex;gap:8px;flex-wrap:wrap;grid-column:1/-1}
+.setup-actions .hbtn{flex:none;padding:8px 14px}
+.setup-block{background:#f6f8f9;border:1px solid #e3e8ed;border-radius:10px;padding:7px 12px}
+.sb-title{font-size:12px;font-weight:bold;color:#3f4c58;margin-bottom:5px}
+.setup-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#setupPanel .stage-hints{grid-column:1/-1;padding-top:0}
+/* 参数区组件压缩：三列下 stepper/seg 各自一行内放下，hint 换行不撑高 */
+#setupPanel .setup-row{row-gap:4px}
+#setupPanel .stepper{flex:none}
+#setupPanel .stepper button{width:20px;padding:5px 0}
+#setupPanel .stepper input{width:38px;padding:5px 2px}
+#setupPanel .seg{min-width:0;row-gap:4px}
+#setupPanel .seg button{min-width:0;padding:6px 4px}
+@media(max-width:759px){ /* 窄屏纵向堆叠，整体可滚动查看 */
+ #setupPanel{display:flex;flex-direction:column}
+}
 #chartView{position:relative} /* 笔触预览框的定位基准 */
 #chartView canvas,#peCanvas{touch-action:none} /* 手机端拖动绘制/框选/裁切不被页面滚动手势抢占 */
 #brushGhost{position:absolute;border:1.5px solid #111;pointer-events:none;display:none;z-index:3;box-shadow:0 0 0 1px rgba(255,255,255,.6) inset}
