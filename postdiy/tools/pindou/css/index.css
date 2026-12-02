@@ -150,7 +150,15 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 .seg button{flex:1;padding:7px 6px;font-size:12px;min-width:36px}
 .seg button.active{background:#e6f2f0;border-color:#278477;color:#176a65;font-weight:bold}
 .status{font-size:12px;color:#74818b;line-height:1.5}
-#editBar{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap;align-items:center;font-weight:normal}
+#editBar{display:flex;gap:4px;flex-wrap:wrap;align-items:center;font-weight:normal}
+/* 工具图标按钮：统一方形图标 + 右下角大小徽标 */
+#editBar .ibtn{width:32px;height:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;position:relative}
+#editBar .ibtn.active{background:#e6f2f0;border-color:#278477;color:#176a65}
+.tb-badge{position:absolute;right:1px;bottom:0;font-size:9px;line-height:1;color:#596572;background:#eef1f3;border-radius:5px;padding:1.5px 3.5px;font-weight:bold;pointer-events:none}
+#editBar .ibtn.active .tb-badge{background:#267c75;color:#fff}
+/* 工具图标提示浮层：名称+快捷键，1.5 秒自动消失 */
+#toolTipPop{position:fixed;left:0;top:0;z-index:70;background:#263238;color:#fff;font-size:12px;font-weight:bold;padding:6px 11px;border-radius:7px;pointer-events:none;opacity:0;transition:opacity .15s;white-space:nowrap;box-shadow:0 3px 12px rgba(20,40,60,.25)}
+#toolTipPop.show{opacity:1}
 #editBar button{padding:4px 8px;font-size:11px}
 #editBar button.active{background:#e6f2f0;border-color:#278477;color:#176a65;font-weight:bold}
 #brushInfo{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#596572}
