@@ -145,13 +145,16 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 .cm-tag.on{background:#e3f3e6;color:#1d7a3a}
 .cm-tag.off{background:#f1e6e6;color:#b03a2e}
 .cm-tag.cat{background:#e6f2f0;color:#176a65;font-weight:normal}
-/* 原图参考：浮动面板，可拖动 */
-#chartSide{position:absolute;z-index:20;right:14px;top:14px;width:190px;max-width:calc(100% - 20px);background:#f7f8f9;border:1px solid #d5dde3;border-radius:9px;box-shadow:0 6px 24px rgba(30,40,50,.22);display:flex;flex-direction:column;overflow:hidden}
+/* 原图参考：浮动面板，可拖动；默认收起只留标题栏；右下角锚点拖动缩放窗口 */
+#chartSide{position:absolute;z-index:20;right:14px;top:70px;width:190px;max-width:calc(100% - 20px);background:#f7f8f9;border:1px solid #d5dde3;border-radius:9px;box-shadow:0 6px 24px rgba(30,40,50,.22);display:flex;flex-direction:column;overflow:hidden}
 #chartSide.min{width:auto;max-width:calc(100% - 20px)} /* 收起时只留标题栏，不留大空白 */
 #chartSide .view-title{flex:none;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+#sideMinBtn{width:22px;height:22px;padding:0;border-radius:50%;font-size:13px;line-height:1;margin-left:auto;flex:none}
+#sideResize{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 45%,rgba(80,100,120,.4) 45%)}
+#chartSide.min #sideResize{display:none}
 #chartSide.min .view-body{display:none}
-#chartSideBody{max-height:340px;overflow:auto;padding:8px}
-#chartSideBody canvas{image-rendering:auto;max-width:100%;height:auto;display:block;margin:0 auto}
+#chartSideBody{flex:1;min-height:0;overflow:auto;padding:8px}
+#chartSideBody canvas{image-rendering:auto;max-width:100%;max-height:100%;height:auto;display:block;margin:0 auto}
 #brushSizeCtl{display:none;align-items:center;gap:3px;font-size:11px;color:#596572}
 /* ===== 自适应 ===== */
 @media(min-width:760px){
