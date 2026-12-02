@@ -980,9 +980,10 @@ function drawResult(){
 function drawChart(){
  if(!result)return;
  let size=clamp(+$('cellSize').value||24,2,48);
- let margin=$('showCoord').checked?35:8,top=$('showCoord').checked?28:8;
+ let mc=$('showCoord').checked;
+ let margin=mc?35:8,top=mc?28:8,right=mc?35:8,bottom=mc?28:8; // 四面标尺占位：上左 35/28，右下对称
  let c=document.createElement('canvas');
- c.width=margin+result.cols*size+8;c.height=top+result.rows*size+8;
+ c.width=margin+result.cols*size+right;c.height=top+result.rows*size+bottom;
  let x=c.getContext('2d');x.fillStyle='white';x.fillRect(0,0,c.width,c.height);
  let map=new Map(result.palette.map(p=>[p.id,p]));
  // 记录几何信息，供 canvasCell() 把鼠标事件换算成格子坐标
@@ -1009,11 +1010,16 @@ function drawChart(){
   for(let i=0;i<=result.rows;i++){x.moveTo(margin,top+i*size);x.lineTo(margin+result.cols*size,top+i*size)}
   x.stroke();
  }
- if($('showCoord').checked&&size>=7){ // 格子太小时坐标文字会重叠，省略
-  x.fillStyle='#53606c';x.font='10px Arial';x.textAlign='center';x.textBaseline='middle';
+ if(mc&&size>=7){ // 格子太小时坐标文字会重叠，省略；四面标尺：上/下列号，左/右行号
+  x.fillStyle='#53606c';x.font='10px Arial';x.textBaseline='middle';
+  const by=top+result.rows*size+bottom/2,rx=margin+result.cols*size+5; // 下/右标尺基线
+  x.textAlign='center';
   for(let i=0;i<result.cols;i++)if(i===0||(i+1)%5===0)x.fillText(i+1,margin+i*size+size/2,13);
+  for(let i=0;i<result.cols;i++)if(i===0||(i+1)%5===0)x.fillText(i+1,margin+i*size+size/2,by);
   x.textAlign='right';
   for(let i=0;i<result.rows;i++)if(i===0||(i+1)%5===0)x.fillText(i+1,margin-5,top+i*size+size/2);
+  x.textAlign='left';
+  for(let i=0;i<result.rows;i++)if(i===0||(i+1)%5===0)x.fillText(i+1,rx,top+i*size+size/2);
  }
  // 颜色位置提示：荧光绿发光描出该颜色的所有格子（点色块后持续 1.5 秒）
  if(edit.highlight&&Date.now()<edit.highlight.until){
@@ -1073,8 +1079,8 @@ function fitChart(){
  const body=$('chartView');
  const w=body.clientWidth-16,h=body.clientHeight-16; // 扣除内边距
  if(w<=0||h<=0)return;
- const mc=$('showCoord').checked; // 坐标轴占用：横 43px / 纵 36px（35/28 + 8 余量）
- const s=Math.floor(Math.min((w-(mc?51:16))/result.cols,(h-(mc?44:16))/result.rows));
+ const mc=$('showCoord').checked; // 坐标轴占用：左右各 35 / 上下各 28（标尺四面）
+ const s=Math.floor(Math.min((w-(mc?86:16))/result.cols,(h-(mc?72:16))/result.rows));
  $('cellSize').value=clamp(s,2,48);
  drawChart();
 }

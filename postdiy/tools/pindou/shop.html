@@ -336,9 +336,9 @@ function fitChartSize(){
 // 完整图纸：网格线（每 5 格加重）+ 色号 + 行列坐标（配色信息由底部配色清单栏承担，画布内不再重复绘制图例）
 function drawChartCanvas(proj,size){
  const cols=proj.gridInfo.cols,rows=proj.gridInfo.rows;
- const margin=35,top=28;
+ const margin=35,top=28,right=35,bottom=28; // 四面标尺占位
  const c=document.createElement('canvas');
- c.width=margin+cols*size+8;c.height=top+rows*size+8;
+ c.width=margin+cols*size+right;c.height=top+rows*size+bottom;
  const x=c.getContext('2d');
  x.fillStyle='white';x.fillRect(0,0,c.width,c.height);
  const map=new Map(proj.palette.map(p=>[p.id,p]));
@@ -374,11 +374,16 @@ function drawChartCanvas(proj,size){
   x.lineWidth=major?1.5:.6;
   x.beginPath();x.moveTo(margin,top+i*size);x.lineTo(margin+cols*size,top+i*size);x.stroke();
  }
- if(size>=7){ // 格子太小时坐标文字会重叠，省略
-  x.fillStyle='#53606c';x.font='10px Arial';x.textAlign='center';x.textBaseline='middle';
+ if(size>=7){ // 格子太小时坐标文字会重叠，省略；四面标尺：上/下列号，左/右行号
+  x.fillStyle='#53606c';x.font='10px Arial';x.textBaseline='middle';
+  const by=top+rows*size+bottom/2,rx=margin+cols*size+5;
+  x.textAlign='center';
   for(let i=0;i<cols;i++)if(i===0||(i+1)%5===0)x.fillText(i+1,margin+i*size+size/2,13);
+  for(let i=0;i<cols;i++)if(i===0||(i+1)%5===0)x.fillText(i+1,margin+i*size+size/2,by);
   x.textAlign='right';
   for(let i=0;i<rows;i++)if(i===0||(i+1)%5===0)x.fillText(i+1,margin-5,top+i*size+size/2);
+  x.textAlign='left';
+  for(let i=0;i<rows;i++)if(i===0||(i+1)%5===0)x.fillText(i+1,rx,top+i*size+size/2);
  }
  return c;
 }
