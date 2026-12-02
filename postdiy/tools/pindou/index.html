@@ -24,7 +24,7 @@
  <div class="compare">
   <div class="view">
    <div class="view-title">① 原始图片</div>
-   <div class="view-body" id="originalView"><label class="upload-hero" id="uploadHero"><b>＋ 点击上传图片</b><small>PNG / JPG / WEBP · 导入后自动检测像素块并实时重建</small></label></div>
+   <div class="view-body" id="originalView"><label class="upload-hero" id="uploadHero"><b>＋ 点击上传图片</b><small>支持ctrl+v <br>像素图智能识别</small></label></div>
   </div>
   <div class="view">
    <div class="view-title">② 拼豆重建效果</div>
@@ -34,23 +34,24 @@
  <!-- 创建设置参数区：网格/颜色/模式三块平铺，点触直接调，实时重建看效果 -->
  <div id="setupPanel">
   <div class="setup-block">
-   <div class="sb-title">网格</div>
+   <div class="sb-title">网格：</div>
    <div class="setup-row">
-    <span class="pop-label">列</span>
-    <span class="stepper"><button type="button" data-step="-4" data-for="cols">−</button><input id="cols" type="number" min="8" max="240" value="64"><button type="button" data-step="4" data-for="cols">＋</button></span>
-    <span class="pop-label">行</span>
-    <span class="stepper"><button type="button" data-step="-4" data-for="rows">−</button><input id="rows" type="number" min="8" max="240" value="36"><button type="button" data-step="4" data-for="rows">＋</button></span>
-   </div>
+    
+    <span class="stepper"><button type="button" data-step="-4" data-for="cols">−</button><input id="cols" type="number" min="8" max="240" value="64">列<button type="button" data-step="4" data-for="cols">＋</button></span>
+    
+    <span class="stepper"><button type="button" data-step="-4" data-for="rows">−</button><input id="rows" type="number" min="8" max="240" value="36">行<button type="button" data-step="4" data-for="rows">＋</button></span>
+   
+  </div>
   </div>
   <div class="setup-block">
-   <div class="sb-title">颜色数量</div>
+   <div class="sb-title">色数：</div>
    <div class="setup-row">
     <span class="seg" id="colorSeg"><button data-v="6">6</button><button data-v="12">12</button><button data-v="16">16</button><button data-v="24">24</button></span>
     <span class="stepper"><button type="button" data-step="-1" data-for="colorCount">−</button><input id="colorCount" type="number" min="2" max="64" value="18"><button type="button" data-step="1" data-for="colorCount">＋</button></span>
    </div>
   </div>
   <div class="setup-block">
-   <div class="sb-title">重建模式</div>
+   <div class="sb-title">模式：</div>
    <div class="setup-row">
     <div class="seg" id="modeSeg">
      <button data-v="balanced">均衡</button><button data-v="outline">轮廓</button><button data-v="detail">细节</button><button data-v="simple">简洁</button>
@@ -58,7 +59,7 @@
     <input type="hidden" id="mode" value="balanced">
    </div>
   </div>
-  <div class="stage-hints">
+  <div class="stage-hints" style="display:none">
    <div id="fileInfo" class="status">尚未上传</div>
    <div id="status" class="status"></div>
   </div>
@@ -72,12 +73,6 @@
      <button type="button" data-tool="browse" class="active">浏览</button>
      <button type="button" data-tool="brush">画笔</button>
      <button type="button" data-tool="eraser">橡皮</button>
-     <span id="brushSizeCtl" style="display:none;align-items:center;gap:3px;font-size:11px;color:#596572">
-      <label for="brushSize">大小</label>
-      <button type="button" data-bs="-1" title="减小">−</button>
-      <input id="brushSize" type="number" value="1" min="1" max="10" style="width:36px;text-align:center;padding:3px 1px;border:1px solid #ddd;border-radius:5px">
-      <button type="button" data-bs="1" title="增大">＋</button>
-     </span>
      <button type="button" data-tool="picker" title="点击画布取出该格颜色设为画笔；按住快捷键（默认 I，可在图纸设置中自定义）或 Alt 点击画布都可快速取色">取色</button>
      <button type="button" data-tool="select" title="框选区域：拖动框选，拖动四角/四边锚点调整范围，选区内拖动整体移动；可对选区填充颜色或清除颜色">框选</button>
      <button type="button" data-tool="crop">裁剪</button>
@@ -111,6 +106,13 @@
     <button type="button" id="applyExpandBtn" class="primary">确认扩展</button>
     <button type="button" id="cancelExpand">取消</button>
     <span id="expandWarn"></span>
+   </div>
+   <!-- 画笔/橡皮大小浮动弹窗：选中画笔或橡皮时弹出，宽滑杆方便手指拖动，3 秒无操作自动消失 -->
+   <div id="brushPop">
+    <label for="brushSize">大小</label>
+    <input id="brushRange" type="range" min="1" max="10" step="1" value="1" title="拖动调整画笔大小">
+    <b id="brushPopV">1×1</b>
+    <input id="brushSize" type="number" value="1" min="1" max="10" style="display:none">
    </div>
    <div class="view-body" id="chartView" style="justify-content:flex-start;align-items:flex-start"><div id="brushGhost"></div></div>
   </div>
@@ -1417,8 +1419,8 @@ function setTool(t){
  $('editBar').querySelectorAll('button[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));
  $('applyCrop').style.display='none';$('cancelCrop').style.display='none';
  $('fillSel').style.display='none';$('clearSel').style.display='none';$('cancelSel').style.display='none';
- // 画笔大小控件：仅画笔/橡皮显示
- $('brushSizeCtl').style.display=(t==='brush'||t==='eraser')?'inline-flex':'none';
+ // 画笔大小浮动弹窗：仅画笔/橡皮时弹出，3 秒无操作自动消失
+ if(t==='brush'||t==='eraser')showBrushPop();else hideBrushPop();
  // 扩展面板：仅扩展模式显示，进入时初始化为当前尺寸
  $('expandPanel').style.display=t==='expand'?'flex':'none';
  if(t==='expand'){
@@ -1750,12 +1752,26 @@ $('clearSel').onclick=()=>{
  $('status').textContent='已清除选区颜色。';
 };
 $('cancelSel').onclick=()=>setTool('browse');
-// 画笔/橡皮大小：± 步进与直接输入，1~10
-$('brushSizeCtl').addEventListener('click',e=>{
- const b=e.target.closest('button[data-bs]');if(!b)return;
- const el=$('brushSize');
- el.value=clamp((+el.value||1)+(+b.dataset.bs),1,10);
- el.dispatchEvent(new Event('change'));
+// 画笔/橡皮大小：浮动滑杆弹窗（宽滑杆方便手指拖动），拖动与输入同步，3 秒无操作自动消失
+let brushPopTimer=null;
+function syncBrushPop(){
+ const v=brushSizeVal();
+ $('brushRange').value=v;$('brushPopV').textContent=v+'×'+v;$('brushSize').value=v;
+}
+function showBrushPop(){
+ syncBrushPop();
+ $('brushPop').classList.add('show');
+ clearTimeout(brushPopTimer);
+ brushPopTimer=setTimeout(()=>$('brushPop').classList.remove('show'),3000);
+}
+function hideBrushPop(){$('brushPop').classList.remove('show');clearTimeout(brushPopTimer)}
+$('brushRange').addEventListener('input',()=>{
+ $('brushSize').value=$('brushRange').value;
+ $('brushSize').dispatchEvent(new Event('change'));
+ syncBrushPop();
+ // 拖动中重置计时，连续调节不中断
+ clearTimeout(brushPopTimer);
+ brushPopTimer=setTimeout(()=>$('brushPop').classList.remove('show'),3000);
 });
 $('brushSize').addEventListener('change',()=>{
  const v=brushSizeVal();$('brushSize').value=v;

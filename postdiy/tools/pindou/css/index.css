@@ -23,19 +23,19 @@ main#stage{flex:1;min-height:0;overflow:auto;padding:12px;max-width:1500px;width
 .compare{flex:0 0 auto;min-height:0;height:min(38vh,380px);display:grid;grid-template-columns:1fr 1fr;gap:10px} /* 对比图固定高度，下方留出平铺参数区 */
 .view{background:#edf0f2;border-radius:9px;overflow:auto;min-width:0;display:flex;flex-direction:column}
 .view-title{background:#f7f8f9;padding:8px 10px;font-weight:bold;font-size:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:none}
-.view-body{flex:1;min-height:200px;display:flex;align-items:center;justify-content:center;padding:8px;overflow:auto}
+.view-body{flex:1;/* min-height:200px; */display:flex;align-items:center;justify-content:center;padding:8px;overflow:auto}
 #compare .view-body{height:auto}
 .stage-hints{flex:none;padding-top:8px}
 /* 创建设置参数区：网格/颜色/模式三块平铺，替代 dock 弹层，点触直接调 */
-#setupPanel{flex:none;padding:8px 12px 10px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;border-top:1px solid #e3e8ed;background:white} /* 宽屏三块并排，首屏全可见 */
-.setup-block{background:#f6f8f9;border:1px solid #e3e8ed;border-radius:10px;padding:7px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap} /* 标题与控件同行 */
+#setupPanel{flex:none;padding: 8px 12px 16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;border-top:1px solid #e3e8ed;background:white} /* 宽屏三块并排，首屏全可见 */
+.setup-block{/* background:#f6f8f9; *//* border:1px solid #e3e8ed; */border-radius:10px;padding: 8px 0px;display:flex;align-items:center;gap:8px;flex-wrap:wrap} /* 标题与控件同行 */
 .sb-title{font-size:12px;font-weight:bold;color:#3f4c58;flex:none;white-space:nowrap}
 .setup-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;min-width:0}
 #setupPanel .stage-hints{grid-column:1/-1;padding-top:0}
 /* 参数区组件压缩：三列下 stepper/seg 各自一行内放下，hint 换行不撑高 */
 #setupPanel .setup-row{row-gap:4px}
 #setupPanel .stepper{flex:none}
-#setupPanel .stepper button{width:20px;padding:5px 0}
+#setupPanel .stepper button{width:26px;padding:5px 0}
 #setupPanel .stepper input{width:38px;padding:5px 2px}
 #setupPanel .seg{min-width:0;row-gap:4px}
 #setupPanel .seg button{min-width:0;padding:6px 4px}
@@ -47,7 +47,7 @@ main#stage{flex:1;min-height:0;overflow:auto;padding:12px;max-width:1500px;width
 #brushGhost{position:absolute;border:1.5px solid #111;pointer-events:none;display:none;z-index:3;box-shadow:0 0 0 1px rgba(255,255,255,.6) inset}
 canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:contain}
 /* 空状态上传入口 */
-.upload-hero{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;height:100%;min-height:200px;border:2px dashed #b5cbc6;border-radius:9px;background:#f7fbfa;cursor:pointer;color:#267c75;text-align:center;padding:16px}
+.upload-hero{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;height:100%;/* min-height: 121px; */border:2px dashed #b5cbc6;border-radius:9px;background:#f7fbfa;cursor:pointer;color:#267c75;text-align:center;padding:16px}
 .upload-hero small{color:#78838d}
 /* ===== 图纸编辑页 ===== */
 #chartArea{flex:1;min-height:0;overflow:auto;display:flex;align-items:stretch;position:relative;border-radius:9px}
@@ -71,6 +71,12 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 #dockPop .pop{display:none;align-items:center;gap:8px;flex-wrap:wrap;max-width:min(560px,86vw)}
 #dockPop .pop.show{display:flex}
 .pop-label{font-size:12px;color:#596572}
+/* 画笔/橡皮大小浮动弹窗：宽滑杆方便手指拖动微调，3 秒无操作自动消失 */
+#brushPop{position:fixed;left:50%;bottom:66px;transform:translate(-50%,6px);display:flex;align-items:center;gap:12px;width:min(86vw,460px);background:white;border:1px solid #dfe5ea;border-radius:12px;box-shadow:0 4px 18px rgba(20,40,60,.18);padding:12px 16px;z-index:60;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+#brushPop.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+#brushPop label{font-size:12px;font-weight:bold;color:#3f4c58;flex:none}
+#brushPop b{font-size:12px;color:#267c75;flex:none;min-width:36px;text-align:center}
+#brushPop input[type=range]{flex:1;min-width:0;height:26px;accent-color:#267c75}
 /* ===== 颜色统计：窄竖条色卡面板（由底部 dock 按钮唤起） ===== */
 #palPanel{position:fixed;width:186px;max-height:min(60vh,460px);background:white;border:1px solid #d5dde3;border-radius:11px;box-shadow:0 8px 30px rgba(30,40,50,.28);z-index:41;display:flex;flex-direction:column;overflow:hidden}
 .pp-head{display:flex;align-items:center;gap:6px;padding:8px 9px;border-bottom:1px solid #edf0f2;flex:none;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
