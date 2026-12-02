@@ -204,14 +204,18 @@
     <button type="button" data-tpl data-w="100" data-h="100">100×100</button>
     <button type="button" data-tpl data-w="120" data-h="120">120×120</button>
    </div>
-   <b class="exp-sec">自定义（按 1 / 10 微调）</b>
+   <b class="exp-sec">自定义微调</b>
    <div class="exp-dim">
     <span>列</span>
-    <span class="estepper"><button type="button" data-step="-10" data-for="expCols">-10</button><button type="button" data-step="-1" data-for="expCols">-1</button><input id="expCols" type="number" min="8" max="240"><button type="button" data-step="1" data-for="expCols">+1</button><button type="button" data-step="10" data-for="expCols">+10</button></span>
+    <span class="estepper"><button type="button" data-dir="-1" data-for="expCols">−</button><input id="expCols" type="number" min="8" max="240"><button type="button" data-dir="1" data-for="expCols">＋</button></span>
    </div>
    <div class="exp-dim">
     <span>行</span>
-    <span class="estepper"><button type="button" data-step="-10" data-for="expRows">-10</button><button type="button" data-step="-1" data-for="expRows">-1</button><input id="expRows" type="number" min="8" max="240"><button type="button" data-step="1" data-for="expRows">+1</button><button type="button" data-step="10" data-for="expRows">+10</button></span>
+    <span class="estepper"><button type="button" data-dir="-1" data-for="expRows">−</button><input id="expRows" type="number" min="8" max="240"><button type="button" data-dir="1" data-for="expRows">＋</button></span>
+   </div>
+   <div class="exp-dim">
+    <span>每次增减</span>
+    <span class="seg" id="expStepSeg" title="点 + / − 时每次增减的格数"><button type="button" data-v="1" class="active">1</button><button type="button" data-v="2">2</button><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button><button type="button" data-v="20">20</button></span>
    </div>
    <div class="hint" id="expandWarn" style="color:#c0564a;margin:0;min-height:15px"></div>
    <div class="actions">
@@ -1895,10 +1899,16 @@ document.querySelectorAll('#expModal [data-tpl]').forEach(b=>b.onclick=()=>{
  $('expCols').value=w;$('expRows').value=h;
  updateExpandUI();
 });
-// 自定义微调：步长固定 10，实时预览
+// 自定义微调：+ / − 按「每次增减」步长调整（默认 1，可选 1/2/5/10/20），实时预览
+let expStep=1;
+$('expStepSeg').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-v]');if(!b)return;
+ expStep=+b.dataset.v;
+ $('expStepSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));
+});
 document.querySelectorAll('#expModal .estepper button').forEach(b=>b.onclick=()=>{
  const el=$(b.dataset.for);
- el.value=clamp((+el.value||50)+(+b.dataset.step),8,240);
+ el.value=clamp((+el.value||50)+expStep*(+b.dataset.dir),8,240);
  updateExpandUI();
 });
 // 手动输入实时预览
