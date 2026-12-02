@@ -90,23 +90,6 @@
      <span id="brushInfo" style="display:none"><i></i><em></em></span>
     </span>
    </div>
-   <div id="expandPanel">
-    <b>扩展画布</b>
-    <span class="hint" id="expandCur" style="margin:0"></span>
-    <span style="margin-left:4px">预设：</span>
-    <button type="button" data-tpl data-w="50" data-h="50">50×50</button>
-    <button type="button" data-tpl data-w="64" data-h="64">64×64</button>
-    <button type="button" data-tpl data-w="80" data-h="80">80×80</button>
-    <button type="button" data-tpl data-w="100" data-h="100">100×100</button>
-    <button type="button" data-tpl data-w="120" data-h="120">120×120</button>
-    <span style="margin-left:6px">列</span>
-    <span class="estepper"><button type="button" data-step="-10" data-for="expCols">−</button><input id="expCols" type="number" min="8" max="240"><button type="button" data-step="10" data-for="expCols">＋</button></span>
-    <span>行</span>
-    <span class="estepper"><button type="button" data-step="-10" data-for="expRows">−</button><input id="expRows" type="number" min="8" max="240"><button type="button" data-step="10" data-for="expRows">＋</button></span>
-    <button type="button" id="applyExpandBtn" class="primary">确认扩展</button>
-    <button type="button" id="cancelExpand">取消</button>
-    <span id="expandWarn"></span>
-   </div>
    <!-- 画笔/橡皮大小浮动弹窗：跟随当前工具按钮下方弹出；滑杆 + 快捷数字；画笔/橡皮各自记忆大小；3 秒无操作自动消失 -->
    <div id="brushPop">
     <label>大小</label>
@@ -204,6 +187,37 @@
   <button id="cloudBtn">导入云端方案</button>
   <input id="projFile" type="file" accept=".json,application/json" style="display:none">
   <div class="hint">本地方案文件为 .pbproj.json；云端方案包含商城全部公开方案与后台已登录的私有方案。</div>
+ </div>
+</div>
+
+<!-- 扩展画布全屏弹窗：左侧控制（预设模板/列行微调），右侧实时预览扩展后效果，确认后关弹窗并应用到工作台 -->
+<div id="expMask"></div>
+<div id="expModal">
+ <div class="cm-head"><b>扩展画布</b><span class="hint" id="expandCur" style="margin:0"></span><button type="button" id="expClose" title="取消">✕</button></div>
+ <div class="exp-body">
+  <div class="exp-ctl">
+   <b class="exp-sec">预设尺寸</b>
+   <div class="exp-tpls">
+    <button type="button" data-tpl data-w="50" data-h="50">50×50</button>
+    <button type="button" data-tpl data-w="64" data-h="64">64×64</button>
+    <button type="button" data-tpl data-w="80" data-h="80">80×80</button>
+    <button type="button" data-tpl data-w="100" data-h="100">100×100</button>
+    <button type="button" data-tpl data-w="120" data-h="120">120×120</button>
+   </div>
+   <b class="exp-sec">自定义（按 10 微调）</b>
+   <div class="exp-dim">
+    <span>列</span>
+    <span class="estepper"><button type="button" data-step="-10" data-for="expCols">−</button><input id="expCols" type="number" min="8" max="240"><button type="button" data-step="10" data-for="expCols">＋</button></span>
+    <span>行</span>
+    <span class="estepper"><button type="button" data-step="-10" data-for="expRows">−</button><input id="expRows" type="number" min="8" max="240"><button type="button" data-step="10" data-for="expRows">＋</button></span>
+   </div>
+   <div class="hint" id="expandWarn" style="color:#c0564a;margin:0;min-height:15px"></div>
+   <div class="actions">
+    <button type="button" id="applyExpandBtn" class="primary">确认扩展</button>
+    <button type="button" id="cancelExpand">取消</button>
+   </div>
+  </div>
+  <div class="exp-view" id="expView"><canvas id="expandPreview"></canvas></div>
  </div>
 </div>
 
@@ -1429,17 +1443,12 @@ function setTool(t){
  $('fillSel').style.display='none';$('clearSel').style.display='none';$('cancelSel').style.display='none';
  // 画笔大小浮动弹窗：仅画笔/橡皮时弹出，3 秒无操作自动消失
  if(t==='brush'||t==='eraser')showBrushPop();else hideBrushPop();
- // 扩展面板：仅扩展模式显示，进入时初始化为当前尺寸
- $('expandPanel').style.display=t==='expand'?'flex':'none';
+ // 扩展画布：全屏弹窗操作（实时预览）；切到其他工具时自动关闭
  if(t==='expand'){
   if(!result){$('status').textContent='请先上传图片重建或载入方案，再扩展画布。'}
-  else{
-   $('expandCur').textContent='当前 '+result.cols+'×'+result.rows;
-   $('expCols').value=result.cols;$('expRows').value=result.rows;
-   $('expandWarn').textContent='';
-   $('status').textContent='点击预设模板直接扩展，或用加减按钮按 10 微调后点「确认扩展」；原内容会自动居中。';
-  }
- }else if(t==='crop'){
+  else openExpandModal();
+ }else closeExpandModal();
+ if(t==='crop'){
   $('status').textContent='在画布上拖动框选区域；拖动四角/四边锚点可精细调整，拖动选区内部可整体移动，完成后点「确认裁剪」。';
  }else if(t==='select'){
   $('status').textContent='拖动框选区域；拖动四角/四边锚点调整范围，选区内拖动整体移动；再点画笔色块选好颜色后「填充颜色」，或「清除颜色」清空选区。';
@@ -1809,7 +1818,7 @@ $('brushPop').addEventListener('click',e=>{
  setBrushSize(+b.dataset.bv);touchBrushPopTimer();
 });
 
-// ===== 扩展画布：预设模板直接选择 + 步长 10 微调，尺寸校验后原内容自动居中 =====
+// ===== 扩展画布：全屏弹窗（左侧控制 + 右侧实时预览），确认后应用到工作台 =====
 function validateExpand(w,h){
  if(w<result.cols||h<result.rows){
   const msg='所选尺寸 '+w+'×'+h+' 小于当前图纸 '+result.cols+'×'+result.rows+'，画布尺寸必须大于当前图纸尺寸，已阻止。';
@@ -1831,30 +1840,84 @@ function doExpand(w,h){
  render();
  $('status').textContent='画布已扩展为 '+w+'×'+h+' 格，原内容已居中，新增区域为空位，可用画笔补豆。';
 }
-// 预设模板：校验通过直接生效
-document.querySelectorAll('#expandPanel [data-tpl]').forEach(b=>b.onclick=()=>{
+// 打开/关闭弹窗；进入时初始化为当前尺寸
+function openExpandModal(){
+ $('expandCur').textContent='当前 '+result.cols+'×'+result.rows+'，新区域自动居中';
+ $('expCols').value=result.cols;$('expRows').value=result.rows;
+ $('expMask').classList.add('show');$('expModal').classList.add('show');
+ updateExpandUI();
+}
+function closeExpandModal(){
+ $('expMask').classList.remove('show');$('expModal').classList.remove('show');
+}
+// 同步警告与实时预览（尺寸非法时禁用确认按钮）
+function updateExpandUI(){
+ if(!result)return;
+ const w=clamp(+$('expCols').value||result.cols,8,240),h=clamp(+$('expRows').value||result.rows,8,240);
+ $('expCols').value=w;$('expRows').value=h;
+ const same=w===result.cols&&h===result.rows;
+ if(!validateExpand(w,h)){$('applyExpandBtn').disabled=true;return}
+ $('applyExpandBtn').disabled=same;
+ $('expandWarn').textContent=same?'⚠ 新尺寸与当前画布相同，请先调整。':'';
+ drawExpandPreview(w,h);
+}
+// 实时预览：原内容居中放置于新画布，虚线框标出原内容范围，新增区域为空位
+function drawExpandPreview(w,h){
+ const box=$('expView'),c=$('expandPreview');
+ const availW=box.clientWidth-28,availH=box.clientHeight-28;
+ const s=Math.max(2,Math.floor(Math.min(availW/(w+2),availH/(h+2))));
+ const m=Math.round(s*.8);
+ c.width=Math.round(m*2+w*s);c.height=Math.round(m*2+h*s);
+ const x=c.getContext('2d');
+ x.fillStyle='white';x.fillRect(0,0,c.width,c.height);
+ const ox=Math.floor((w-result.cols)/2),oy=Math.floor((h-result.rows)/2);
+ const map=new Map(result.palette.map(p=>[p.id,p]));
+ for(let y=0;y<h;y++)for(let i=0;i<w;i++){
+  const px=m+i*s,py=m+y*s;
+  const inside=y>=oy&&y<oy+result.rows&&i>=ox&&i<ox+result.cols;
+  const v=inside?result.grid[y-oy][i-ox]:null;
+  if(inside&&v!=null){const p=map.get(v);x.fillStyle=p?p.hex:'#ccc';x.fillRect(px,py,s,s);}
+  else{x.fillStyle='#eef1f3';x.fillRect(px,py,s,s);x.fillStyle='#c3cad1';x.beginPath();x.arc(px+s/2,py+s/2,Math.max(1,s*.08),0,7);x.fill();}
+ }
+ if(s>=4){ // 网格示意：每 5 格加重
+  for(let i=0;i<=w;i++){x.strokeStyle=i%5===0?'#9aa5ae':'#e3e8ec';x.lineWidth=i%5===0?1:.5;x.beginPath();x.moveTo(m+i*s+.5,m);x.lineTo(m+i*s+.5,m+h*s);x.stroke()}
+  for(let i=0;i<=h;i++){x.strokeStyle=i%5===0?'#9aa5ae':'#e3e8ec';x.lineWidth=i%5===0?1:.5;x.beginPath();x.moveTo(m,m+i*s+.5);x.lineTo(m+w*s,m+i*s+.5);x.stroke()}
+ }
+ x.strokeStyle='#267c75';x.setLineDash([4,3]); // 原内容范围
+ x.strokeRect(m+ox*s+.5,m+oy*s+.5,result.cols*s-1,result.rows*s-1);
+ x.setLineDash([]);
+}
+// 预设模板：写入列/行输入框并刷新预览（不再直接生效）
+document.querySelectorAll('#expModal [data-tpl]').forEach(b=>b.onclick=()=>{
  if(!result)return;
  const w=+b.dataset.w,h=+b.dataset.h;
  if(!validateExpand(w,h))return;
- if(w===result.cols&&h===result.rows){$('expandWarn').textContent='⚠ 所选尺寸与当前画布相同，无需扩展。';return}
- doExpand(w,h);
+ $('expCols').value=w;$('expRows').value=h;
+ updateExpandUI();
 });
-// 自定义微调：步长固定 10
-document.querySelectorAll('#expandPanel .estepper button').forEach(b=>b.onclick=()=>{
+// 自定义微调：步长固定 10，实时预览
+document.querySelectorAll('#expModal .estepper button').forEach(b=>b.onclick=()=>{
  const el=$(b.dataset.for);
  el.value=clamp((+el.value||50)+(+b.dataset.step),8,240);
- $('expandWarn').textContent='';
+ updateExpandUI();
 });
-// 确认扩展（自定义尺寸）
+// 手动输入实时预览
+['expCols','expRows'].forEach(id=>$(id).addEventListener('input',()=>updateExpandUI()));
+// 确认扩展：校验通过 → 应用到工作台并关弹窗
 $('applyExpandBtn').onclick=()=>{
  if(!result)return;
  const w=clamp(+$('expCols').value||result.cols,8,240),h=clamp(+$('expRows').value||result.rows,8,240);
  $('expCols').value=w;$('expRows').value=h;
  if(!validateExpand(w,h))return;
  if(w===result.cols&&h===result.rows){$('expandWarn').textContent='⚠ 新尺寸与当前画布相同，请先调整。';return}
+ closeExpandModal();
  doExpand(w,h);
 };
-$('cancelExpand').onclick=()=>setTool('browse');
+// 取消 / 关闭 / 点遮罩：放弃并回到浏览工具
+$('cancelExpand').onclick=$('expClose').onclick=()=>{closeExpandModal();setTool('browse')};
+$('expMask').onclick=()=>{closeExpandModal();setTool('browse')};
+// 弹窗尺寸变化时重画预览
+window.addEventListener('resize',()=>{if($('expModal').classList.contains('show'))updateExpandUI()});
 
 // ============ 模块 11：颜色批量操作 ============
 // 笔=把该色设为画笔并切到画笔工具；换=进入替换模式后点目标色完成全图替换；清=该色全部置空

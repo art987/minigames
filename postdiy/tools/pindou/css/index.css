@@ -104,10 +104,26 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 .colorrow.brush .swatch{outline:2px solid #278477;outline-offset:1px}
 #palette.replacing .swatch{outline:2px dashed #d97b29}
 /* ===== 导入新图确认弹窗 / 导入方案弹窗 / 保存方案弹窗（共用样式体系） ===== */
-#projMask,#saveMask,#impMask{position:fixed;inset:0;background:rgba(20,28,36,.35);z-index:59;display:none}
-#projMask.show,#saveMask.show,#impMask.show{display:block}
+#projMask,#saveMask,#impMask,#expMask{position:fixed;inset:0;background:rgba(20,28,36,.35);z-index:59;display:none}
+#projMask.show,#saveMask.show,#impMask.show,#expMask.show{display:block}
 #projModal,#saveModal,#impModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:white;border:1px solid #e3e8ed;border-radius:11px;box-shadow:0 10px 40px rgba(30,40,50,.18);width:min(420px,94vw);display:none}
 #projModal.show,#saveModal.show,#impModal.show{display:block}
+/* 扩展画布全屏弹窗：左侧控制 + 右侧实时预览 */
+#expModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:white;border:1px solid #e3e8ed;border-radius:11px;box-shadow:0 10px 40px rgba(30,40,50,.18);width:min(1060px,96vw);height:min(88vh,760px);display:none;flex-direction:column}
+#expModal.show{display:flex}
+.exp-body{flex:1;min-height:0;display:flex;gap:0}
+.exp-ctl{flex:none;width:min(250px,40vw);padding:14px;display:flex;flex-direction:column;gap:10px;border-right:1px solid #eef1f3;overflow:auto}
+.exp-sec{font-size:12px;color:#3f4c58}
+.exp-tpls{display:flex;flex-direction:column;gap:6px}
+.exp-tpls button{padding:9px;text-align:center}
+.exp-dim{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.exp-view{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;overflow:auto;background:#f6f8f9;padding:14px}
+.exp-view canvas{max-width:100%;max-height:100%;box-shadow:0 2px 10px rgba(30,40,50,.1)}
+@media(max-width:640px){ /* 窄屏：控制在上、预览在下 */
+ .exp-body{flex-direction:column;overflow:auto}
+ .exp-ctl{width:100%;border-right:0;border-bottom:1px solid #eef1f3;flex:none}
+ .exp-view{flex:none;min-height:220px}
+}
 .pm-body{padding:14px;display:flex;flex-direction:column;gap:9px}
 .pm-body .field{margin:0}
 .pm-body .field input{flex:1;width:auto;padding:8px;border:1px solid #ddd;border-radius:7px}
