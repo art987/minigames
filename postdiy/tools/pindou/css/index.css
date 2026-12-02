@@ -116,6 +116,10 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 /* 扩展画布全屏弹窗：左侧控制 30% + 右侧实时预览 70%，手机/电脑都保持左右布局 */
 #expModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:white;border:1px solid #e3e8ed;border-radius:11px;box-shadow:0 10px 40px rgba(30,40,50,.18);width:min(1060px,96vw);height:min(88vh,760px);display:none;flex-direction:column}
 #expModal.show{display:flex}
+/* 画布弹窗顶部 tab：裁剪 / 扩展（切 tab 保留各自状态） */
+.exp-tabs{display:flex;gap:6px;padding:10px 16px 0}
+.exp-tabs button{padding:8px 22px;font-size:13px;border-radius:9px 9px 0 0}
+.exp-tabs button.active{background:#e6f2f0;border-color:#278477;color:#176a65;font-weight:bold}
 .exp-body{flex:1;min-height:0;display:flex;gap:0}
 .exp-ctl{flex:none;width:30%;min-width: 136px;padding:14px;display:flex;flex-direction:column;gap:14px;border-right:1px solid #eef1f3;overflow:auto}
 .exp-sec{font-size:12px;color:#3f4c58}

@@ -68,21 +68,17 @@
   <div id="chartMain">
    <div class="view-title">
     <span id="editBar">
-     <button type="button" data-tool="browse" class="active">浏览</button>
      <button type="button" data-tool="brush">画笔</button>
      <button type="button" data-tool="eraser">橡皮</button>
      <button type="button" data-tool="picker" title="点击画布取出该格颜色设为画笔；按住快捷键（默认 I，可在图纸设置中自定义）或 Alt 点击画布都可快速取色">取色</button>
      <button type="button" data-tool="select" title="框选区域：拖动框选，拖动四角/四边锚点调整范围，选区内拖动整体移动；可对选区填充颜色或清除颜色">框选</button>
-     <button type="button" data-tool="crop">裁剪</button>
-     <button type="button" data-tool="expand" title="选择常用尺寸模板扩展画布，原内容自动居中，可用加减按钮按 10 微调">扩展</button>
+     <button type="button" id="canvasBtn" title="裁剪 / 扩展画布：弹窗内切换，裁剪默认 96% 框可拖锚点微调">画布</button>
      <button type="button" id="undoBtn" disabled>↶撤销</button>
      <button type="button" id="redoBtn" disabled>↷重做</button>
      <button type="button" id="fillSel" style="display:none">填充颜色</button>
      <button type="button" id="clearSel" style="display:none">清除颜色</button>
      <button type="button" id="cancelSel" style="display:none">取消选区</button>
-     <button type="button" id="applyCrop" style="display:none">确认裁剪</button>
-     <button type="button" id="cancelCrop" style="display:none">取消</button>
-     <button type="button" id="zoomFit" title="恢复默认单格尺寸">还原</button>
+     <button type="button" id="zoomFit" title="恢复默认单格尺寸" style="display:none">还原</button>
      <span id="brushInfo" style="display:none"><i></i><em></em></span>
     </span>
    </div>
@@ -129,7 +125,7 @@
   <button type="button" class="hbtn only-compare" id="projBtn2" title="导入方案：本地文件 / 云端方案">导入方案</button>
   <button type="button" id="dockNext" class="only-compare primary" disabled title="参数设置完成，进入拼豆图纸编辑">下一步 →</button>
   <button type="button" id="dockBack" class="only-chart" disabled style="display:none" title="返回创建设置（导入的方案参数已锁定，不能返回）">← 上一步</button>
-  <button type="button" id="saveChanges" class="only-chart" disabled style="display:none" title="把当前修改保存回载入的方案（覆盖原版本，不产生新方案）">保存方案修改</button>
+  <button type="button" id="saveChanges" class="only-chart" disabled style="display:none" title="把当前修改保存回载入的方案（覆盖原版本，不产生新方案）">保存修改</button>
   <button type="button" id="dockSave" class="only-chart" title="当前编辑另存为一个新方案（可分类、推送商城）">存为新方案</button>
   <button type="button" id="dockPal" class="only-chart" title="展开颜色统计">颜色统计</button>
   <button type="button" data-pop="export" class="only-chart" title="导出数据">导出</button>
@@ -194,37 +190,54 @@
 <!-- 扩展画布全屏弹窗：左侧控制（预设模板/列行微调），右侧实时预览扩展后效果，确认后关弹窗并应用到工作台 -->
 <div id="expMask"></div>
 <div id="expModal">
- <div class="cm-head"><b>扩展画布</b><span class="hint" id="expandCur" style="margin:0"></span><button type="button" id="expClose" title="取消">✕</button></div>
+ <div class="cm-head"><b>画布</b><span class="hint" id="expandCur" style="margin:0"></span><button type="button" id="expClose" title="取消">✕</button></div>
+ <div class="exp-tabs" id="expTabs" title="在裁剪与扩展之间切换（各自状态保留）">
+  <button type="button" data-tab="crop">裁剪</button>
+  <button type="button" data-tab="expand" class="active">扩展</button>
+ </div>
  <div class="exp-body">
   <div class="exp-ctl">
-   <b class="exp-sec">预设尺寸</b>
-   <div class="exp-tpls">
-    <button type="button" data-tpl data-w="50" data-h="50">50×50</button>
-    <button type="button" data-tpl data-w="64" data-h="64">64×64</button>
-    <button type="button" data-tpl data-w="80" data-h="80">80×80</button>
-    <button type="button" data-tpl data-w="100" data-h="100">100×100</button>
-    <button type="button" data-tpl data-w="120" data-h="120">120×120</button>
+   <div id="cropPane" style="display:none">
+    <div class="hint" style="margin:0;line-height:1.6">默认按 96% 高宽给出裁剪框：拖动四角/四边锚点微调，拖动选区内整体移动，框外空白重新框选。</div>
+    <div class="hint" id="cropInfo" style="margin:0;min-height:15px;color:#3f4c58"></div>
+    <div class="actions">
+     <button type="button" id="applyCropBtn" class="primary">确认裁剪</button>
+     <button type="button" id="cancelCropBtn">取消</button>
+    </div>
    </div>
-   <b class="exp-sec">自定义微调</b>
-   <div class="exp-dim">
-    <span>列</span>
-    <span class="estepper"><button type="button" data-dir="-1" data-for="expCols">−</button><input id="expCols" type="number" min="8" max="240"><button type="button" data-dir="1" data-for="expCols">＋</button></span>
-   </div>
-   <div class="exp-dim">
-    <span>行</span>
-    <span class="estepper"><button type="button" data-dir="-1" data-for="expRows">−</button><input id="expRows" type="number" min="8" max="240"><button type="button" data-dir="1" data-for="expRows">＋</button></span>
-   </div>
-   <div class="exp-dim">
-    <span>次量</span>
-    <span class="seg" id="expStepSeg" title="点 + / − 时每次增减的格数"><button type="button" data-v="2">2</button><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button></span>
-   </div>
-   <div class="hint" id="expandWarn" style="color:#c0564a;margin:0;min-height:15px"></div>
-   <div class="actions">
-    <button type="button" id="applyExpandBtn" class="primary">确认扩展</button>
-    <button type="button" id="cancelExpand">取消</button>
+   <div id="expPane">
+    <b class="exp-sec">预设尺寸</b>
+    <div class="exp-tpls">
+     <button type="button" data-tpl data-w="50" data-h="50">50×50</button>
+     <button type="button" data-tpl data-w="64" data-h="64">64×64</button>
+     <button type="button" data-tpl data-w="80" data-h="80">80×80</button>
+     <button type="button" data-tpl data-w="100" data-h="100">100×100</button>
+     <button type="button" data-tpl data-w="120" data-h="120">120×120</button>
+    </div>
+    <b class="exp-sec">自定义微调</b>
+    <div class="exp-dim">
+     <span>列</span>
+     <span class="estepper"><button type="button" data-dir="-1" data-for="expCols">−</button><input id="expCols" type="number" min="8" max="240"><button type="button" data-dir="1" data-for="expCols">＋</button></span>
+    </div>
+    <div class="exp-dim">
+     <span>行</span>
+     <span class="estepper"><button type="button" data-dir="-1" data-for="expRows">−</button><input id="expRows" type="number" min="8" max="240"><button type="button" data-dir="1" data-for="expRows">＋</button></span>
+    </div>
+    <div class="exp-dim">
+     <span>次量</span>
+     <span class="seg" id="expStepSeg" title="点 + / − 时每次增减的格数"><button type="button" data-v="2">2</button><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button></span>
+    </div>
+    <div class="hint" id="expandWarn" style="color:#c0564a;margin:0;min-height:15px"></div>
+    <div class="actions">
+     <button type="button" id="applyExpandBtn" class="primary">确认扩展</button>
+     <button type="button" id="cancelExpand">取消</button>
+    </div>
    </div>
   </div>
-  <div class="exp-view" id="expView"><canvas id="expandPreview"></canvas></div>
+  <div class="exp-view" id="expView">
+   <canvas id="expandPreview"></canvas>
+   <canvas id="cropCanvas" style="display:none"></canvas>
+  </div>
  </div>
 </div>
 
@@ -1080,23 +1093,6 @@ function drawChart(){
   }
   x.restore();
  }
- // 裁剪预览：选区外罩白，红框标出保留区域，四角四边锚点可拖动精细调整
- if(edit.tool==='crop'&&edit.cropRect){
-  const r=normRect(edit.cropRect),w=r.x1-r.x0+1,h=r.y1-r.y0+1;
-  x.save();x.beginPath();
-  x.rect(margin,top,result.cols*size,result.rows*size);
-  x.rect(margin+r.x0*size,top+r.y0*size,w*size,h*size);
-  x.fillStyle='rgba(255,255,255,.72)';x.fill('evenodd');x.restore();
-  x.strokeStyle='#e05545';x.lineWidth=2;
-  x.strokeRect(margin+r.x0*size,top+r.y0*size,w*size,h*size);
-  const hs=Math.max(7,Math.min(12,size*.45));
-  x.fillStyle='white';x.strokeStyle='#e05545';x.lineWidth=1.5;
-  for(const [hx,hy] of Object.values(cropHandlePts(r))){
-   const px=margin+hx*size,py=top+hy*size;
-   x.fillRect(px-hs/2,py-hs/2,hs,hs);
-   x.strokeRect(px-hs/2,py-hs/2,hs,hs);
-  }
- }
  const old=$('chartView').querySelector('canvas');if(old)old.remove(); // 保留 brushGhost 预览层
  $('chartView').append(c);
  if(edit.tool==='brush'||edit.tool==='eraser')updateBrushGhost(); // 画布尺寸变化后重算笔触预览框位置
@@ -1464,10 +1460,6 @@ function normRect(r){return {x0:Math.min(r.x0,r.x1),y0:Math.min(r.y0,r.y1),x1:Ma
 function updateEditBar(){
  $('undoBtn').disabled=!edit.undo.length;
  $('redoBtn').disabled=!edit.redo.length;
- const r=edit.cropRect;
- const valid=r&&(r.x0!==r.x1||r.y0!==r.y1);
- $('applyCrop').style.display=(edit.tool==='crop'&&valid)?'':'none';
- $('cancelCrop').style.display=edit.tool==='crop'?'':'none';
  const sr=edit.selectRect;
  const svalid=sr&&(sr.x0!==sr.x1||sr.y0!==sr.y1);
  $('fillSel').style.display=(edit.tool==='select'&&svalid)?'':'none';
@@ -1487,28 +1479,22 @@ const EYE_CURSOR="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/
 // 各工具在画布上的基础光标（取色状态下的吸管光标另行覆盖）
 function chartBaseCursor(){
  const t=edit.tool;
- return (t==='crop'||t==='select')?'crosshair':(t==='brush'||t==='eraser')?'none':t==='picker'?EYE_CURSOR:'default';
+ return (t==='select')?'crosshair':(t==='brush'||t==='eraser')?'none':t==='picker'?EYE_CURSOR:'default';
 }
 // 取色光标切换：picking=true 显示吸管（尖端对准色块），false 恢复当前工具基础光标
 function updatePickCursor(picking){
  $('chartView').style.cursor=picking?EYE_CURSOR:chartBaseCursor();
 }
 function setTool(t){
- edit.tool=t;edit.cropStart=null;edit.cropRect=null;edit.cropDrag=null;edit.selStart=null;edit.selectRect=null;
+ edit.tool=t;edit.selStart=null;edit.selectRect=null;
  $('editBar').querySelectorAll('button[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));
- $('applyCrop').style.display='none';$('cancelCrop').style.display='none';
  $('fillSel').style.display='none';$('clearSel').style.display='none';$('cancelSel').style.display='none';
  // 画笔大小浮动弹窗：仅画笔/橡皮时弹出，3 秒无操作自动消失
  if(t==='brush'||t==='eraser')updateToolBtnSizes(); // 单击只切工具，尺寸面板由双击/长按唤起
  else hideBrushPop();
- // 扩展画布：全屏弹窗操作（实时预览）；切到其他工具时自动关闭
- if(t==='expand'){
-  if(!result){$('status').textContent='请先上传图片重建或载入方案，再扩展画布。'}
-  else openExpandModal();
- }else closeExpandModal();
- if(t==='crop'){
-  $('status').textContent='在画布上拖动框选区域；拖动四角/四边锚点可精细调整，拖动选区内部可整体移动，完成后点「确认裁剪」。';
- }else if(t==='select'){
+ // 裁剪/扩展统一走「画布」按钮弹窗；切换工具时自动关闭弹窗
+ closeExpandModal();
+ if(t==='select'){
   $('status').textContent='拖动框选区域；拖动四角/四边锚点调整范围，选区内拖动整体移动；再点画笔色块选好颜色后「填充颜色」，或「清除颜色」清空选区。';
  }else if(t==='brush'||t==='eraser'){
   $('status').textContent=t==='brush'
@@ -1675,20 +1661,6 @@ $('chartView').addEventListener('pointerdown',e=>{
  }else if(edit.tool==='brush'||edit.tool==='eraser'){
   const cell=canvasCell(e);if(!cell)return;
   painting=true;paintCell(cell);
- }else if(edit.tool==='crop'){
-  const pos=canvasPos(e);if(!pos)return;
-  const r=edit.cropRect?normRect(edit.cropRect):null;
-  const h=r?hitHandle(r,pos):null;
-  if(h){ // 拖动锚点调整对应边/角
-   edit.cropDrag={mode:h,rect:r};
-  }else if(r&&pos.mx>=r.x0&&pos.mx<=r.x1+1&&pos.my>=r.y0&&pos.my<=r.y1+1){
-   edit.cropDrag={mode:'move',rect:r,ox:pos.mx,oy:pos.my}; // 整体移动
-  }else{ // 空白处重新框选
-   const cx=clamp(Math.floor(pos.mx),0,result.cols-1),cy=clamp(Math.floor(pos.my),0,result.rows-1);
-   edit.cropStart={x:cx,y:cy};edit.cropRect={x0:cx,y0:cy,x1:cx,y1:cy};
-   edit.cropDrag={mode:'new'};
-  }
-  updateEditBar();drawChart();
  }else if(edit.tool==='select'){
   const pos=canvasPos(e);if(!pos)return;
   const r=edit.selectRect?normRect(edit.selectRect):null;
@@ -1751,33 +1723,30 @@ window.addEventListener('pointermove',e=>{
  if(edit.tool==='brush'||edit.tool==='eraser'){hoverEvt=e;updateBrushGhost()}
  if(painting&&(edit.tool==='brush'||edit.tool==='eraser')){
   const cell=canvasCell(e);if(cell)paintCell(cell);
- }else if((edit.tool==='crop'||edit.tool==='select')&&edit.cropDrag){
+ }else if(edit.tool==='select'&&edit.cropDrag){
   const pos=canvasPos(e);if(!pos)return;
   const d=edit.cropDrag;
   if(d.mode==='new'){
    const cx=clamp(Math.floor(pos.mx),0,result.cols-1),cy=clamp(Math.floor(pos.my),0,result.rows-1);
-   if(edit.tool==='crop')edit.cropRect={x0:edit.cropStart.x,y0:edit.cropStart.y,x1:cx,y1:cy};
-   else edit.selectRect={x0:edit.selStart.x,y0:edit.selStart.y,x1:cx,y1:cy};
+   edit.selectRect={x0:edit.selStart.x,y0:edit.selStart.y,x1:cx,y1:cy};
   }else if(d.mode==='move'){
    let dx=Math.round(pos.mx-d.ox),dy=Math.round(pos.my-d.oy);
    dx=clamp(dx,-d.rect.x0,result.cols-1-d.rect.x1);
    dy=clamp(dy,-d.rect.y0,result.rows-1-d.rect.y1);
-   const nr={x0:d.rect.x0+dx,y0:d.rect.y0+dy,x1:d.rect.x1+dx,y1:d.rect.y1+dy};
-   if(edit.tool==='crop')edit.cropRect=nr;else edit.selectRect=nr;
+   edit.selectRect={x0:d.rect.x0+dx,y0:d.rect.y0+dy,x1:d.rect.x1+dx,y1:d.rect.y1+dy};
   }else{ // 锚点：调整对应边/角，始终限制在画布内
    const r={...d.rect};
    if(d.mode.includes('e'))r.x1=clamp(Math.floor(pos.mx),0,result.cols-1);
    if(d.mode.includes('w'))r.x0=clamp(Math.floor(pos.mx),0,result.cols-1);
    if(d.mode.includes('n'))r.y0=clamp(Math.floor(pos.my),0,result.rows-1);
    if(d.mode.includes('s'))r.y1=clamp(Math.floor(pos.my),0,result.rows-1);
-   if(edit.tool==='crop')edit.cropRect=r;else edit.selectRect=r;
+   edit.selectRect=r;
   }
   updateEditBar();scheduleCropDraw();
- }else if((edit.tool==='crop'||edit.tool==='select')&&!edit.cropDrag){
+ }else if(edit.tool==='select'&&!edit.cropDrag){
   // 悬停光标反馈：锚点→方向箭头，选区内→移动，其余→十字
   const pos=canvasPos(e);if(!pos)return;
-  const rect=edit.tool==='crop'?edit.cropRect:edit.selectRect;
-  const r=rect?normRect(rect):null;
+  const r=edit.selectRect?normRect(edit.selectRect):null;
   const h=r?hitHandle(r,pos):null;
   $('chartView').style.cursor=h?handleCursor(h):
    (r&&pos.mx>=r.x0&&pos.mx<=r.x1+1&&pos.my>=r.y0&&pos.my<=r.y1+1?'move':'crosshair');
@@ -1817,21 +1786,6 @@ window.addEventListener('pointerup',e=>{
  cv.addEventListener('touchend',end);
  cv.addEventListener('touchcancel',end);
 })();
-// 确认裁剪：严格按格子整行整列切分，绝不出现半格
-$('applyCrop').onclick=()=>{
- if(!result||!edit.cropRect)return;
- const r=normRect(edit.cropRect);
- if(r.x0===r.x1&&r.y0===r.y1)return;
- pushUndo();
- const grid=[];
- for(let y=r.y0;y<=r.y1;y++)grid.push(result.grid[y].slice(r.x0,r.x1+1));
- result.grid=grid;result.cols=r.x1-r.x0+1;result.rows=grid.length;
- recalcCounts();
- setTool('browse');
- render();
- $('status').textContent='已裁剪为 '+result.cols+'×'+result.rows+' 格（按网格整格裁剪）。';
-};
-$('cancelCrop').onclick=()=>setTool('browse');
 // ===== 框选区域：填充颜色 / 清除颜色 / 取消选区 =====
 function fillSelection(fillId){
  if(!result||!edit.selectRect)return;
@@ -1924,16 +1878,158 @@ function doExpand(w,h){
  render();
  $('status').textContent='画布已扩展为 '+w+'×'+h+' 格，原内容已居中，新增区域为空位，可用画笔补豆。';
 }
-// 打开/关闭弹窗；进入时初始化为当前尺寸
+// 打开/关闭「画布」弹窗：顶部 tab 在裁剪/扩展间切换，各自状态保留；默认打开上次使用的 tab
+let expTab='expand',lastCanvasTab='expand';
 function openExpandModal(){
- $('expandCur').textContent='当前 '+result.cols+'×'+result.rows+'，新区域自动居中';
+ if(!result)return;
  $('expCols').value=result.cols;$('expRows').value=result.rows;
  $('expMask').classList.add('show');$('expModal').classList.add('show');
- updateExpandUI();
+ setExpTab(lastCanvasTab);
 }
 function closeExpandModal(){
+ if($('expModal').classList.contains('show'))lastCanvasTab=expTab;
  $('expMask').classList.remove('show');$('expModal').classList.remove('show');
 }
+function setExpTab(t){
+ expTab=t;lastCanvasTab=t;
+ $('expTabs').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
+ $('cropPane').style.display=t==='crop'?'':'none';
+ $('expPane').style.display=t==='expand'?'':'none';
+ $('expandPreview').style.display=t==='expand'?'':'none';
+ $('cropCanvas').style.display=t==='crop'?'':'none';
+ if(t==='crop'){
+  if(!cropSel||!validCropSel(cropSel))cropSel=defaultCropSel(); // 首次/网格变化后：96% 居中默认框
+  drawCropPreview();updateCropInfo();
+ }else updateExpandUI();
+}
+// 裁剪选区（格坐标，含端点）：96% 高宽居中默认框
+function defaultCropSel(){
+ const dx=Math.max(0,Math.round(result.cols*0.02)),dy=Math.max(0,Math.round(result.rows*0.02));
+ return {x0:dx,y0:dy,x1:result.cols-1-dx,y1:result.rows-1-dy};
+}
+function validCropSel(s){
+ return s.x0>=0&&s.y0>=0&&s.x1<result.cols&&s.y1<result.rows;
+}
+function updateCropInfo(){
+ const r=normRect(cropSel);
+ const w=r.x1-r.x0+1,h=r.y1-r.y0+1;
+ $('cropInfo').textContent='保留 '+w+'×'+h+' 格（原 '+result.cols+'×'+result.rows+'）';
+ $('expandCur').textContent='裁剪 '+result.cols+'×'+result.rows+' → 保留 '+w+'×'+h;
+ $('applyCropBtn').disabled=(r.x0===r.x1&&r.y0===r.y1);
+}
+// 裁剪预览：整图渲染 + 框外罩白 + 红框锚点（交互风格与导入前调整一致）
+let cropS=8,cropSel=null,cropDragState=null;
+function drawCropPreview(){
+ if(!result)return;
+ const box=$('expView'),c=$('cropCanvas');
+ const availW=Math.max(80,box.clientWidth-28),availH=Math.max(80,box.clientHeight-28);
+ cropS=Math.max(3,Math.floor(Math.min(availW/result.cols,availH/result.rows)));
+ c.width=result.cols*cropS;c.height=result.rows*cropS;
+ const x=c.getContext('2d');
+ const map=new Map(result.palette.map(p=>[p.id,p]));
+ x.fillStyle='white';x.fillRect(0,0,c.width,c.height);
+ for(let y=0;y<result.rows;y++)for(let i=0;i<result.cols;i++){
+  const v=result.grid[y][i];
+  x.fillStyle=v!=null?((map.get(v)||{}).hex||'#ccc'):'#eef1f3';
+  x.fillRect(i*cropS,y*cropS,cropS,cropS);
+ }
+ if(cropS>=4){
+  for(let i=0;i<=result.cols;i++){x.strokeStyle=i%5===0?'#9aa5ae':'#e3e8ec';x.lineWidth=i%5===0?1:.5;x.beginPath();x.moveTo(i*cropS+.5,0);x.lineTo(i*cropS+.5,c.height);x.stroke()}
+  for(let i=0;i<=result.rows;i++){x.strokeStyle=i%5===0?'#9aa5ae':'#e3e8ec';x.lineWidth=i%5===0?1:.5;x.beginPath();x.moveTo(0,i*cropS+.5);x.lineTo(c.width,i*cropS+.5);x.stroke()}
+ }
+ const r=normRect(cropSel),w=r.x1-r.x0+1,h=r.y1-r.y0+1;
+ x.save();x.beginPath();
+ x.rect(0,0,c.width,c.height);
+ x.rect(r.x0*cropS,r.y0*cropS,w*cropS,h*cropS);
+ x.fillStyle='rgba(255,255,255,.72)';x.fill('evenodd');x.restore();
+ x.strokeStyle='#e05545';x.lineWidth=2;
+ x.strokeRect(r.x0*cropS+.5,r.y0*cropS+.5,w*cropS-1,h*cropS-1);
+ const hs=Math.max(8,Math.min(14,cropS*.5));
+ x.fillStyle='white';x.strokeStyle='#e05545';x.lineWidth=1.5;
+ for(const [hx,hy] of Object.values(cropHandlePts(r))){
+  x.fillRect(hx*cropS-hs/2,hy*cropS-hs/2,hs,hs);
+  x.strokeRect(hx*cropS-hs/2,hy*cropS-hs/2,hs,hs);
+ }
+}
+// 鼠标/触摸 → 裁剪预览画布浮点格坐标
+function cropCanvasPos(e){
+ const c=$('cropCanvas'),r=c.getBoundingClientRect();
+ if(!r.width||!r.height)return null;
+ return {mx:(e.clientX-r.left)/r.width*c.width/cropS,my:(e.clientY-r.top)/r.height*c.height/cropS};
+}
+function cropHit(r,pos){
+ const th=14/cropS;
+ for(const [k,[hx,hy]] of Object.entries(cropHandlePts(r)))
+  if(Math.abs(pos.mx-hx)<=th&&Math.abs(pos.my-hy)<=th)return k;
+ return null;
+}
+(function(){
+ const c=$('cropCanvas');
+ c.style.touchAction='none';
+ c.addEventListener('pointerdown',e=>{
+  if(!result||!cropSel||!$('cropCanvas').offsetParent)return;
+  const pos=cropCanvasPos(e);if(!pos)return;
+  const r=normRect(cropSel);
+  const h=cropHit(r,pos);
+  try{c.setPointerCapture(e.pointerId)}catch(_){}
+  if(h)cropDragState={mode:h,rect:r};
+  else if(pos.mx>=r.x0&&pos.mx<=r.x1+1&&pos.my>=r.y0&&pos.my<=r.y1+1)cropDragState={mode:'move',rect:r,ox:pos.mx,oy:pos.my};
+  else{
+   const cx=clamp(Math.floor(pos.mx),0,result.cols-1),cy=clamp(Math.floor(pos.my),0,result.rows-1);
+   cropSel={x0:cx,y0:cy,x1:cx,y1:cy};cropDragState={mode:'new',sx:cx,sy:cy};
+  }
+  drawCropPreview();
+  e.preventDefault();
+ });
+ window.addEventListener('pointermove',e=>{
+  if(!cropDragState)return;
+  const pos=cropCanvasPos(e);if(!pos)return;
+  const d=cropDragState;
+  if(d.mode==='new'){
+   const cx=clamp(Math.floor(pos.mx),0,result.cols-1),cy=clamp(Math.floor(pos.my),0,result.rows-1);
+   cropSel={x0:d.sx,y0:d.sy,x1:cx,y1:cy};
+  }else if(d.mode==='move'){
+   let dx=Math.round(pos.mx-d.ox),dy=Math.round(pos.my-d.oy);
+   dx=clamp(dx,-d.rect.x0,result.cols-1-d.rect.x1);
+   dy=clamp(dy,-d.rect.y0,result.rows-1-d.rect.y1);
+   cropSel={x0:d.rect.x0+dx,y0:d.rect.y0+dy,x1:d.rect.x1+dx,y1:d.rect.y1+dy};
+  }else{
+   const r={...d.rect};
+   if(d.mode.includes('e'))r.x1=clamp(Math.floor(pos.mx),0,result.cols-1);
+   if(d.mode.includes('w'))r.x0=clamp(Math.floor(pos.mx),0,result.cols-1);
+   if(d.mode.includes('n'))r.y0=clamp(Math.floor(pos.my),0,result.rows-1);
+   if(d.mode.includes('s'))r.y1=clamp(Math.floor(pos.my),0,result.rows-1);
+   cropSel=r;
+  }
+  drawCropPreview();updateCropInfo();
+ });
+ window.addEventListener('pointerup',()=>{cropDragState=null});
+})();
+// 确认裁剪：严格按格子整行整列切分，绝不出现半格
+$('applyCropBtn').onclick=()=>{
+ if(!result||!cropSel)return;
+ const r=normRect(cropSel);
+ if(r.x0===r.x1&&r.y0===r.y1)return;
+ pushUndo();
+ const grid=[];
+ for(let y=r.y0;y<=r.y1;y++)grid.push(result.grid[y].slice(r.x0,r.x1+1));
+ result.grid=grid;result.cols=r.x1-r.x0+1;result.rows=grid.length;
+ recalcCounts();
+ cropSel=null;
+ closeExpandModal();
+ setTool('browse');
+ render();
+ $('status').textContent='已裁剪为 '+result.cols+'×'+result.rows+' 格（按网格整格裁剪）。';
+};
+$('cancelCropBtn').onclick=()=>{cropSel=null;closeExpandModal();setTool('browse')};
+$('expTabs').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-tab]');if(b)setExpTab(b.dataset.tab);
+});
+// 「画布」按钮：统一入口
+$('canvasBtn').onclick=()=>{
+ if(!result){$('status').textContent='请先上传图片重建或载入方案，再调整画布。';return}
+ openExpandModal();
+};
 // 同步警告与实时预览（尺寸非法时禁用确认按钮）
 function updateExpandUI(){
  if(!result)return;
@@ -2007,7 +2103,7 @@ $('applyExpandBtn').onclick=()=>{
 $('cancelExpand').onclick=$('expClose').onclick=()=>{closeExpandModal();setTool('browse')};
 $('expMask').onclick=()=>{closeExpandModal();setTool('browse')};
 // 弹窗尺寸变化时重画预览
-window.addEventListener('resize',()=>{if($('expModal').classList.contains('show'))updateExpandUI()});
+window.addEventListener('resize',()=>{if($('expModal').classList.contains('show')){expTab==='crop'?drawCropPreview():updateExpandUI()}});
 
 // ============ 模块 11：颜色批量操作 ============
 // 笔=把该色设为画笔并切到画笔工具；换=进入替换模式后点目标色完成全图替换；清=该色全部置空
