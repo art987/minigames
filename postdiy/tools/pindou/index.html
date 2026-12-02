@@ -35,10 +35,6 @@
  </div>
  <!-- 创建设置参数区：网格/颜色/模式三块平铺，点触直接调，实时重建看效果 -->
  <div id="setupPanel">
-  <div class="setup-actions">
-   <label class="hbtn primary" id="importNewBtn2" title="上传图片，导入后自动检测像素块并重建">导入新图</label>
-   <button class="hbtn" id="projBtn2" title="导入方案：本地文件 / 云端方案">导入方案</button>
-  </div>
   <div class="setup-block">
    <div class="sb-title">网格（列 × 行）</div>
    <div class="setup-row">
@@ -144,6 +140,8 @@
   </div>
  </div>
  <div class="dock-bar">
+  <label class="hbtn primary only-compare" id="importNewBtn2" title="上传图片，导入后自动检测像素块并重建">导入新图</label>
+  <button type="button" class="hbtn only-compare" id="projBtn2" title="导入方案：本地文件 / 云端方案">导入方案</button>
   <button type="button" id="dockNext" class="only-compare primary" disabled title="参数设置完成，进入拼豆图纸编辑">下一步 →</button>
   <button type="button" id="dockBack" class="only-chart" disabled style="display:none" title="返回创建设置（导入的方案参数已锁定，不能返回）">← 上一步</button>
   <button type="button" id="saveChanges" class="only-chart" disabled style="display:none" title="把当前修改保存回载入的方案（覆盖原版本，不产生新方案）">保存方案修改</button>
