@@ -10,7 +10,7 @@
 <body>
 <header>
  <div class="logo">PIXEL <span>BEAD</span> <small style="font-size:11px;color:#89939c">2.1</small></div>
- <div class="viewswitch" id="viewSwitch">
+ <div style="display:none"><!-- 顶栏切换入口已移除：视图切换统一由底部 dock 的「下一步/上一步」完成；隐藏保留避免旧引用报错 -->
   <button id="compareTab" class="active">创建设置</button>
   <button id="chartTab">拼豆图纸</button>
  </div>
@@ -131,11 +131,12 @@
   <button type="button" data-pop="grid" class="only-compare" title="网格列数 / 行数">网格 <b id="dockGridV">—</b></button>
   <button type="button" data-pop="color" class="only-compare" title="颜色数量">颜色 <b id="dockColorV">18</b></button>
   <button type="button" data-pop="mode" class="only-compare" title="重建模式">模式 <b id="dockModeV">均衡</b></button>
-  <button type="button" id="dockNext" class="only-compare primary" title="参数设置完成，进入拼豆图纸编辑">下一步 →</button>
-  <button type="button" data-pop="export" title="导出数据">导出</button>
+  <button type="button" id="dockNext" class="only-compare primary" disabled title="参数设置完成，进入拼豆图纸编辑">下一步 →</button>
+  <button type="button" id="dockBack" class="only-chart" disabled style="display:none" title="返回创建设置（导入的方案参数已锁定，不能返回）">← 上一步</button>
   <button type="button" id="saveChanges" class="only-chart" disabled style="display:none" title="把当前修改保存回载入的方案（覆盖原版本，不产生新方案）">保存方案修改</button>
   <button type="button" id="dockSave" class="only-chart" title="当前编辑另存为一个新方案（可分类、推送商城）">存为新方案</button>
   <button type="button" id="dockPal" class="only-chart" title="展开颜色统计">颜色统计</button>
+  <button type="button" data-pop="export" title="导出数据">导出</button>
  </div>
 </div>
 <!-- 图纸显示设置：全部使用默认值（隐藏保留供 JS 读取） -->
@@ -856,6 +857,7 @@ function rebuild(){
    result.palette=result.palette.filter(p=>p.count>0);
    edit.brush=result.palette[0]?result.palette[0].id:null;
    chartAutoFit=true; // 新内容进入，下次进入图纸视图重新自动适配整图
+   updateSaveBtn(); // 「下一步」从置灰变为可点（新建流程可进入图纸/返回参数）
    $('saveProj').disabled=false;
    render();
    ['json','csv','png','rawPng'].forEach(id=>$(id).disabled=false);
@@ -1013,9 +1015,11 @@ function showView(v){
  updateSaveBtn(); // 「保存方案修改」还需有已载入方案（projKey）才显示
  if(v==='chart'){drawOriginalSide();if(chartAutoFit)fitChart()} // 每次进入图纸视图自动适配整图可见
 }
-// 「保存方案修改」按钮可见性：图纸视图 + 有可覆盖的云端方案
+// 「保存方案修改」按钮可见性：图纸视图 + 有可覆盖的云端方案；「上一步」可点性：仅新导入图/新创建方案可返回
 function updateSaveBtn(){
  $('saveChanges').style.display=($('chartArea').style.display!=='none'&&edit.projKey)?'':'none';
+ $('dockBack').disabled=!!edit.projKey;
+ $('dockNext').disabled=!result; // 无方案（未传图）时置灰
 }
 $('compareTab').onclick=()=>showView('compare');
 $('chartTab').onclick=()=>showView('chart');
@@ -1944,11 +1948,13 @@ $('projMask').onclick=closeProj;
  function close(){panel.style.display='none'}
  $('dockPal').onclick=()=>panel.style.display==='none'?open():close(); // 再点一次同收起
  $('palMinBtn').onclick=close;
- // 创建设置界面「下一步」：直接进入拼豆图纸编辑
+ // 创建设置界面「下一步」：有方案（result）才可点；直接进入拼豆图纸编辑
  $('dockNext').onclick=()=>{
   if(!result){$('status').textContent='请先上传图片或导入方案，再进入拼豆图纸。';return}
   showView('chart');
  };
+ // 图纸界面「上一步」：新导入图/新创建方案可返回创建设置；导入的方案参数已锁定，置灰不可点
+ $('dockBack').onclick=()=>showView('compare');
  // 面板标题栏拖动：按住标题栏移动面板，位置记忆
  const head=panel.querySelector('.pp-head');
  head.addEventListener('pointerdown',e=>{
