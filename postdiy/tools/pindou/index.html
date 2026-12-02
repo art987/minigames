@@ -82,8 +82,6 @@
      <button type="button" id="cancelSel" style="display:none">取消选区</button>
      <button type="button" id="applyCrop" style="display:none">确认裁剪</button>
      <button type="button" id="cancelCrop" style="display:none">取消</button>
-     <button type="button" id="zoomOut" title="缩小图纸">－</button>
-     <button type="button" id="zoomIn" title="放大图纸">＋</button>
      <button type="button" id="zoomFit" title="恢复默认单格尺寸">还原</button>
      <span id="brushInfo" style="display:none"><i></i><em></em></span>
     </span>
@@ -98,6 +96,11 @@
     </div>
    </div>
    <div class="view-body" id="chartView" style="justify-content:flex-start;align-items:flex-start"><div id="brushGhost"></div></div>
+   <!-- 缩放按钮：画布操作区右下角浮动，放大镜图标 -->
+   <div id="zoomCtl">
+    <button type="button" id="zoomOut" title="缩小图纸" aria-label="缩小"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><line x1="12.5" y1="12.5" x2="17" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="6" y1="8.5" x2="11" y2="8.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    <button type="button" id="zoomIn" title="放大图纸" aria-label="放大"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><line x1="12.5" y1="12.5" x2="17" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="6" y1="8.5" x2="11" y2="8.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="8.5" y1="6" x2="8.5" y2="11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+   </div>
   </div>
   <div id="chartSide" class="min">
    <div class="view-title" id="chartSideHandle" title="拖动移动面板">原图参考<button type="button" id="sideMinBtn" title="展开 / 收起参考图">+</button></div>
@@ -1496,7 +1499,8 @@ function setTool(t){
  $('applyCrop').style.display='none';$('cancelCrop').style.display='none';
  $('fillSel').style.display='none';$('clearSel').style.display='none';$('cancelSel').style.display='none';
  // 画笔大小浮动弹窗：仅画笔/橡皮时弹出，3 秒无操作自动消失
- if(t==='brush'||t==='eraser')showBrushPop();else hideBrushPop();
+ if(t==='brush'||t==='eraser')updateToolBtnSizes(); // 单击只切工具，尺寸面板由双击/长按唤起
+ else hideBrushPop();
  // 扩展画布：全屏弹窗操作（实时预览）；切到其他工具时自动关闭
  if(t==='expand'){
   if(!result){$('status').textContent='请先上传图片重建或载入方案，再扩展画布。'}
@@ -1518,7 +1522,25 @@ function setTool(t){
 }
 $('editBar').addEventListener('click',e=>{
  const b=e.target.closest('button[data-tool]');
- if(b)setTool(b.dataset.tool);
+ if(!b)return;
+ if(bsLPFired){bsLPFired=false;return} // 触屏长按唤起面板后，抑制松开时的合成 click
+ setTool(b.dataset.tool);
+});
+// 尺寸面板唤起：PC=双击工具按钮；移动端=长按 ≥500ms（pointerType=touch）
+let bsLP=null,bsLPFired=false;
+$('editBar').addEventListener('dblclick',e=>{
+ const b=e.target.closest('button[data-tool]');
+ if(b&&(b.dataset.tool==='brush'||b.dataset.tool==='eraser')){e.preventDefault();showBrushPop()}
+});
+['brush','eraser'].forEach(t=>{
+ const b=$('editBar').querySelector('[data-tool="'+t+'"]');
+ if(!b)return;
+ b.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='touch')return; // PC 不用长按
+  clearTimeout(bsLP);bsLPFired=false;
+  bsLP=setTimeout(()=>{bsLPFired=true;showBrushPop()},500);
+ });
+ ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(bsLP)));
 });
 $('undoBtn').onclick=doUndo;$('redoBtn').onclick=doRedo;
 function pushUndo(){
@@ -1850,7 +1872,7 @@ function setBrushSize(v){
 }
 function touchBrushPopTimer(){
  clearTimeout(brushPopTimer);
- brushPopTimer=setTimeout(()=>$('brushPop').classList.remove('show'),3000);
+ brushPopTimer=setTimeout(()=>$('brushPop').classList.remove('show'),2000); // 2 秒无操作自动隐藏
 }
 function showBrushPop(){
  const p=$('brushPop');
