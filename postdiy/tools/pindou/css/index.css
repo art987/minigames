@@ -7,8 +7,9 @@ header{flex:none;background:white;border-bottom:1px solid #e3e8ed;padding:8px 12
 .logo span{color:#278477}
 button,select,input{font:inherit}
 button{border:1px solid #dce3e8;border-radius:7px;padding:8px 12px;background:white;cursor:pointer}
-button.primary{background:#267c75;color:white;border-color:#267c75}
+button.primary{background:#267c75;color:white;border-color:#267c75;width: 100%;margin-bottom: 9px;}
 button:disabled{opacity:.4;cursor:not-allowed}
+#cloudMain button.primary{width: auto;}
 /* 视图切换分段控件：始终居中于顶栏（窄屏时恢复独占一行） */
 .viewswitch{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;background:#eef1f3;border-radius:9px;padding:3px;gap:2px}
 .viewswitch button{border:none;background:transparent;padding:7px 16px;border-radius:7px;font-weight:bold;color:#596572}
@@ -36,7 +37,7 @@ main#stage{flex:1;min-height:0;overflow:auto;padding:12px;max-width:1500px;width
 #setupPanel .setup-row{row-gap:4px}
 #setupPanel .stepper{flex:none}
 #setupPanel .stepper button{width:26px;padding:5px 0}
-#setupPanel .stepper input{width:38px;padding:5px 2px}
+#setupPanel .stepper input{width:38px;padding:5px 2px;border: 1px solid #ccc;border-radius: 8px;}
 #setupPanel .seg{min-width:0;row-gap:4px}
 #setupPanel .seg button{min-width:0;padding:6px 4px}
 @media(max-width:759px){ /* 窄屏纵向堆叠，整体可滚动查看 */
@@ -58,9 +59,9 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 /* ===== 底部 dock：固定调节块 + 上方弹出选项排 ===== */
 #dock{flex:none;position:relative;background:white;border-top:1px solid #e3e8ed;padding:7px 10px;z-index:30}
 .dock-bar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
-/* dock 里的导入新图/导入方案：靠左，下一步 margin-left:auto 靠右 */
+/* dock 里的导入新图/导入方案：靠左，下一步 margin-left:auto 靠右；同高度同行（覆盖全局 .primary 的 width:100%） */
 .dock-bar .hbtn{flex:none;max-width:none;display:inline-flex;align-items:center;padding:8px 14px;font-size:13px}
-.dock-bar #dockNext{margin-left:auto;flex:none;max-width:none;padding:9px 18px}
+.dock-bar #dockNext{margin-left:auto;flex:none;max-width:none;width:auto;margin-bottom:0;padding:8px 14px;font-size:13px}
 .dock-bar button{flex:1;max-width:150px;padding:9px 6px;font-size:13px;border-radius:9px;background:#f7f9fa;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.2}
 .dock-bar button.primary{background:#267c75;color:white;border-color:#267c75} /* 系统色实底：下一步（白底会看不见文字） */
 .dock-bar button.primary:disabled{background:#b9c6c4;border-color:#b9c6c4;color:rgba(255,255,255,.75);cursor:not-allowed} /* 无方案时的不可点样式 */
@@ -112,16 +113,16 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 #expModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:white;border:1px solid #e3e8ed;border-radius:11px;box-shadow:0 10px 40px rgba(30,40,50,.18);width:min(1060px,96vw);height:min(88vh,760px);display:none;flex-direction:column}
 #expModal.show{display:flex}
 .exp-body{flex:1;min-height:0;display:flex;gap:0}
-.exp-ctl{flex:none;width:30%;min-width:190px;padding:14px;display:flex;flex-direction:column;gap:14px;border-right:1px solid #eef1f3;overflow:auto}
+.exp-ctl{flex:none;width:30%;min-width: 136px;padding:14px;display:flex;flex-direction:column;gap:14px;border-right:1px solid #eef1f3;overflow:auto}
 .exp-sec{font-size:12px;color:#3f4c58}
 .exp-tpls{display:flex;flex-direction:column;gap:6px}
 .exp-tpls button{padding:9px;text-align:center}
 .exp-dim{display:flex;align-items:center;gap:8px}
 .exp-dim .seg{flex:1}
 .exp-dim .seg button{min-width:0;padding:6px 2px}
-.exp-view{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;overflow:auto;background:#f6f8f9;padding:14px}
+.exp-view{flex:1;width: 70%;min-width:0;display:flex;align-items:center;justify-content:center;overflow:auto;background:#f6f8f9;padding:14px}
 .exp-view canvas{max-width:100%;max-height:100%;box-shadow:0 2px 10px rgba(30,40,50,.1)}
-.pm-body{padding:14px;display:flex;flex-direction:column;gap:9px}
+.pm-body{padding:14px;display:flex;flex-direction:column;gap: 19px;padding: 28px 47px;}
 .pm-body .field{margin:0}
 .pm-body .field input{flex:1;width:auto;padding:8px;border:1px solid #ddd;border-radius:7px}
 .pm-body .actions{margin:0}
@@ -131,7 +132,7 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 .field label{font-size:12px;color:#596572}
 .field input,.field select{padding:7px;border:1px solid #ddd;border-radius:6px}
 .hint{font-size:11px;color:#78838d;line-height:1.7;margin-top:6px}
-.actions{display:flex;gap:7px}
+.actions{/* display:flex; */gap:7px}
 .actions button{flex:1}
 .stepper{display:flex;gap:4px;align-items:center}
 .stepper button{width:28px;padding:7px 0;text-align:center;font-size:14px;font-weight:bold;flex:none}
@@ -155,7 +156,7 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
  .estepper button{min-width:22px;padding:5px 2px;font-size:10px}
  .estepper input{width:40px}
  .exp-tpls{flex-direction:row;flex-wrap:wrap}
- .exp-tpls button{flex:1;min-width:70px;padding:8px 2px}
+ .exp-tpls button{flex:1;min-width: 40px;padding: 8px 2px;font-size: 11px;}
 }
 #expandWarn{color:#d43a2f;font-weight:bold;width:100%;line-height:1.5}
 /* ===== 导入前调整弹窗 ===== */
@@ -180,7 +181,7 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 #cloudModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:71;background:white;border:1px solid #e3e8ed;border-radius:11px;box-shadow:0 10px 40px rgba(30,40,50,.18);width:min(560px,94vw);display:none}
 #cloudModal.show{display:block}
 .cm-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #e3e8ed}
-.cm-head button{width:26px;height:26px;padding:0;font-size:14px;line-height:1;border-radius:6px}
+.cm-head button{width:26px;height:26px;padding:0;font-size:14px;line-height:1;background: #e30505;color: #fff;border-radius:6px;border: none;}
 .cm-foot{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid #e3e8ed}
 .cm-foot select{flex:1;padding:7px;border:1px solid #ddd;border-radius:7px}
 .cm-body{max-height:60vh;overflow:auto;padding:4px 14px 10px}
