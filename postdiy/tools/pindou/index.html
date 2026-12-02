@@ -15,9 +15,7 @@
   <button id="chartTab">拼豆图纸</button>
  </div>
  <div class="htools">
-  <label class="hbtn primary" id="importNewBtn" title="上传图片，导入后自动检测像素块并重建">导入新图</label>
   <input id="file" type="file" accept="image/*" style="display:none">
-  <button class="hbtn" id="projBtn" title="导入方案：本地文件 / 云端方案">导入方案</button>
   <a class="hbtn link" href="shop.html">商城</a>
  </div>
 </header>
@@ -36,19 +34,18 @@
  <!-- 创建设置参数区：网格/颜色/模式三块平铺，点触直接调，实时重建看效果 -->
  <div id="setupPanel">
   <div class="setup-block">
-   <div class="sb-title">网格（列 × 行）</div>
+   <div class="sb-title">网格</div>
    <div class="setup-row">
     <span class="pop-label">列</span>
     <span class="stepper"><button type="button" data-step="-4" data-for="cols">−</button><input id="cols" type="number" min="8" max="240" value="64"><button type="button" data-step="4" data-for="cols">＋</button></span>
     <span class="pop-label">行</span>
     <span class="stepper"><button type="button" data-step="-4" data-for="rows">−</button><input id="rows" type="number" min="8" max="240" value="36"><button type="button" data-step="4" data-for="rows">＋</button></span>
-    <span class="hint" style="margin:0">改列数自动按原图比例换算行数</span>
    </div>
   </div>
   <div class="setup-block">
    <div class="sb-title">颜色数量</div>
    <div class="setup-row">
-    <span class="seg" id="colorSeg"><button data-v="6">6</button><button data-v="12">12</button><button data-v="16">16</button><button data-v="18">18</button><button data-v="20">20</button><button data-v="24">24</button></span>
+    <span class="seg" id="colorSeg"><button data-v="6">6</button><button data-v="12">12</button><button data-v="16">16</button><button data-v="24">24</button></span>
     <span class="stepper"><button type="button" data-step="-1" data-for="colorCount">−</button><input id="colorCount" type="number" min="2" max="64" value="18"><button type="button" data-step="1" data-for="colorCount">＋</button></span>
    </div>
   </div>
@@ -341,8 +338,7 @@ $('impDiscardBtn').onclick=()=>{
 };
 // 程序打开本地图片选择（导入新图入口统一走这里）
 function openFilePicker(){$('file').click()}
-$('importNewBtn').onclick=()=>impGuard(openFilePicker);
-$('importNewBtn2').onclick=()=>impGuard(openFilePicker); // 创建设置界面平铺区入口
+$('importNewBtn2').onclick=()=>impGuard(openFilePicker); // 底部 dock 导入新图入口
 $('uploadHero').onclick=()=>impGuard(openFilePicker);
 
 $('file').onchange=e=>{
@@ -1989,7 +1985,7 @@ document.addEventListener('pointerdown',e=>{
 },true);
 
 // ===== 方案管理弹窗 =====
-$('projBtn').onclick=$('projBtn2').onclick=()=>{$('projMask').classList.add('show');$('projModal').classList.add('show')};
+$('projBtn2').onclick=()=>{$('projMask').classList.add('show');$('projModal').classList.add('show')};
 function closeProj(){$('projMask').classList.remove('show');$('projModal').classList.remove('show')}
 $('projClose').onclick=closeProj;
 $('projMask').onclick=closeProj;
