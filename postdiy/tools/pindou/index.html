@@ -168,15 +168,15 @@
  <div class="pp-stats" id="ppStats">—</div>
 </div>
 
-<!-- 导入新图确认弹窗：正在编辑时先决定保存与否，点完才打开本地图片选择 -->
+<!-- 方案未保存提醒弹窗：编辑中新建（图片/云端方案/方案文件）先决定保存与否，点完才继续 -->
 <div id="impMask"></div>
 <div id="impModal">
- <div class="cm-head"><b>导入新图</b><button type="button" id="impClose" title="取消导入">✕</button></div>
+ <div class="cm-head"><b>方案未保存提醒</b><button type="button" id="impClose" title="取消">✕</button></div>
  <div class="pm-body">
-  <div class="hint" style="margin:0">导入新图会清空当前正在编辑的图纸。是否先保存当前方案？</div>
-  <div class="actions">
+  <div class="hint imp-hint" style="margin:0">当前方案尚未保存！</div>
+  <div class="actions imp-actions">
    <button id="impSaveBtn" class="primary">保存修改</button>
-   <button id="impDiscardBtn">不保存修改</button>
+   <button id="impDiscardBtn">不保存，直接创建</button>
   </div>
   <div class="hint" id="impMsg"></div>
  </div>
@@ -2392,8 +2392,8 @@ $('projBtn2').onclick=()=>{$('projMask').classList.add('show');$('projModal').cl
 function closeProj(){$('projMask').classList.remove('show');$('projModal').classList.remove('show')}
 // 「新建方案」三个入口（dock 上方弹出层）：复用现有导入链路；先收起弹层再执行
 $('newFromImg').onclick=()=>{closeDockPop();impGuard(openFilePicker)}; // 编辑中先弹保存提醒（现有弹窗）再开图片选择
-$('newFromCloud').onclick=()=>{closeDockPop();$('projMask').classList.add('show');$('projModal').classList.add('show')};
-$('newFromFile').onclick=()=>{closeDockPop();$('projFile').click()};
+$('newFromCloud').onclick=()=>{closeDockPop();impGuard(()=>{$('projMask').classList.add('show');$('projModal').classList.add('show')})}; // 云端方案入口同样先弹保存提醒
+$('newFromFile').onclick=()=>{closeDockPop();impGuard(()=>$('projFile').click())}; // 本地文件入口同样先弹保存提醒
 $('projClose').onclick=closeProj;
 $('projMask').onclick=closeProj;
 
