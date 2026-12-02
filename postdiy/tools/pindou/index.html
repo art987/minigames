@@ -171,9 +171,9 @@
 <!-- 方案未保存提醒弹窗：编辑中新建（图片/云端方案/方案文件）先决定保存与否，点完才继续 -->
 <div id="impMask"></div>
 <div id="impModal">
- <div class="cm-head"><b>方案未保存提醒</b><button type="button" id="impClose" title="取消">✕</button></div>
+ <div class="cm-head"><b>温馨提醒</b><button type="button" id="impClose" title="取消">✕</button></div>
  <div class="pm-body">
-  <div class="hint imp-hint" style="margin:0">当前方案尚未保存！</div>
+  <div class="hint imp-hint" style="margin:0">新建前是否保存当前方案！</div>
   <div class="actions imp-actions">
    <button id="impSaveBtn" class="primary">保存修改</button>
    <button id="impDiscardBtn">不保存，直接创建</button>
@@ -308,6 +308,8 @@
    <button class="small" id="cloudRefresh">刷新</button>
   </div>
   <div class="cm-body" id="cloudList"></div>
+  <!-- 云端数据加载动画：弹窗打开瞬间同步显示，数据渲染完成后自动隐藏 -->
+  <div id="cloudLoading" class="hide"><span class="spin"></span>云数据加载中...</div>
  </div>
 </div>
 
@@ -1418,7 +1420,7 @@ $('cloudLoginBtn').onclick=async()=>{
  $('cloudLoginBtn').disabled=false;
 };
 async function loadCloudList(){
- $('cloudList').innerHTML='<div class="hint">加载中…</div>';
+ $('cloudLoading').classList.remove('hide'); // 弹窗打开/刷新瞬间同步显示加载动画，不等任何异步操作
  try{
   const a=cloudAuth();
   const [cats,projs]=await Promise.all([
@@ -1429,7 +1431,8 @@ async function loadCloudList(){
   $('cloudCat').innerHTML='<option value="">全部分类</option><option value="__none">未分类</option>'
    +cloudCats.map(c=>`<option value="${esc(c._id)}">${esc(c.name)}</option>`).join('');
   renderCloudList();
- }catch(e){$('cloudList').innerHTML='<div class="hint">加载失败：'+esc(e.message)+'</div>'}
+  $('cloudLoading').classList.add('hide'); // 数据渲染完成后隐藏加载动画
+ }catch(e){$('cloudList').innerHTML='<div class="hint">加载失败：'+esc(e.message)+'</div>';$('cloudLoading').classList.add('hide')}
 }
 $('cloudRefresh').onclick=()=>{cloudPage=1;loadCloudList()};
 $('cloudCat').onchange=()=>{cloudPage=1;renderCloudList()};

@@ -215,6 +215,14 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 .cm-foot{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid #e3e8ed}
 .cm-foot select{flex:1;padding:7px;border:1px solid #ddd;border-radius:7px}
 .cm-body{max-height:60vh;overflow:auto;padding:4px 14px 10px}
+/* 云端方案弹窗：列表固定高度，弹窗打开即为完整高度，避免数据到达后高度跳动 */
+#cloudMain{position:relative}
+#cloudMain #cloudList{height:60vh;max-height:none}
+/* 云端数据加载动画：覆盖弹窗内容区居中展示，与整体 UI 同风格 */
+#cloudLoading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:white;color:#267c75;font-size:14px;z-index:2}
+#cloudLoading.hide{display:none}
+#cloudLoading .spin{width:30px;height:30px;border:3px solid #d8e8e5;border-top-color:#267c75;border-radius:50%;animation:cloudSpin .8s linear infinite}
+@keyframes cloudSpin{to{transform:rotate(360deg)}}
 .cm-row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #f0f2f4;font-size:12px}
 .cm-row b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cm-row .meta{color:#78838d;flex:none}
@@ -228,7 +236,7 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 .cm-tag.off{background:#f1e6e6;color:#b03a2e}
 .cm-tag.cat{background:#e6f2f0;color:#176a65;font-weight:normal}
 /* 原图参考：右上角固定浮动缩略按钮（背景=原图缩略），点击弹窗查看大图 */
-#refThumb{position:absolute;z-index:20;top:10px;right:10px;width:54px;height:42px;border-radius:9px;border:2px solid #fff;box-shadow:0 2px 10px rgba(30,40,50,.35);background-color:#f6f8f9;background-size:cover;background-position:center;padding:0;cursor:pointer}
+#refThumb{position:absolute;z-index:20;top:50px;right:10px;width:50px;height:50px;border-radius:9px;border:2px solid #fff;box-shadow:0 2px 10px rgba(30,40,50,.35);background-color:#f6f8f9;background-size:cover;background-position:center;padding:0;cursor:pointer}
 #refThumb:active{transform:scale(.94)}
 #refMask{position:fixed;inset:0;background:rgba(20,28,36,.35);z-index:60;display:none}
 #refModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:61;background:white;border:1px solid #e3e8ed;border-radius:11px;box-shadow:0 10px 40px rgba(30,40,50,.18);width:clamp(240px,33vw,480px);max-width:94vw;max-height:82vh;display:none;flex-direction:column;overflow:hidden}
