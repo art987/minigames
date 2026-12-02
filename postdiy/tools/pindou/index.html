@@ -15,7 +15,7 @@
   <button id="chartTab">拼豆图纸</button>
  </div>
  <div class="htools">
-  <label class="hbtn primary" for="file" title="上传图片，导入后自动检测像素块并重建">导入新图</label>
+  <label class="hbtn primary" id="importNewBtn" title="上传图片，导入后自动检测像素块并重建">导入新图</label>
   <input id="file" type="file" accept="image/*" style="display:none">
   <button class="hbtn" id="projBtn" title="导入方案：本地文件 / 云端方案">导入方案</button>
   <a class="hbtn link" href="shop.html">商城</a>
@@ -26,7 +26,7 @@
  <div class="compare">
   <div class="view">
    <div class="view-title">① 原始图片</div>
-   <div class="view-body" id="originalView"><label class="upload-hero" for="file"><b>＋ 点击上传图片</b><small>PNG / JPG / WEBP · 导入后自动检测像素块并实时重建</small></label></div>
+   <div class="view-body" id="originalView"><label class="upload-hero" id="uploadHero"><b>＋ 点击上传图片</b><small>PNG / JPG / WEBP · 导入后自动检测像素块并实时重建</small></label></div>
   </div>
   <div class="view">
    <div class="view-title">② 拼豆重建效果</div>
@@ -170,6 +170,19 @@
  <div class="pp-stats" id="ppStats">—</div>
 </div>
 
+<!-- 导入新图确认弹窗：正在编辑时先决定保存与否，点完才打开本地图片选择 -->
+<div id="impMask"></div>
+<div id="impModal">
+ <div class="cm-head"><b>导入新图</b><button type="button" id="impClose" title="取消导入">✕</button></div>
+ <div class="pm-body">
+  <div class="hint" style="margin:0">导入新图会清空当前正在编辑的图纸。是否先保存当前方案？</div>
+  <div class="actions">
+   <button id="impSaveBtn" class="primary">保存修改</button>
+   <button id="impDiscardBtn">不保存修改</button>
+  </div>
+  <div class="hint" id="impMsg"></div>
+ </div>
+</div>
 <!-- 导入方案弹窗（顶栏「导入」按钮） -->
 <div id="projMask"></div>
 <div id="projModal">
@@ -280,26 +293,49 @@ function hex(rgb){
  return '#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
 }
 
+// ===== 导入新图流程：正在编辑时先弹自定义弹窗决定保存与否，之后才打开本地图片选择 =====
+// guard(then)：无方案直接继续；有方案弹「保存修改 / 不保存修改」，用户选择后才执行 then()
+let impThen=null;
+function impGuard(then){
+ if(!result){then();return}
+ impThen=then;
+ $('impMsg').textContent='';
+ $('impMask').classList.add('show');$('impModal').classList.add('show');
+}
+function closeImp(){$('impMask').classList.remove('show');$('impModal').classList.remove('show');impThen=null}
+$('impClose').onclick=closeImp;
+$('impMask').onclick=closeImp; // ✕ 或点遮罩 = 取消整个导入
+$('impSaveBtn').onclick=()=>{
+ const t=impThen; // 先取回调（closeImp 会清空它）
+ const key=edit.projKey;
+ $('impMsg').textContent=key?'正在保存方案修改…':'正在保存新方案…';
+ $('impSaveBtn').disabled=true;$('impDiscardBtn').disabled=true;
+ uploadProjectFiles(key)
+  .then(saved=>{
+   edit.projKey=saved.id;$('saveChanges').disabled=false;updateSaveBtn();
+   $('status').textContent='已保存。';
+   closeImp();
+   if(t)t();
+  })
+  .catch(err=>{
+   $('impMsg').textContent='保存失败：'+err.message+'（可点「不保存修改」放弃，或 ✕ 取消导入）';
+  })
+  .finally(()=>{$('impSaveBtn').disabled=false;$('impDiscardBtn').disabled=false});
+};
+$('impDiscardBtn').onclick=()=>{
+ const t=impThen;
+ closeImp();
+ $('status').textContent='未保存，已放弃当前修改。';
+ if(t)t();
+};
+// 程序打开本地图片选择（导入新图入口统一走这里）
+function openFilePicker(){$('file').click()}
+$('importNewBtn').onclick=()=>impGuard(openFilePicker);
+$('uploadHero').onclick=()=>impGuard(openFilePicker);
+
 $('file').onchange=e=>{
  const f=e.target.files[0];if(!f)return;
- // 正在编辑已有方案时先询问：是否保存当前修改（已保存过的覆盖保存；没保存过的存为新方案）
- if(result&&confirm('导入新图会清空当前编辑的图纸。\n\n是否先保存当前方案？\n确定 = 保存后导入新图；取消 = 不保存，直接导入。')){
-  const key=edit.projKey;
-  $('status').textContent=key?'正在保存方案修改…':'正在保存新方案…';
-  uploadProjectFiles(key)
-   .then(saved=>{
-    edit.projKey=saved.id;$('saveChanges').disabled=false;updateSaveBtn();
-    $('status').textContent='已保存，开始导入新图。';
-    openNewImage(f);
-   })
-   .catch(err=>{
-    if(confirm('保存失败：'+err.message+'\n\n仍要放弃当前修改并导入新图吗？'))openNewImage(f);
-    else $('status').textContent='已取消导入，当前方案保持不变。';
-   });
-  e.target.value='';
-  return;
- }
- openNewImage(f);
+ openNewImage(f); // 保存与否已在弹窗中决定，这里直接进入导入前调整
  e.target.value='';
 };
 // 用选中的文件打开导入前调整弹窗（裁切 / 调色）
@@ -323,33 +359,13 @@ document.addEventListener('paste',e=>{
   $('status').textContent='已有图片在导入调整中，请先「确认导入」或关闭后再粘贴新图。';
   return;
  }
- // 编辑中途粘贴新图：与「导入新图」同样先询问保存
- if(result&&confirm('导入新图会清空当前编辑的图纸。\n\n是否先保存当前方案？\n确定 = 保存后导入新图；取消 = 不保存，直接导入。')){
-  const key=edit.projKey;
-  $('status').textContent=key?'正在保存方案修改…':'正在保存新方案…';
-  uploadProjectFiles(key)
-   .then(saved=>{
-    edit.projKey=saved.id;$('saveChanges').disabled=false;updateSaveBtn();
-    $('status').textContent='已保存，开始导入新图。';
-    const url=URL.createObjectURL(file),im=new Image();
-    im.onload=()=>{URL.revokeObjectURL(url);peOpen(im,file.name||'剪贴板图片.png')};
-    im.onerror=()=>{$('status').textContent='剪贴板图片读取失败'};
-    im.src=url;
-   })
-   .catch(err=>{
-    if(confirm('保存失败：'+err.message+'\n\n仍要放弃当前修改并导入新图吗？')){
-     const url=URL.createObjectURL(file),im=new Image();
-     im.onload=()=>{URL.revokeObjectURL(url);peOpen(im,file.name||'剪贴板图片.png')};
-     im.onerror=()=>{$('status').textContent='剪贴板图片读取失败'};
-     im.src=url;
-    }else $('status').textContent='已取消导入，当前方案保持不变。';
-   });
-  return;
- }
- const url=URL.createObjectURL(file),im=new Image();
- im.onload=()=>{URL.revokeObjectURL(url);peOpen(im,file.name||'剪贴板图片.png')};
- im.onerror=()=>{$('status').textContent='剪贴板图片读取失败'};
- im.src=url;
+ // 编辑中途粘贴新图：与「导入新图」同样先经保存确认弹窗，决定后才进入导入调整
+ impGuard(()=>{
+  const url=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{URL.revokeObjectURL(url);peOpen(im,file.name||'剪贴板图片.png')};
+  im.onerror=()=>{$('status').textContent='剪贴板图片读取失败'};
+  im.src=url;
+ });
 });
 // 载入（可能经过导入前调整的）图片，走检测网格 + 重建流程
 function loadImportedImage(src,name){
@@ -530,6 +546,7 @@ $('peOk').onclick=()=>{
  peClose();
  loadImportedImage(c,pe.name);
  $('status').textContent='图片已按调整结果导入'+(hadCrop?'（含裁剪）':'')+'。';
+ showView('compare'); // 导入后停留在创建设置界面（调整参数，点「下一步」进图纸）
 };
 function drawOriginal(){
  const c=document.createElement('canvas');

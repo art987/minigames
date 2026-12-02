@@ -75,11 +75,11 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 .colorrow .swatch{cursor:pointer}
 .colorrow.brush .swatch{outline:2px solid #278477;outline-offset:1px}
 #palette.replacing .swatch{outline:2px dashed #d97b29}
-/* ===== 导入方案弹窗 / 保存方案弹窗（共用样式体系） ===== */
-#projMask,#saveMask{position:fixed;inset:0;background:rgba(20,28,36,.35);z-index:59;display:none}
-#projMask.show,#saveMask.show{display:block}
-#projModal,#saveModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:white;border:1px solid #e3e8ed;border-radius:11px;box-shadow:0 10px 40px rgba(30,40,50,.18);width:min(420px,94vw);display:none}
-#projModal.show,#saveModal.show{display:block}
+/* ===== 导入新图确认弹窗 / 导入方案弹窗 / 保存方案弹窗（共用样式体系） ===== */
+#projMask,#saveMask,#impMask{position:fixed;inset:0;background:rgba(20,28,36,.35);z-index:59;display:none}
+#projMask.show,#saveMask.show,#impMask.show{display:block}
+#projModal,#saveModal,#impModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:white;border:1px solid #e3e8ed;border-radius:11px;box-shadow:0 10px 40px rgba(30,40,50,.18);width:min(420px,94vw);display:none}
+#projModal.show,#saveModal.show,#impModal.show{display:block}
 .pm-body{padding:14px;display:flex;flex-direction:column;gap:9px}
 .pm-body .field{margin:0}
 .pm-body .field input{flex:1;width:auto;padding:8px;border:1px solid #ddd;border-radius:7px}
