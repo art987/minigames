@@ -11,7 +11,7 @@
 <header>
  <div class="logo">PIXEL <span>BEAD</span> <small style="font-size:11px;color:#89939c">2.1</small></div>
  <div class="viewswitch" id="viewSwitch">
-  <button id="compareTab" class="active">前后对比</button>
+  <button id="compareTab" class="active">创建设置</button>
   <button id="chartTab">拼豆图纸</button>
  </div>
  <div class="htools">
@@ -41,7 +41,7 @@
 
  <div id="chartArea" class="view chart" style="display:none">
   <div id="chartMain">
-   <div class="view-title">拼豆图纸
+   <div class="view-title">
     <span id="editBar">
      <button type="button" data-tool="browse" class="active">浏览</button>
      <button type="button" data-tool="brush">画笔</button>
@@ -132,7 +132,7 @@
   <button type="button" data-pop="color" class="only-compare" title="颜色数量">颜色 <b id="dockColorV">18</b></button>
   <button type="button" data-pop="mode" class="only-compare" title="重建模式">模式 <b id="dockModeV">均衡</b></button>
   <button type="button" id="saveChanges" class="only-chart" disabled style="display:none" title="把当前修改保存回载入的方案（覆盖原版本，不产生新方案）">保存方案修改</button>
-  <button type="button" id="dockSave" class="only-chart" title="创建图纸第一步：命名、选分类、写简介，并可一键推送到商城">创建设置</button>
+  <button type="button" id="dockSave" class="only-chart" title="当前编辑另存为一个新方案（可分类、推送商城）">存为新方案</button>
   <button type="button" id="dockPal" class="only-chart" title="展开颜色统计">颜色统计</button>
   <button type="button" data-pop="export" title="导出数据">导出</button>
  </div>
@@ -537,7 +537,7 @@ function drawOriginalSide(){
  function applyMin(){
   side.classList.toggle('min',sideMin);
   $('sideMinBtn').textContent=sideMin?'+':'−';
-  if(sideMin)side.style.height=''; // 收起时高度自适应
+  if(sideMin){side.style.height='';side.style.width=''} // 收起时清掉拉伸残留的内联宽高，宽度完全收缩
  }
  applyMin();
  $('sideMinBtn').onclick=e=>{
@@ -1609,6 +1609,36 @@ window.addEventListener('pointerup',e=>{
  painting=false;edit._stroke=false;edit.cropDrag=null;
  if(e.pointerType==='touch'){hoverEvt=null;updateBrushGhost()} // 触摸无 hover：抬手后隐藏笔触预览框
 });
+// 手机端双指手势：捏合=缩放单格尺寸，双指移动=平移画布；双指按下立即取消单指绘制/框选状态
+(function(){
+ const cv=$('chartView');let pz=null;
+ cv.addEventListener('touchstart',e=>{
+  if(e.touches.length===2){
+   const t=e.touches;
+   pz={d0:Math.hypot(t[1].clientX-t[0].clientX,t[1].clientY-t[0].clientY)||1,
+       c0:+$('cellSize').value||24,
+       mx0:(t[0].clientX+t[1].clientX)/2,my0:(t[0].clientY+t[1].clientY)/2,
+       sl:cv.scrollLeft,st:cv.scrollTop};
+   painting=false;edit._stroke=false;edit.cropDrag=null;
+   hoverEvt=null;updateBrushGhost();
+   e.preventDefault();
+  }
+ },{passive:false});
+ cv.addEventListener('touchmove',e=>{
+  if(!pz||e.touches.length!==2)return;
+  const t=e.touches;
+  const d=Math.hypot(t[1].clientX-t[0].clientX,t[1].clientY-t[0].clientY)||1;
+  const mx=(t[0].clientX+t[1].clientX)/2,my=(t[0].clientY+t[1].clientY)/2;
+  const nc=clamp(Math.round(pz.c0*d/pz.d0),2,48); // 拉开放大 / 内聚缩小
+  if(nc!==+$('cellSize').value){$('cellSize').value=nc;chartAutoFit=false;drawChart()}
+  cv.scrollLeft=pz.sl-(mx-pz.mx0); // 中点位移反向滚动 = 拖动画布
+  cv.scrollTop=pz.st-(my-pz.my0);
+  e.preventDefault();
+ },{passive:false});
+ const end=e=>{if(!e.touches||e.touches.length<2)pz=null};
+ cv.addEventListener('touchend',end);
+ cv.addEventListener('touchcancel',end);
+})();
 // 确认裁剪：严格按格子整行整列切分，绝不出现半格
 $('applyCrop').onclick=()=>{
  if(!result||!edit.cropRect)return;
