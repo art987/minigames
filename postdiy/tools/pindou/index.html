@@ -107,12 +107,14 @@
     <button type="button" id="cancelExpand">取消</button>
     <span id="expandWarn"></span>
    </div>
-   <!-- 画笔/橡皮大小浮动弹窗：选中画笔或橡皮时弹出，宽滑杆方便手指拖动，3 秒无操作自动消失 -->
+   <!-- 画笔/橡皮大小浮动弹窗：跟随当前工具按钮下方弹出；滑杆 + 快捷数字；画笔/橡皮各自记忆大小；3 秒无操作自动消失 -->
    <div id="brushPop">
-    <label for="brushSize">大小</label>
-    <input id="brushRange" type="range" min="1" max="10" step="1" value="1" title="拖动调整画笔大小">
+    <label>大小</label>
+    <input id="brushRange" type="range" min="1" max="30" step="1" value="1" title="拖动调整大小">
     <b id="brushPopV">1×1</b>
-    <input id="brushSize" type="number" value="1" min="1" max="10" style="display:none">
+    <div class="bp-quick">
+     <button type="button" data-bv="1">1</button><button type="button" data-bv="2">2</button><button type="button" data-bv="4">4</button><button type="button" data-bv="8">8</button><button type="button" data-bv="12">12</button><button type="button" data-bv="20">20</button><button type="button" data-bv="30">30</button>
+    </div>
    </div>
    <div class="view-body" id="chartView" style="justify-content:flex-start;align-items:flex-start"><div id="brushGhost"></div></div>
   </div>
@@ -268,7 +270,7 @@ let image=null,sourceCanvas=null,sourceData=null,result=null,candidates=[],gridD
 let sourceName='原图';
 // 方案编辑器状态：tool 工具 / brush 画笔颜色id / cropStart·cropRect 裁剪选区 / cropDrag 裁剪拖拽状态 /
 // undo·redo 网格快照栈 / replaceSrc 待替换颜色id / cell·margin·top·chartCanvas 供坐标换算
-let edit={tool:'browse',brush:null,brushSize:1,cropStart:null,cropRect:null,cropDrag:null,selStart:null,selectRect:null,undo:[],redo:[],replaceSrc:null,cell:0,margin:0,top:0,chartCanvas:null,highlight:null};
+let edit={tool:'browse',brush:null,brushSizes:{brush:1,eraser:1},cropStart:null,cropRect:null,cropDrag:null,selStart:null,selectRect:null,undo:[],redo:[],replaceSrc:null,cell:0,margin:0,top:0,chartCanvas:null,highlight:null};
 // 调色板排序：color=按色环/饱和度/明暗（相近色相邻，便于合并替换）；count=按数量
 let paletteSort='color';
 
@@ -1442,7 +1444,7 @@ function setTool(t){
  }
  $('chartView').style.cursor=chartBaseCursor();
  if(t!=='brush'&&t!=='eraser'){hoverEvt=null;updateBrushGhost()}
- updateBrushInfo();updateEditBar();
+ updateBrushInfo();updateEditBar();updateToolBtnSizes();
  if(result)drawChart();
 }
 $('editBar').addEventListener('click',e=>{
@@ -1507,7 +1509,7 @@ function canvasCell(e){
 // 画笔/橡皮按设定大小绘制方形区域（以点击格为中心，1=单格）
 let painting=false;
 function brushArea(cell){
- const s=clamp(+$('brushSize').value||1,1,10);
+ const s=brushSizeVal();
  const r=Math.floor((s-1)/2);
  return {x0:cell.x-r,y0:cell.y-r,x1:cell.x-r+s-1,y1:cell.y-r+s-1};
 }
@@ -1732,7 +1734,6 @@ $('applyCrop').onclick=()=>{
 };
 $('cancelCrop').onclick=()=>setTool('browse');
 // ===== 框选区域：填充颜色 / 清除颜色 / 取消选区 =====
-function brushSizeVal(){return clamp(+$('brushSize').value||1,1,10)}
 function fillSelection(fillId){
  if(!result||!edit.selectRect)return;
  const r=normRect(edit.selectRect);
@@ -1752,31 +1753,54 @@ $('clearSel').onclick=()=>{
  $('status').textContent='已清除选区颜色。';
 };
 $('cancelSel').onclick=()=>setTool('browse');
-// 画笔/橡皮大小：浮动滑杆弹窗（宽滑杆方便手指拖动），拖动与输入同步，3 秒无操作自动消失
+// 画笔/橡皮大小：各自独立记忆（edit.brushSizes）；滑杆 + 快捷数字直接点选；
+// 弹窗跟随当前工具按钮下方弹出，3 秒无操作自动消失，操作中自动重置计时
 let brushPopTimer=null;
-function syncBrushPop(){
- const v=brushSizeVal();
- $('brushRange').value=v;$('brushPopV').textContent=v+'×'+v;$('brushSize').value=v;
+function brushSizeVal(){return clamp(edit.brushSizes[edit.tool]||1,1,30)}
+function updateToolBtnSizes(){
+ const bb=$('editBar').querySelector('[data-tool=brush]'),ee=$('editBar').querySelector('[data-tool=eraser]');
+ if(bb)bb.textContent='画笔('+edit.brushSizes.brush+')';
+ if(ee)ee.textContent='橡皮('+edit.brushSizes.eraser+')';
 }
-function showBrushPop(){
- syncBrushPop();
- $('brushPop').classList.add('show');
- clearTimeout(brushPopTimer);
- brushPopTimer=setTimeout(()=>$('brushPop').classList.remove('show'),3000);
-}
-function hideBrushPop(){$('brushPop').classList.remove('show');clearTimeout(brushPopTimer)}
-$('brushRange').addEventListener('input',()=>{
- $('brushSize').value=$('brushRange').value;
- $('brushSize').dispatchEvent(new Event('change'));
- syncBrushPop();
- // 拖动中重置计时，连续调节不中断
- clearTimeout(brushPopTimer);
- brushPopTimer=setTimeout(()=>$('brushPop').classList.remove('show'),3000);
-});
-$('brushSize').addEventListener('change',()=>{
- const v=brushSizeVal();$('brushSize').value=v;
+function setBrushSize(v){
+ v=clamp(Math.round(v)||1,1,30);
+ edit.brushSizes[edit.tool]=v;
+ $('brushRange').value=v;$('brushPopV').textContent=v+'×'+v;
+ $('brushPop').querySelectorAll('.bp-quick button').forEach(b=>b.classList.toggle('active',+b.dataset.bv===v));
+ updateToolBtnSizes();updateBrushGhost();
  if(edit.tool==='brush'||edit.tool==='eraser')
   $('status').textContent='画笔大小已设为 '+v+'×'+v+'。';
+}
+function touchBrushPopTimer(){
+ clearTimeout(brushPopTimer);
+ brushPopTimer=setTimeout(()=>$('brushPop').classList.remove('show'),3000);
+}
+function showBrushPop(){
+ const p=$('brushPop');
+ const v=brushSizeVal();
+ $('brushRange').value=v;$('brushPopV').textContent=v+'×'+v;
+ p.querySelectorAll('.bp-quick button').forEach(b=>b.classList.toggle('active',+b.dataset.bv===v));
+ p.classList.add('show');
+ placeBrushPop();
+ // 首次进入视图后布局还会稳定一次（画布 fit 等），再校正一次位置
+ requestAnimationFrame(()=>requestAnimationFrame(placeBrushPop));
+ touchBrushPopTimer();
+}
+// 弹窗定位：当前工具按钮正下方，左缘对齐，防超出视口
+function placeBrushPop(){
+ const p=$('brushPop');
+ if(!p.classList.contains('show'))return;
+ const btn=$('editBar').querySelector('[data-tool="'+edit.tool+'"]');
+ if(!btn)return;
+ const r=btn.getBoundingClientRect(),pr=p.getBoundingClientRect();
+ const left=Math.max(8,Math.min(r.left,innerWidth-pr.width-8));
+ p.style.left=left+'px';p.style.top=(r.bottom+6)+'px';
+}
+function hideBrushPop(){$('brushPop').classList.remove('show');clearTimeout(brushPopTimer)}
+$('brushRange').addEventListener('input',()=>{setBrushSize(+$('brushRange').value);touchBrushPopTimer()});
+$('brushPop').addEventListener('click',e=>{
+ const b=e.target.closest('.bp-quick button');if(!b)return;
+ setBrushSize(+b.dataset.bv);touchBrushPopTimer();
 });
 
 // ===== 扩展画布：预设模板直接选择 + 步长 10 微调，尺寸校验后原内容自动居中 =====
