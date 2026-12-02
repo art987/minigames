@@ -23,11 +23,9 @@
 <section id="compare">
  <div class="compare">
   <div class="view">
-   <div class="view-title">① 原始图片</div>
    <div class="view-body" id="originalView"><label class="upload-hero" id="uploadHero"><b>＋ 点击上传图片</b><small>支持ctrl+v <br>像素图智能识别</small></label></div>
   </div>
   <div class="view">
-   <div class="view-title">② 拼豆重建效果</div>
    <div class="view-body" id="resultView">等待重建</div>
   </div>
  </div>
@@ -434,13 +432,16 @@ function peSyncLabels(){
  $('peBriV').textContent=$('peBri').value+'%';
 }
 function peOpen(src,name){
- pe.src=src;pe.name=name;pe.crop=null;pe.drag=null;
+ pe.src=src;pe.name=name;pe.drag=null;
+ // 默认显示 96% 高宽的居中裁剪框，用户可直接拖锚点/选区微调，不需要再手动框选
+ pe.crop=peDefaultCrop();
  $('peSat').value=100;$('peCon').value=100;$('peBri').value=100;
  peSyncLabels();
  $('preEditModal').classList.add('show'); // 先显示才能取到容器宽度
  peRender();
  requestAnimationFrame(()=>$('preEditModal').classList.add('visible'));
- $('status').textContent='请在弹窗中裁剪/调整图片，点「确认导入」后生效。';
+ $('status').textContent='已按 96% 高宽给出默认裁剪框，可直接拖动锚点调整后点「确认导入」。';
+ peResetStatus();
 }
 function peClose(){
  const m=$('preEditModal');
@@ -552,11 +553,21 @@ window.addEventListener('pointerup',e=>{
  }
  peRender();
 });
+// 默认裁剪框：96% 高宽居中
+function peDefaultCrop(){
+ const w=pe.src.naturalWidth||pe.src.width,h=pe.src.naturalHeight||pe.src.height;
+ const dx=Math.round(w*0.02),dy=Math.round(h*0.02);
+ return {x0:dx,y0:dy,x1:w-dx,y1:h-dy};
+}
+function peResetStatus(){
+ const r=peCropRect();
+ $('peStatus').textContent='裁剪区域 '+Math.round(r.x1-r.x0)+' × '+Math.round(r.y1-r.y0)+' px；拖动锚点可微调，拖动选区内可整体移动，点「全图」取消裁剪。';
+}
 $('peReset').onclick=()=>{
- pe.crop=null;
+ pe.crop=peDefaultCrop(); // 重置回到打开时的默认 96% 裁剪框
  $('peSat').value=100;$('peCon').value=100;$('peBri').value=100;
  peSyncLabels();peRender();
- $('peStatus').textContent='已重置全部调整。';
+ peResetStatus();
 };
 $('peFull').onclick=()=>{pe.crop=null;peRender();$('peStatus').textContent='已取消裁剪，使用整张图片。'};
 $('peClose').onclick=()=>{peClose();$('status').textContent='已取消导入。'};
