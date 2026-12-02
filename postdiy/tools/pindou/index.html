@@ -136,7 +136,7 @@
   <button type="button" id="saveChanges" class="only-chart" disabled style="display:none" title="把当前修改保存回载入的方案（覆盖原版本，不产生新方案）">保存方案修改</button>
   <button type="button" id="dockSave" class="only-chart" title="当前编辑另存为一个新方案（可分类、推送商城）">存为新方案</button>
   <button type="button" id="dockPal" class="only-chart" title="展开颜色统计">颜色统计</button>
-  <button type="button" data-pop="export" title="导出数据">导出</button>
+  <button type="button" data-pop="export" class="only-chart" title="导出数据">导出</button>
  </div>
 </div>
 <!-- 图纸显示设置：全部使用默认值（隐藏保留供 JS 读取） -->
@@ -282,11 +282,32 @@ function hex(rgb){
 
 $('file').onchange=e=>{
  const f=e.target.files[0];if(!f)return;
+ // 正在编辑已有方案时先询问：是否保存当前修改（已保存过的覆盖保存；没保存过的存为新方案）
+ if(result&&confirm('导入新图会清空当前编辑的图纸。\n\n是否先保存当前方案？\n确定 = 保存后导入新图；取消 = 不保存，直接导入。')){
+  const key=edit.projKey;
+  $('status').textContent=key?'正在保存方案修改…':'正在保存新方案…';
+  uploadProjectFiles(key)
+   .then(saved=>{
+    edit.projKey=saved.id;$('saveChanges').disabled=false;updateSaveBtn();
+    $('status').textContent='已保存，开始导入新图。';
+    openNewImage(f);
+   })
+   .catch(err=>{
+    if(confirm('保存失败：'+err.message+'\n\n仍要放弃当前修改并导入新图吗？'))openNewImage(f);
+    else $('status').textContent='已取消导入，当前方案保持不变。';
+   });
+  e.target.value='';
+  return;
+ }
+ openNewImage(f);
+ e.target.value='';
+};
+// 用选中的文件打开导入前调整弹窗（裁切 / 调色）
+function openNewImage(f){
  const url=URL.createObjectURL(f),im=new Image();
  im.onload=()=>{URL.revokeObjectURL(url);peOpen(im,f.name)}; // 先进入导入前调整弹窗
  im.src=url;
- e.target.value='';
-};
+}
 // 全局 Ctrl+V：剪贴板里有图片时直接进入导入前调整（裁切/调色）流程
 document.addEventListener('paste',e=>{
  const items=e.clipboardData&&e.clipboardData.items;
@@ -300,6 +321,29 @@ document.addEventListener('paste',e=>{
  // 已有图片在导入调整中时不覆盖，避免打断当前操作
  if($('preEditModal').classList.contains('show')){
   $('status').textContent='已有图片在导入调整中，请先「确认导入」或关闭后再粘贴新图。';
+  return;
+ }
+ // 编辑中途粘贴新图：与「导入新图」同样先询问保存
+ if(result&&confirm('导入新图会清空当前编辑的图纸。\n\n是否先保存当前方案？\n确定 = 保存后导入新图；取消 = 不保存，直接导入。')){
+  const key=edit.projKey;
+  $('status').textContent=key?'正在保存方案修改…':'正在保存新方案…';
+  uploadProjectFiles(key)
+   .then(saved=>{
+    edit.projKey=saved.id;$('saveChanges').disabled=false;updateSaveBtn();
+    $('status').textContent='已保存，开始导入新图。';
+    const url=URL.createObjectURL(file),im=new Image();
+    im.onload=()=>{URL.revokeObjectURL(url);peOpen(im,file.name||'剪贴板图片.png')};
+    im.onerror=()=>{$('status').textContent='剪贴板图片读取失败'};
+    im.src=url;
+   })
+   .catch(err=>{
+    if(confirm('保存失败：'+err.message+'\n\n仍要放弃当前修改并导入新图吗？')){
+     const url=URL.createObjectURL(file),im=new Image();
+     im.onload=()=>{URL.revokeObjectURL(url);peOpen(im,file.name||'剪贴板图片.png')};
+     im.onerror=()=>{$('status').textContent='剪贴板图片读取失败'};
+     im.src=url;
+    }else $('status').textContent='已取消导入，当前方案保持不变。';
+   });
   return;
  }
  const url=URL.createObjectURL(file),im=new Image();
@@ -857,6 +901,7 @@ function rebuild(){
    result.palette=result.palette.filter(p=>p.count>0);
    edit.brush=result.palette[0]?result.palette[0].id:null;
    chartAutoFit=true; // 新内容进入，下次进入图纸视图重新自动适配整图
+   edit.projKey=null; // 新图是新方案：解除与旧云端方案的关联，避免误覆盖
    updateSaveBtn(); // 「下一步」从置灰变为可点（新建流程可进入图纸/返回参数）
    $('saveProj').disabled=false;
    render();
