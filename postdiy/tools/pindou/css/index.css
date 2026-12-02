@@ -20,7 +20,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 /* ===== 中间工作台 ===== */
 main#stage{flex:1;min-height:0;overflow:auto;padding:12px;max-width:1500px;width:100%;margin:0 auto;display:flex;flex-direction:column}
 #compare{flex:1;min-height:0;display:flex;flex-direction:column}
-.compare{flex:1;min-height:0;display:grid;grid-template-columns:1fr;gap:10px}
+.compare{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:10px} /* 手机/电脑都左右排布 */
 .view{background:#edf0f2;border-radius:9px;overflow:auto;min-width:0;display:flex;flex-direction:column}
 .view-title{background:#f7f8f9;padding:8px 10px;font-weight:bold;font-size:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:none}
 .view-body{flex:1;min-height:200px;display:flex;align-items:center;justify-content:center;padding:8px;overflow:auto}
@@ -49,9 +49,7 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 #dockPop .pop{display:none;align-items:center;gap:8px;flex-wrap:wrap;max-width:min(560px,86vw)}
 #dockPop .pop.show{display:flex}
 .pop-label{font-size:12px;color:#596572}
-/* ===== 颜色统计：胶囊小按钮 + 竖条色卡面板 ===== */
-#palFab{position:fixed;right:16px;bottom:84px;padding:9px 14px;border-radius:999px;background:white;border:1px solid #d5dde3;box-shadow:0 4px 16px rgba(30,40,50,.25);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:bold;color:#267c75;cursor:grab;z-index:40;user-select:none;-webkit-user-select:none;touch-action:none;white-space:nowrap}
-#palFab:active{cursor:grabbing}
+/* ===== 颜色统计：竖条色卡面板（由底部 dock 按钮唤起） ===== */
 #palPanel{position:fixed;width:236px;max-height:min(62vh,480px);background:white;border:1px solid #d5dde3;border-radius:11px;box-shadow:0 8px 30px rgba(30,40,50,.28);z-index:41;display:flex;flex-direction:column;overflow:hidden}
 .pp-head{display:flex;align-items:center;gap:6px;padding:8px 9px;border-bottom:1px solid #edf0f2;flex:none;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
 .pp-head b{font-size:13px}
@@ -74,11 +72,11 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 .colorrow .swatch{cursor:pointer}
 .colorrow.brush .swatch{outline:2px solid #278477;outline-offset:1px}
 #palette.replacing .swatch{outline:2px dashed #d97b29}
-/* ===== 方案管理弹窗（复用云端弹窗样式体系） ===== */
-#projMask{position:fixed;inset:0;background:rgba(20,28,36,.35);z-index:59;display:none}
-#projMask.show{display:block}
-#projModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:white;border:1px solid #e3e8ed;border-radius:11px;box-shadow:0 10px 40px rgba(30,40,50,.18);width:min(420px,94vw);display:none}
-#projModal.show{display:block}
+/* ===== 导入方案弹窗 / 保存方案弹窗（共用样式体系） ===== */
+#projMask,#saveMask{position:fixed;inset:0;background:rgba(20,28,36,.35);z-index:59;display:none}
+#projMask.show,#saveMask.show{display:block}
+#projModal,#saveModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:white;border:1px solid #e3e8ed;border-radius:11px;box-shadow:0 10px 40px rgba(30,40,50,.18);width:min(420px,94vw);display:none}
+#projModal.show,#saveModal.show{display:block}
 .pm-body{padding:14px;display:flex;flex-direction:column;gap:9px}
 .pm-body .field{margin:0}
 .pm-body .field input{flex:1;width:auto;padding:8px;border:1px solid #ddd;border-radius:7px}
@@ -155,9 +153,8 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 #chartSideBody{max-height:340px;overflow:auto;padding:8px}
 #chartSideBody canvas{image-rendering:auto;max-width:100%;height:auto;display:block;margin:0 auto}
 #brushSizeCtl{display:none;align-items:center;gap:3px;font-size:11px;color:#596572}
-/* ===== 自适应：电脑端对比界面左右两列 ===== */
+/* ===== 自适应 ===== */
 @media(min-width:760px){
- .compare{grid-template-columns:1fr 1fr}
  .view-body{min-height:260px}
 }
 @media(max-width:520px){

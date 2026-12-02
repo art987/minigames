@@ -17,7 +17,7 @@
  <div class="htools">
   <label class="hbtn primary" for="file" title="上传图片，导入后自动检测像素块并重建">＋图片</label>
   <input id="file" type="file" accept="image/*" style="display:none">
-  <button class="hbtn" id="projBtn" title="方案管理：保存 / 导出 / 导入 / 云端方案">方案</button>
+  <button class="hbtn" id="projBtn" title="导入方案：本地文件 / 云端方案">导入</button>
   <button class="hbtn primary" id="saveChanges" style="display:none" title="把当前修改保存回载入的方案（覆盖原版本，不产生新方案）">保存修改</button>
   <a class="hbtn link" href="shop.html">商城</a>
  </div>
@@ -128,9 +128,11 @@
   </div>
  </div>
  <div class="dock-bar">
-  <button type="button" data-pop="grid" title="网格列数 / 行数">网格 <b id="dockGridV">—</b></button>
-  <button type="button" data-pop="color" title="颜色数量">颜色 <b id="dockColorV">18</b></button>
-  <button type="button" data-pop="mode" title="重建模式">模式 <b id="dockModeV">均衡</b></button>
+  <button type="button" data-pop="grid" class="only-compare" title="网格列数 / 行数">网格 <b id="dockGridV">—</b></button>
+  <button type="button" data-pop="color" class="only-compare" title="颜色数量">颜色 <b id="dockColorV">18</b></button>
+  <button type="button" data-pop="mode" class="only-compare" title="重建模式">模式 <b id="dockModeV">均衡</b></button>
+  <button type="button" id="dockPal" title="展开颜色统计">颜色统计</button>
+  <button type="button" id="dockSave" title="保存方案到云端（可分类、推送商城）">保存方案</button>
   <button type="button" data-pop="export" title="导出数据">导出</button>
  </div>
 </div>
@@ -142,12 +144,11 @@
  <input type="checkbox" id="showCoord" checked>
 </div>
 
-<!-- 颜色统计：胶囊小按钮（可拖动）↔ 竖条色卡面板 -->
-<div id="palFab" title="拖动移动 · 点击展开颜色统计">颜色统计</div>
+<!-- 颜色统计竖条面板：由底部「颜色统计」按钮唤起，「−」收起后从底部按钮再次打开 -->
 <div id="palPanel" style="display:none">
  <div class="pp-head" title="拖动可移动面板">
   <b>颜色</b><span id="ppCount" class="hint" style="margin:0"></span>
-  <button type="button" id="palMinBtn" title="缩小为小按钮">−</button>
+  <button type="button" id="palMinBtn" title="收起面板">−</button>
  </div>
  <div class="pp-tools">
   <div class="seg" id="paletteSeg" title="排序方式">
@@ -166,20 +167,38 @@
  <div class="pp-stats" id="ppStats">—</div>
 </div>
 
-<!-- 方案管理弹窗 -->
+<!-- 导入方案弹窗（顶栏「导入」按钮） -->
 <div id="projMask"></div>
 <div id="projModal">
- <div class="cm-head"><b>方案管理</b><button type="button" id="projClose" title="关闭">✕</button></div>
+ <div class="cm-head"><b>导入方案</b><button type="button" id="projClose" title="关闭">✕</button></div>
+ <div class="pm-body">
+  <button id="importProj">导入本地方案文件</button>
+  <button id="cloudBtn">导入云端方案</button>
+  <input id="projFile" type="file" accept=".json,application/json" style="display:none">
+  <div class="hint">本地方案文件为 .pbproj.json；云端方案包含商城全部公开方案与后台已登录的私有方案。</div>
+ </div>
+</div>
+
+<!-- 保存方案弹窗（底部 dock「保存方案」按钮） -->
+<div id="saveMask"></div>
+<div id="saveModal">
+ <div class="cm-head"><b>保存方案到云端</b><button type="button" id="saveClose" title="关闭">✕</button></div>
  <div class="pm-body">
   <div class="field"><label>方案名称</label><input id="projName" placeholder="未命名方案"></div>
-  <div class="actions">
-   <button id="saveProj" disabled>保存方案（云端）</button>
-   <button id="exportProj" disabled>导出文件</button>
+  <div class="field"><label>分类</label>
+   <select id="catSel" style="flex:1;padding:8px;border:1px solid #ddd;border-radius:7px"><option value="">未分类</option></select>
+   <button type="button" id="catNewBtn" title="新建分类">＋</button>
   </div>
-  <button id="importProj">导入方案文件</button>
-  <button id="cloudBtn">云端方案…</button>
-  <input id="projFile" type="file" accept=".json,application/json" style="display:none">
-  <div class="hint">方案保存到云端（默认私有，需在商城后台上架才对外可见），也可导出 .pbproj.json 分享。</div>
+  <div class="field" id="catNewRow" style="display:none"><label>新分类</label>
+   <input id="catNewName" placeholder="输入分类名称" style="flex:1;padding:8px;border:1px solid #ddd;border-radius:7px">
+   <button type="button" id="catNewOk" class="primary">确定</button>
+  </div>
+  <div class="field" style="align-items:flex-start"><label style="padding-top:8px">简介</label>
+   <textarea id="introVal" rows="2" placeholder="一句话介绍这个方案（商城展示用）" style="flex:1;padding:8px;border:1px solid #ddd;border-radius:7px;font:inherit"></textarea>
+  </div>
+  <label class="hint" style="margin:0;display:flex;align-items:center;gap:6px"><input type="checkbox" id="pushShop"> 推送到商城（勾选后立即对所有人可见，也可稍后在商城后台上架）</label>
+  <button id="saveProj" class="primary" disabled style="margin-top:6px">保存方案到云端</button>
+  <div class="hint" id="saveMsg"></div>
  </div>
 </div>
 
@@ -811,7 +830,7 @@ function rebuild(){
    result.palette=result.palette.filter(p=>p.count>0);
    edit.brush=result.palette[0]?result.palette[0].id:null;
    chartAutoFit=true; // 新内容进入，下次进入图纸视图重新自动适配整图
-   $('saveProj').disabled=false;$('exportProj').disabled=false;
+   $('saveProj').disabled=false;
    render();
    ['json','csv','png','rawPng'].forEach(id=>$(id).disabled=false);
    $('status').textContent='重建完成。'+(gridDetect&&gridDetect.cols===cols&&gridDetect.rows===rows?'网格已与原图像素块精确对齐。':'');
@@ -962,6 +981,9 @@ function showView(v){
  $('chartArea').style.display=v==='chart'?'flex':'none';
  $('compareTab').classList.toggle('active',v==='compare');
  $('chartTab').classList.toggle('active',v==='chart');
+ // 底部 dock：网格/颜色/模式三个重建参数按钮只在前后对比界面显示（导入调整用）；
+ // 颜色统计/保存方案/导出两个界面常驻
+ document.querySelectorAll('#dock .only-compare').forEach(b=>b.style.display=v==='compare'?'':'none');
  if(v==='chart'){drawOriginalSide();if(chartAutoFit)fitChart()} // 每次进入图纸视图自动适配整图可见
 }
 $('compareTab').onclick=()=>showView('compare');
@@ -1049,34 +1071,70 @@ async function fetchProjectData(fileUrl,id){
   return d.project;
  }
 }
-// 上传当前方案到云端（新建或覆盖同 id），返回 {id,projUrl}
+// 上传当前方案到云端（新建或覆盖同 id），extra 携带分类/简介/推送商城等元数据
 // 缩略图不再单独上传：商城/后台均由方案 JSON 实时渲染效果图
-async function uploadProjectFiles(id){
+async function uploadProjectFiles(id,extra){
+ extra=extra||{};
+ const base={name:projName(),intro:(($('introVal')&&$('introVal').value)||'').trim().slice(0,500),
+  categoryId:(($('catSel')&&$('catSel').value)||''),online:!!($('pushShop')&&$('pushShop').checked),...extra};
  const meta=await callFn('pindou-upload-token',id
   ?{action:'tokenForProject',id}
-  :{action:'createProject',name:projName(),time:Date.now(),cols:result.cols,rows:result.rows,colorCount:result.palette.length});
+  :{action:'createProject',time:Date.now(),cols:result.cols,rows:result.rows,colorCount:result.palette.length,...base});
  await qiniuPut(meta.uploadUrl,meta.projToken,meta.projKey,new Blob([projectJSON()],{type:'application/json'}));
  await callFn('pindou-upload-token',{action:'commitProject',id:meta.id,projUrl:meta.projUrl,
-  name:projName(),cols:result.cols,rows:result.rows,colorCount:result.palette.length});
+  cols:result.cols,rows:result.rows,colorCount:result.palette.length,...base});
  return {id:meta.id,projUrl:meta.projUrl};
 }
+/* ===== 保存方案弹窗：名称 + 分类（可随时新建） + 简介 + 推送商城 ===== */
+let saveCats=[];
+function openSaveModal(){
+ if(!result){$('status').textContent='请先上传图片重建或导入方案。';return}
+ $('saveMask').classList.add('show');$('saveModal').classList.add('show');
+ $('saveMsg').textContent='';
+ // 拉取分类列表（catalog 含全部分类）
+ callFn('pindou-catalog',{}).then(d=>{
+  saveCats=d.categories||[];
+  const cur=$('catSel').value;
+  $('catSel').innerHTML='<option value="">未分类</option>'+saveCats.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  if(cur)$('catSel').value=cur;
+ }).catch(()=>{});
+ $('saveProj').disabled=!result;
+}
+$('dockSave').onclick=openSaveModal;
+function closeSave(){$('saveMask').classList.remove('show');$('saveModal').classList.remove('show')}
+$('saveClose').onclick=closeSave;
+$('saveMask').onclick=closeSave;
+// 新建分类：展开输入行，确定后立即创建并选中
+$('catNewBtn').onclick=()=>{const r=$('catNewRow');r.style.display=r.style.display==='none'?'flex':'none';if(r.style.display==='flex')$('catNewName').focus()};
+$('catNewOk').onclick=async()=>{
+ const name=$('catNewName').value.trim();
+ if(!name){$('saveMsg').textContent='请输入分类名称';return}
+ $('catNewOk').disabled=true;
+ try{
+  const d=await callFn('pindou-upload-token',{action:'createCategory',name});
+  if(!saveCats.some(c=>c.id===d.id)){saveCats.push({id:d.id,name:d.name||name})}
+  $('catSel').innerHTML='<option value="">未分类</option>'+saveCats.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  $('catSel').value=d.id;
+  $('catNewRow').style.display='none';$('catNewName').value='';
+  $('saveMsg').textContent='分类「'+(d.name||name)+'」已'+(d.existed?'选中（同名已存在）':'创建')+'。';
+ }catch(e){$('saveMsg').textContent='创建分类失败：'+e.message}
+ $('catNewOk').disabled=false;
+};
 $('saveProj').onclick=async()=>{
  if(!result)return;
  pruneForSave(); // 清掉数量为 0 的颜色后再保存
- $('saveProj').disabled=true;$('status').textContent='正在保存到云端…';
+ $('saveProj').disabled=true;$('saveMsg').textContent='正在保存到云端…';
  try{
   const saved=await uploadProjectFiles(null);
-  edit.projKey=saved.id;$('saveChanges').disabled=false;$('saveChanges').style.display=''; // 保存后可继续「保存修改」覆盖
-  $('status').textContent='已保存到云端（默认私有，需在商城后台手动上架才对外可见）。';
+  $('projMask').classList.remove('show');$('saveModal').classList.remove('show');
+  edit.projKey=saved.id;
+  $('saveChanges').disabled=false;$('saveChanges').style.display=''; // 保存后可继续「保存修改」覆盖
+  $('status').textContent=$('pushShop').checked?'已保存到云端并推送到商城。':'已保存到云端（私有，勾选「推送到商城」后对所有人可见）。';
+  closeSave();
  }catch(e){
-  $('status').textContent='保存失败：'+e.message;
+  $('saveMsg').textContent='保存失败：'+e.message;
  }
  $('saveProj').disabled=false;
-};
-$('exportProj').onclick=()=>{
- if(!result)return;
- pruneForSave(); // 导出文件同样不携带未使用的颜色
- download(new Blob([projectJSON()],{type:'application/json'}),projName()+'.pbproj.json');
 };
 // 保存修改：把当前编辑覆盖写回云端原方案（同 id），不产生两份版本
 $('saveChanges').onclick=async()=>{
@@ -1117,7 +1175,7 @@ function loadProject(data,key){
  $('cols').value=result.cols;$('rows').value=result.rows;
  $('projName').value=data.name||'';
  $('fileInfo').textContent='已载入方案「'+(data.name||'未命名')+'」'+(data.source&&data.source.dataUrl?'（含原图参考）':'');
- ['json','csv','png','rawPng','saveProj','exportProj'].forEach(id=>$(id).disabled=false);
+ ['json','csv','png','rawPng','saveProj'].forEach(id=>$(id).disabled=false);
  // 方案可能已被编辑过：锁定重建参数，防止重建覆盖方案内容
  setRebuildEnabled(false);
  // 来自本地方案列表（有 key）时允许「保存修改」覆盖原方案；导入文件则无原方案可覆盖
@@ -1763,8 +1821,8 @@ $('paletteSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
 setTool('browse');
 syncDockLabels();
 
-// ===== 底部 dock 弹层：点按钮在其上方弹出选项排，互斥显示 =====
-document.querySelectorAll('.dock-bar button').forEach(b=>b.onclick=()=>{
+// ===== 底部 dock 弹层：点参数按钮在其上方弹出选项排，互斥显示（只绑带 data-pop 的按钮）=====
+document.querySelectorAll('.dock-bar button[data-pop]').forEach(b=>b.onclick=()=>{
  const name=b.dataset.pop,pop=$('dockPop');
  const cur=pop.style.display!=='none'&&pop.querySelector('.pop.show');
  closeDockPop();
@@ -1795,43 +1853,32 @@ function closeProj(){$('projMask').classList.remove('show');$('projModal').class
 $('projClose').onclick=closeProj;
 $('projMask').onclick=closeProj;
 
-// ===== 颜色统计：胶囊小按钮（可拖动）↔ 竖条色卡面板，点击互切 =====
+// ===== 颜色统计面板：底部「颜色统计」按钮唤起，标题栏可拖动，「−」收起后从底部按钮再次打开 =====
 (function(){
- const fab=$('palFab'),panel=$('palPanel');
- let drag=null,moved=false;
- // 恢复上次位置
- try{
-  const pos=JSON.parse(localStorage.getItem('pb-fab-pos'));
-  if(pos){fab.style.right='auto';fab.style.bottom='auto';fab.style.left=clamp(pos.x,8,innerWidth-100)+'px';fab.style.top=clamp(pos.y,8,innerHeight-44)+'px'}
- }catch(e){}
- function place(){ // 面板优先用上次拖动的记忆位置，否则出现在小按钮上方
-  let px,py;
+ const panel=$('palPanel');
+ let pd=null;
+ function place(){
+  let px=null,py=null;
   try{
    const pos=JSON.parse(localStorage.getItem('pb-panel-pos'));
-   if(pos&&panel.style.display==='block'&&panel.style.left){return} // 已在记忆位置（拖动展开）不重置
    if(pos){px=pos.x;py=pos.y}
   }catch(e){}
-  if(px==null){
-   const r=fab.getBoundingClientRect();
-   const fx=fab.style.display==='none'?(parseFloat(fab.style.left)||16)+28:r.left+r.width/2;
-   const fy=fab.style.display==='none'?(parseFloat(fab.style.top)||16):r.top;
-   px=fx-110;py=fy-panel.offsetHeight-10;
+  if(px==null){ // 无记忆位置：出现在 dock 上方右侧
+   const d=$('dock').getBoundingClientRect();
+   px=innerWidth-236-16;py=d.top-panel.offsetHeight-10;
   }
   panel.style.left=clamp(px,8,innerWidth-244)+'px';
   panel.style.top=clamp(Math.max(8,py),8,innerHeight-80)+'px';
  }
- function expand(){
+ function open(){ // dock 按钮唤起
   panel.style.display='flex'; // 必须保持 flex 布局，色卡列表才能在面板高度内滚动
-  fab.style.display='none'; // 展开时小按钮消失
   place();renderPalette();
  }
- function shrink(){ // 缩小回小按钮
-  panel.style.display='none';
-  fab.style.display='flex';
- }
+ function close(){panel.style.display='none'}
+ $('dockPal').onclick=()=>panel.style.display==='none'?open():close(); // 再点一次同收起
+ $('palMinBtn').onclick=close;
  // 面板标题栏拖动：按住标题栏移动面板，位置记忆
  const head=panel.querySelector('.pp-head');
- let pd=null;
  head.addEventListener('pointerdown',e=>{
   if(e.target.closest('button'))return; // 标题栏上的按钮不触发拖动
   const r=panel.getBoundingClientRect();
@@ -1850,29 +1897,6 @@ $('projMask').onclick=closeProj;
   try{localStorage.setItem('pb-panel-pos',JSON.stringify({x:parseFloat(panel.style.left)||16,y:parseFloat(panel.style.top)||16}))}catch(_){}
  });
  head.addEventListener('pointercancel',()=>pd=null);
- fab.addEventListener('pointerdown',e=>{
-  const r=fab.getBoundingClientRect();
-  fab.style.right='auto';fab.style.bottom='auto'; // 拖动定位改用 left/top，清掉对侧锚点避免按钮被拉伸
-  drag={dx:e.clientX-r.left,dy:e.clientY-r.top};
-  moved=false;
-  try{fab.setPointerCapture(e.pointerId)}catch(_){}
-  e.preventDefault();
- });
- fab.addEventListener('pointermove',e=>{
-  if(!drag)return;
-  const x=clamp(e.clientX-drag.dx,8,innerWidth-100),y=clamp(e.clientY-drag.dy,8,innerHeight-44);
-  if(Math.abs(x-parseFloat(fab.style.left||16))>2||Math.abs(y-parseFloat(fab.style.top||16))>2)moved=true;
-  fab.style.left=x+'px';fab.style.top=y+'px';
- });
- const end=e=>{
-  if(!drag)return;
-  drag=null;
-  try{localStorage.setItem('pb-fab-pos',JSON.stringify({x:parseFloat(fab.style.left)||16,y:parseFloat(fab.style.top)||16}))}catch(_){}
-  if(!moved)expand(); // 点击（未拖动）→ 面板弹出，小按钮消失
- };
- fab.addEventListener('pointerup',end);
- fab.addEventListener('pointercancel',()=>drag=null);
- $('palMinBtn').onclick=shrink; // 面板标题栏「−」→ 缩回小按钮
 })();
 </script>
 </body>

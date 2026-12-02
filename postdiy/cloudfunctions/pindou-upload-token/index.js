@@ -92,6 +92,18 @@ async function withCollection(name, fn) {
 
 const now = () => Date.now()
 
+// 与 pindou-manage 一致的辅助：全量拉取（分页兜底）与新增文档
+async function listAll(name, where) {
+  const MAX = 1000
+  const batch = await withCollection(name, () =>
+    where ? db.collection(name).where(where).limit(MAX).get() : db.collection(name).limit(MAX).get())
+  return batch.data
+}
+async function addDoc(name, data) {
+  const res = await withCollection(name, () => db.collection(name).add({ data }))
+  return { id: data.id || (res && res._id) || '', ...data }
+}
+
 // 方案的两组文件 key
 function projKeys(id) {
   return { projKey: `pindou/proj/${id}.json`, thumbKey: `pindou/thumb/${id}.jpg` }
@@ -127,7 +139,7 @@ exports.main = async (event) => {
 
   try {
     // ---------- 公开：新建方案档（工具页「保存方案」），默认私有 ----------
-    // 任何人保存的方案 online=false，仅在管理后台手动上架后才对外可见
+    // 任何人保存的方案默认私有；勾选「推送到商城」时直接 online=true
     if (action === 'createProject') {
       const id = 'pb' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
       const name = String(body.name || '未命名方案').trim().slice(0, 60) || '未命名方案'
@@ -135,10 +147,10 @@ exports.main = async (event) => {
         data: {
           id,
           name,
-          intro: '',
-          categoryId: '',
+          intro: String(body.intro || '').slice(0, 500),
+          categoryId: String(body.categoryId || ''),
           order: 0,
-          online: false,     // 默认私有，后台手动上架
+          online: !!body.online,     // 默认私有；勾选推送商城时由前端传 true
           uploaded: false,
           time: Number(body.time) || now(),
           cols: Number(body.cols) || 0,
@@ -150,6 +162,17 @@ exports.main = async (event) => {
         }
       }))
       return response(true, issueTokens(id))
+    }
+
+    // ---------- 公开：创建自定义分类（保存方案弹窗里随时新建，同名去重） ----------
+    if (action === 'createCategory') {
+      const name = String(body.name || '').trim().slice(0, 30)
+      if (!name) return response(false, '分类名称不能为空')
+      const cats = await listAll('pindou_categories')
+      const dup = cats.find(c => c.name === name)
+      if (dup) return response(true, { id: dup.id, name: dup.name, existed: true })
+      const added = await addDoc('pindou_categories', { name, order: 0, createdAt: now(), updatedAt: now() })
+      return response(true, added)
     }
 
     // ---------- 公开：为自己的方案重取上传凭证（「保存修改」覆盖原文件） ----------
@@ -173,6 +196,9 @@ exports.main = async (event) => {
       if (body.projUrl) patch.fileUrl = String(body.projUrl).slice(0, 600)
       if (body.thumbUrl) patch.thumbUrl = String(body.thumbUrl).slice(0, 600)
       if (body.name != null) patch.name = String(body.name).trim().slice(0, 60) || '未命名方案'
+      if (body.intro != null) patch.intro = String(body.intro).slice(0, 500)
+      if (body.categoryId != null) patch.categoryId = String(body.categoryId)
+      if (body.online != null) patch.online = !!body.online
       if (body.cols != null) patch.cols = Number(body.cols) || 0
       if (body.rows != null) patch.rows = Number(body.rows) || 0
       if (body.colorCount != null) patch.colorCount = Number(body.colorCount) || 0
