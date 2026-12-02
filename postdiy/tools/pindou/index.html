@@ -241,11 +241,12 @@
  </div>
 </div>
 
-<!-- 原图参考弹窗：点右上角浮动缩略按钮打开；关闭后只保留缩略按钮 -->
+<!-- 原图参考弹窗：点右上角浮动缩略按钮打开；标题栏可拖动、右下角锚点可拉伸；关闭后只保留缩略按钮 -->
 <div id="refMask"></div>
 <div id="refModal">
- <div class="cm-head"><b>原图参考</b><button type="button" id="refClose" title="关闭">✕</button></div>
+ <div class="cm-head" id="refHead"><b>原图参考</b><button type="button" id="refClose" title="关闭">✕</button></div>
  <div class="ref-body"><img id="refImg" alt="原图参考"></div>
+ <div id="refResize" title="拖动缩放窗口"></div>
 </div>
 
 <!-- 保存方案弹窗（底部 dock「保存方案」按钮） -->
@@ -631,9 +632,43 @@ function drawOriginalSide(){
  thumb.style.display='';
  $('refImg').src=sourceCanvas?sourceCanvas.toDataURL('image/jpeg',0.92):(image.src||url); // 弹窗大图用裁剪后的原图（全分辨率）
 }
-// 原图参考弹窗：点缩略按钮打开，关闭后回到缩略按钮
+// 原图参考弹窗：点缩略按钮打开，关闭后回到缩略按钮；标题栏拖动移动、右下角锚点拉伸大小
 $('refThumb').onclick=()=>{$('refMask').classList.add('show');$('refModal').classList.add('show')};
 $('refClose').onclick=$('refMask').onclick=()=>{$('refMask').classList.remove('show');$('refModal').classList.remove('show')};
+(function(){
+ const m=$('refModal'),head=$('refHead'),rz=$('refResize');
+ let drag=null,rd=null;
+ head.addEventListener('pointerdown',e=>{
+  if(e.target.closest('button'))return; // 关闭按钮不触发拖动
+  const r=m.getBoundingClientRect();
+  m.style.left=r.left+'px';m.style.top=r.top+'px';m.style.transform='none'; // 脱离居中变换，改自由定位
+  drag={dx:e.clientX-r.left,dy:e.clientY-r.top};
+  try{head.setPointerCapture(e.pointerId)}catch(_){}
+  e.preventDefault();
+ });
+ window.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  m.style.left=clamp(e.clientX-drag.dx,8,Math.max(8,innerWidth-m.offsetWidth-8))+'px';
+  m.style.top=clamp(e.clientY-drag.dy,8,Math.max(8,innerHeight-m.offsetHeight-8))+'px';
+ });
+ const endDrag=()=>drag=null;
+ window.addEventListener('pointerup',endDrag);
+ window.addEventListener('pointercancel',endDrag);
+ rz.addEventListener('pointerdown',e=>{
+  rd={x0:e.clientX,y0:e.clientY,w0:m.offsetWidth,h0:m.offsetHeight};
+  try{rz.setPointerCapture(e.pointerId)}catch(_){}
+  e.preventDefault();e.stopPropagation();
+ });
+ window.addEventListener('pointermove',e=>{
+  if(!rd)return;
+  const l=parseFloat(m.style.left)||8,t=parseFloat(m.style.top)||8;
+  m.style.width=clamp(rd.w0+e.clientX-rd.x0,240,innerWidth-l-8)+'px';
+  m.style.height=clamp(rd.h0+e.clientY-rd.y0,200,innerHeight-t-8)+'px';
+ });
+ const endRz=()=>rd=null;
+ window.addEventListener('pointerup',endRz);
+ window.addEventListener('pointercancel',endRz);
+})();
 // ============ 模块 2/3：色块边缘分析 + 网格位置分析 ============
 // 目标：从"像素画风格但网格未知/不对齐"的原图中恢复真实像素块的周期与偏移。
 // 方法（峰值间距直方图，对大面积平坦背景免疫）：
