@@ -214,8 +214,8 @@
     <span class="estepper"><button type="button" data-dir="-1" data-for="expRows">−</button><input id="expRows" type="number" min="8" max="240"><button type="button" data-dir="1" data-for="expRows">＋</button></span>
    </div>
    <div class="exp-dim">
-    <span>每次增减</span>
-    <span class="seg" id="expStepSeg" title="点 + / − 时每次增减的格数"><button type="button" data-v="1" class="active">1</button><button type="button" data-v="2">2</button><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button><button type="button" data-v="20">20</button></span>
+    <span>次量</span>
+    <span class="seg" id="expStepSeg" title="点 + / − 时每次增减的格数"><button type="button" data-v="2">2</button><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button></span>
    </div>
    <div class="hint" id="expandWarn" style="color:#c0564a;margin:0;min-height:15px"></div>
    <div class="actions">
@@ -1373,22 +1373,61 @@ async function loadCloudList(){
   renderCloudList();
  }catch(e){$('cloudList').innerHTML='<div class="hint">加载失败：'+esc(e.message)+'</div>'}
 }
-$('cloudRefresh').onclick=loadCloudList;
-$('cloudCat').onchange=renderCloudList;
+$('cloudRefresh').onclick=()=>{cloudPage=1;loadCloudList()};
+$('cloudCat').onchange=()=>{cloudPage=1;renderCloudList()};
+// 云端列表分页：每次只渲染/下载 10 个方案（缩略图需拉取方案 JSON 本地渲染），点「加载更多」再取 10 个
+const CLOUD_PAGE_SIZE=10;
+let cloudPage=1;
 function renderCloudList(){
  const sel=$('cloudCat').value;
  const list=cloudProjs.filter(p=>sel===''?true:sel==='__none'?!p.categoryId:p.categoryId===sel);
- $('cloudList').innerHTML=list.length?list.map(p=>{
+ const shown=list.slice(0,cloudPage*CLOUD_PAGE_SIZE);
+ $('cloudList').innerHTML=shown.length?shown.map(p=>{
   const c=cloudCats.find(c=>c._id===p.categoryId);
   return `<div class="cm-row">
+   <span class="cm-thumb" data-thumb="${esc(p.id)}"><i class="hint">…</i></span>
    <b title="${esc(p.name)}">${esc(p.name)}</b>
    <span class="meta">${p.cols}×${p.rows}</span>
    ${c?`<span class="cm-tag cat">${esc(c.name)}</span>`:''}
    <span class="cm-tag ${p.online?'on':'off'}">${p.online?'已上架':'私有'}</span>
    <button class="small primary" data-act="load" data-id="${esc(p.id)}" data-url="${esc(p.fileUrl||'')}">载入</button>
-  </div>`}).join(''):'<div class="hint">该筛选下暂无方案</div>';
+  </div>`}).join('')
+ +(list.length>shown.length?`<button class="cm-more" data-act="more">加载更多（已显示 ${shown.length} / ${list.length}）</button>`:'')
+ :'<div class="hint">该筛选下暂无方案</div>';
+ loadCloudThumbs(shown);
+}
+// 并行拉取已显示方案的 JSON，本地渲染缩略图（失败显示占位）
+function loadCloudThumbs(shown){
+ shown.forEach(p=>{
+  if(!p.fileUrl){const h=$('cloudList').querySelector(`[data-thumb="${p.id}"]`);if(h)h.innerHTML='<i class="hint">无</i>';return}
+  fetchProjectData(p.fileUrl,p.id).then(data=>{
+   const h=$('cloudList').querySelector(`[data-thumb="${p.id}"]`);
+   if(!h)return;
+   const cv=cloudThumbCanvas(data);
+   if(cv)h.replaceChildren(cv);else h.innerHTML='<i class="hint">—</i>';
+  }).catch(()=>{const h=$('cloudList').querySelector(`[data-thumb="${p.id}"]`);if(h)h.innerHTML='<i class="hint">—</i>'});
+ });
+}
+// 缩略图：色块直接填色，无标尺色号，高度归一到 48px
+function cloudThumbCanvas(data){
+ const grid=data&&Array.isArray(data.grid)?data.grid:[],pal=Array.isArray(data.palette)?data.palette:[];
+ const rows=grid.length,cols=rows?grid[0].length:0;
+ if(!rows||!cols)return null;
+ const s=Math.max(1,Math.floor(48/rows));
+ const c=document.createElement('canvas');
+ c.width=cols*s;c.height=rows*s;
+ const x=c.getContext('2d');
+ const m=new Map(pal.map(p=>[p.id,p]));
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+  const v=grid[j][i];if(v==null)continue;
+  const p=m.get(v);x.fillStyle=p&&p.hex?p.hex:'#ccc';
+  x.fillRect(i*s,j*s,s,s);
+ }
+ return c;
 }
 $('cloudList').addEventListener('click',e=>{
+ const more=e.target.closest('[data-act="more"]');
+ if(more){cloudPage++;renderCloudList();return}
  const b=e.target.closest('button[data-act="load"]');if(!b)return;
  if(!b.dataset.url){$('status').textContent='该方案的文件还没上传完成，无法载入。';return}
  $('status').textContent='正在从云端载入方案…';
