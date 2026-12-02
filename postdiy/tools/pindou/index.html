@@ -384,8 +384,10 @@ function pePos(e){
  return {x:clamp((e.clientX-r.left)*(c.width/r.width)/pe.scale,0,pe.src.width),
          y:clamp((e.clientY-r.top)*(c.height/r.height)/pe.scale,0,pe.src.height)};
 }
-$('peCanvas').addEventListener('mousedown',e=>{
+// 交互统一用 Pointer 事件：鼠标 / 触摸（手机裁切）都走同一套逻辑；peCanvas 已设 touch-action:none
+$('peCanvas').addEventListener('pointerdown',e=>{
  if(!pe.src)return;
+ try{$('peCanvas').setPointerCapture(e.pointerId)}catch(_){} // 移出画布（尤其手机拖到屏边）也持续跟踪；合成/无效 pointerId 忽略
  const p=pePos(e),r=peCropRect();
  if(r){
   const h=peHitHandle(p);
@@ -397,7 +399,7 @@ $('peCanvas').addEventListener('mousedown',e=>{
  }
  e.preventDefault();
 });
-window.addEventListener('mousemove',e=>{
+window.addEventListener('pointermove',e=>{
  if(!pe.drag)return;
  const p=pePos(e),d=pe.drag;
  if(d.mode==='new'){
@@ -415,8 +417,9 @@ window.addEventListener('mousemove',e=>{
  const r=peCropRect();
  $('peStatus').textContent='裁剪区域 '+Math.round(r.x1-r.x0)+' × '+Math.round(r.y1-r.y0)+' px；拖动锚点可微调，拖动选区内可整体移动，点「全图」取消裁剪。';
 });
-// 悬停时按位置切换光标：锚点=缩放，框内=移动，其余=框选
+// 悬停时按位置切换光标：锚点=缩放，框内=移动，其余=框选（触摸设备无 hover，仅鼠标触发）
 $('peCanvas').addEventListener('mousemove',e=>{
+ if(e.pointerType)return; // pointer 事件统一处理后的冗余 mouse 事件跳过（触摸无 hover）
  if(!pe.src||pe.drag)return;
  const p=pePos(e),c=$('peCanvas'),r=peCropRect();
  if(r){
@@ -427,7 +430,7 @@ $('peCanvas').addEventListener('mousemove',e=>{
  }
  c.style.cursor='crosshair';
 });
-window.addEventListener('mouseup',()=>{
+window.addEventListener('pointerup',e=>{
  if(!pe.drag)return;
  pe.drag=null;
  const r=peCropRect();
@@ -807,6 +810,7 @@ function rebuild(){
    edit.undo.length=0;edit.redo.length=0;edit.replaceSrc=null;edit.cropRect=null;edit.cropStart=null;
    result.palette=result.palette.filter(p=>p.count>0);
    edit.brush=result.palette[0]?result.palette[0].id:null;
+   chartAutoFit=true; // 新内容进入，下次进入图纸视图重新自动适配整图
    $('saveProj').disabled=false;$('exportProj').disabled=false;
    render();
    ['json','csv','png','rawPng'].forEach(id=>$(id).disabled=false);
@@ -829,6 +833,7 @@ function render(){
  const stat=`${result.cols}×${result.rows} · ${result.total.toLocaleString()} 豆 · ${result.palette.filter(p=>p.count>0).length} 色 · 色差 ${result.meanDeltaE.toFixed(1)}`;
  $('ppStats').textContent=stat;
  const ps2=$('ppStats2');if(ps2)ps2.textContent=stat;
+ syncDockLabels(); // dock 按钮上的网格/颜色数值随渲染同步（裁剪、擦除后保持最新）
  renderPalette();
  drawResult();
 }
@@ -940,24 +945,37 @@ function drawChart(){
 ['cellSize','showCode','showGrid','showCoord'].forEach(id=>$(id).onchange=()=>{if(result)drawChart()});
 
 // 顶部视图切换：前后对比 / 拼豆图纸
+let chartAutoFit=true; // 用户手动缩放后置 false，不再自动覆盖
+// 计算并设置单格尺寸，使整张图纸恰好完整显示在画布区域内
+function fitChart(){
+ if(!result)return;
+ const body=$('chartView');
+ const w=body.clientWidth-16,h=body.clientHeight-16; // 扣除内边距
+ if(w<=0||h<=0)return;
+ const mc=$('showCoord').checked; // 坐标轴占用：横 43px / 纵 36px（35/28 + 8 余量）
+ const s=Math.floor(Math.min((w-(mc?51:16))/result.cols,(h-(mc?44:16))/result.rows));
+ $('cellSize').value=clamp(s,2,48);
+ drawChart();
+}
 function showView(v){
  $('compare').style.display=v==='compare'?'block':'none';
  $('chartArea').style.display=v==='chart'?'flex':'none';
  $('compareTab').classList.toggle('active',v==='compare');
  $('chartTab').classList.toggle('active',v==='chart');
- if(v==='chart')drawOriginalSide();
+ if(v==='chart'){drawOriginalSide();if(chartAutoFit)fitChart()} // 每次进入图纸视图自动适配整图可见
 }
 $('compareTab').onclick=()=>showView('compare');
 $('chartTab').onclick=()=>showView('chart');
-// 图纸缩放：±步进调整单格尺寸（2~48px），还原=24px
+// 图纸缩放：±步进调整单格尺寸（2~48px）；手动调整后本次会话不再自动适配
 function zoomChart(d){
+ chartAutoFit=false;
  const el=$('cellSize');
  el.value=clamp((+el.value||24)+d,2,48);
  drawChart();
 }
 $('zoomOut').onclick=()=>zoomChart(-4);
 $('zoomIn').onclick=()=>zoomChart(4);
-$('zoomFit').onclick=()=>{$('cellSize').value=24;drawChart()};
+$('zoomFit').onclick=()=>{chartAutoFit=false;$('cellSize').value=24;drawChart()};
 // ===== 载入方案后锁定重建参数：方案可能已编辑，重建会覆盖，故整体不可操作 =====
 function setRebuildEnabled(on){
  ['cols','rows'].forEach(id=>$(id).disabled=!on);
@@ -1105,6 +1123,7 @@ function loadProject(data,key){
  // 来自本地方案列表（有 key）时允许「保存修改」覆盖原方案；导入文件则无原方案可覆盖
  $('saveChanges').disabled=!edit.projKey;$('saveChanges').style.display=edit.projKey?'':'none';
  render();
+ chartAutoFit=true; // 载入新方案：进入图纸视图时重新自动适配整图
  showView('chart');
  $('status').textContent='方案已载入，可直接编辑。';
  if(data.source&&data.source.dataUrl){
@@ -1380,8 +1399,10 @@ function scheduleCropDraw(){
  if(cropRaf)return;
  cropRaf=requestAnimationFrame(()=>{cropRaf=0;drawChart()});
 }
-$('chartView').addEventListener('mousedown',e=>{
+// 交互统一用 Pointer 事件：手机触摸绘制/框选/裁剪与 PC 鼠标同源；canvas 已设 touch-action:none 防止页面滚动手势抢占
+$('chartView').addEventListener('pointerdown',e=>{
  if(!result)return;
+ if(e.pointerType==='touch'&&edit.chartCanvas){try{edit.chartCanvas.setPointerCapture(e.pointerId)}catch(_){}} // 手指拖动出画布仍持续跟踪
  if(e.altKey||pickKeyHeld||edit.tool==='picker'){ // 快捷键取色：任何工具下都可用
   const cell=canvasCell(e);if(cell)pickColor(cell);
  }else if(edit.tool==='brush'||edit.tool==='eraser'){
@@ -1452,7 +1473,7 @@ function updateBrushGhost(){
   g.style.background=p?'rgba('+p.rgb[0]+','+p.rgb[1]+','+p.rgb[2]+',.4)':'rgba(0,0,0,.12)';
  }
 }
-window.addEventListener('mousemove',e=>{
+window.addEventListener('pointermove',e=>{
  if(!result)return;
  // 取色光标：Alt / 取色快捷键按住或取色工具下，鼠标在画布上显示吸管；离开画布恢复基础光标
  // 注意 e.target 可能是 window（合成事件）等非 Node 对象，contains 会抛错，需先校验 nodeType
@@ -1495,7 +1516,10 @@ window.addEventListener('mousemove',e=>{
    (r&&pos.mx>=r.x0&&pos.mx<=r.x1+1&&pos.my>=r.y0&&pos.my<=r.y1+1?'move':'crosshair');
  }
 });
-window.addEventListener('mouseup',()=>{painting=false;edit._stroke=false;edit.cropDrag=null});
+window.addEventListener('pointerup',e=>{
+ painting=false;edit._stroke=false;edit.cropDrag=null;
+ if(e.pointerType==='touch'){hoverEvt=null;updateBrushGhost()} // 触摸无 hover：抬手后隐藏笔触预览框
+});
 // 确认裁剪：严格按格子整行整列切分，绝不出现半格
 $('applyCrop').onclick=()=>{
  if(!result||!edit.cropRect)return;
