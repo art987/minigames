@@ -49,8 +49,8 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 #dockPop .pop{display:none;align-items:center;gap:8px;flex-wrap:wrap;max-width:min(560px,86vw)}
 #dockPop .pop.show{display:flex}
 .pop-label{font-size:12px;color:#596572}
-/* ===== 颜色统计：竖条色卡面板（由底部 dock 按钮唤起） ===== */
-#palPanel{position:fixed;width:236px;max-height:min(62vh,480px);background:white;border:1px solid #d5dde3;border-radius:11px;box-shadow:0 8px 30px rgba(30,40,50,.28);z-index:41;display:flex;flex-direction:column;overflow:hidden}
+/* ===== 颜色统计：窄竖条色卡面板（由底部 dock 按钮唤起） ===== */
+#palPanel{position:fixed;width:186px;max-height:min(60vh,460px);background:white;border:1px solid #d5dde3;border-radius:11px;box-shadow:0 8px 30px rgba(30,40,50,.28);z-index:41;display:flex;flex-direction:column;overflow:hidden}
 .pp-head{display:flex;align-items:center;gap:6px;padding:8px 9px;border-bottom:1px solid #edf0f2;flex:none;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
 .pp-head b{font-size:13px}
 .pp-head button{margin-left:auto;padding:3px 9px;font-size:13px;font-weight:bold}
