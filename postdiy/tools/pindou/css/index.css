@@ -108,22 +108,17 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 #projMask.show,#saveMask.show,#impMask.show,#expMask.show{display:block}
 #projModal,#saveModal,#impModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:white;border:1px solid #e3e8ed;border-radius:11px;box-shadow:0 10px 40px rgba(30,40,50,.18);width:min(420px,94vw);display:none}
 #projModal.show,#saveModal.show,#impModal.show{display:block}
-/* 扩展画布全屏弹窗：左侧控制 + 右侧实时预览 */
+/* 扩展画布全屏弹窗：左侧控制 30% + 右侧实时预览 70%，手机/电脑都保持左右布局 */
 #expModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:white;border:1px solid #e3e8ed;border-radius:11px;box-shadow:0 10px 40px rgba(30,40,50,.18);width:min(1060px,96vw);height:min(88vh,760px);display:none;flex-direction:column}
 #expModal.show{display:flex}
 .exp-body{flex:1;min-height:0;display:flex;gap:0}
-.exp-ctl{flex:none;width:min(250px,40vw);padding:14px;display:flex;flex-direction:column;gap:10px;border-right:1px solid #eef1f3;overflow:auto}
+.exp-ctl{flex:none;width:30%;min-width:190px;padding:14px;display:flex;flex-direction:column;gap:14px;border-right:1px solid #eef1f3;overflow:auto}
 .exp-sec{font-size:12px;color:#3f4c58}
 .exp-tpls{display:flex;flex-direction:column;gap:6px}
 .exp-tpls button{padding:9px;text-align:center}
-.exp-dim{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.exp-dim{display:flex;align-items:center;gap:8px}
 .exp-view{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;overflow:auto;background:#f6f8f9;padding:14px}
 .exp-view canvas{max-width:100%;max-height:100%;box-shadow:0 2px 10px rgba(30,40,50,.1)}
-@media(max-width:640px){ /* 窄屏：控制在上、预览在下 */
- .exp-body{flex-direction:column;overflow:auto}
- .exp-ctl{width:100%;border-right:0;border-bottom:1px solid #eef1f3;flex:none}
- .exp-view{flex:none;min-height:220px}
-}
 .pm-body{padding:14px;display:flex;flex-direction:column;gap:9px}
 .pm-body .field{margin:0}
 .pm-body .field input{flex:1;width:auto;padding:8px;border:1px solid #ddd;border-radius:7px}
@@ -151,13 +146,15 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 #brushInfo i{width:14px;height:14px;border-radius:3px;border:1px solid #9aa5ad;display:inline-block}
 #applyCrop{background:#267c75;color:white;border-color:#267c75;font-weight:bold;padding:4px 10px}
 #cancelCrop{padding:4px 10px}
-#expandPanel{display:none;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 12px;background:#f7fbfa;border-bottom:1px solid #e3e8ed;font-size:12px}
-#expandPanel>b{flex:none}
-#expandPanel [data-tpl]{padding:5px 8px;font-size:12px}
-#expandPanel [data-tpl]:hover{border-color:#278477;color:#176a65}
 .estepper{display:flex;gap:3px;align-items:center}
-.estepper button{width:26px;padding:5px 0;font-weight:bold;flex:none}
+.estepper button{min-width:28px;padding:5px 5px;font-weight:bold;flex:none;font-size:12px}
 .estepper input{width:52px;text-align:center;padding:5px 2px;border:1px solid #ddd;border-radius:6px}
+@media(max-width:520px){ /* 极窄屏：stepper 紧凑化，保住扩展弹窗左右布局 */
+ .estepper button{min-width:22px;padding:5px 2px;font-size:10px}
+ .estepper input{width:40px}
+ .exp-tpls{flex-direction:row;flex-wrap:wrap}
+ .exp-tpls button{flex:1;min-width:70px;padding:8px 2px}
+}
 #expandWarn{color:#d43a2f;font-weight:bold;width:100%;line-height:1.5}
 /* ===== 导入前调整弹窗 ===== */
 #preEditModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:50;background:white;border:1px solid #e3e8ed;border-radius:11px;box-shadow:0 10px 40px rgba(30,40,50,.18);padding:14px;width:min(680px,94vw);display:none;opacity:0;transition:opacity .18s}
@@ -168,7 +165,7 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 .pe-head button{width:26px;height:26px;padding:0;font-size:14px;line-height:1;border-radius:6px}
 #peCanvasWrap{background:#f2f4f6;border-radius:8px;display:flex;align-items:center;justify-content:center;max-height:396px;overflow:hidden;margin-bottom:8px;min-height:120px}
 #peCanvas{max-width:100%;max-height:380px;cursor:crosshair;display:block}
-.pe-ctrl{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:12px}
+.pe-ctrl{display:flex;align-items:center;gap:8px;margin:16px 0;font-size:12px} /* 上下间距加大，防止拖杆误触相邻行 */
 .pe-ctrl label{width:46px;color:#596572;flex:none}
 .pe-ctrl input[type=range]{flex:1;accent-color:#267c75}
 .pe-ctrl output{width:52px;text-align:right;color:#267c75;font-weight:bold;flex:none}

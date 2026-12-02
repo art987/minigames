@@ -204,12 +204,14 @@
     <button type="button" data-tpl data-w="100" data-h="100">100×100</button>
     <button type="button" data-tpl data-w="120" data-h="120">120×120</button>
    </div>
-   <b class="exp-sec">自定义（按 10 微调）</b>
+   <b class="exp-sec">自定义（按 1 / 10 微调）</b>
    <div class="exp-dim">
     <span>列</span>
-    <span class="estepper"><button type="button" data-step="-10" data-for="expCols">−</button><input id="expCols" type="number" min="8" max="240"><button type="button" data-step="10" data-for="expCols">＋</button></span>
+    <span class="estepper"><button type="button" data-step="-10" data-for="expCols">-10</button><button type="button" data-step="-1" data-for="expCols">-1</button><input id="expCols" type="number" min="8" max="240"><button type="button" data-step="1" data-for="expCols">+1</button><button type="button" data-step="10" data-for="expCols">+10</button></span>
+   </div>
+   <div class="exp-dim">
     <span>行</span>
-    <span class="estepper"><button type="button" data-step="-10" data-for="expRows">−</button><input id="expRows" type="number" min="8" max="240"><button type="button" data-step="10" data-for="expRows">＋</button></span>
+    <span class="estepper"><button type="button" data-step="-10" data-for="expRows">-10</button><button type="button" data-step="-1" data-for="expRows">-1</button><input id="expRows" type="number" min="8" max="240"><button type="button" data-step="1" data-for="expRows">+1</button><button type="button" data-step="10" data-for="expRows">+10</button></span>
    </div>
    <div class="hint" id="expandWarn" style="color:#c0564a;margin:0;min-height:15px"></div>
    <div class="actions">
@@ -247,7 +249,6 @@
 <div id="preEditModal">
  <div class="pe-head"><b>导入前调整</b><button type="button" id="peClose" title="取消导入并关闭">✕</button></div>
  <div id="peCanvasWrap"><canvas id="peCanvas"></canvas></div>
- <div class="pe-ctrl"><label>色相</label><input type="range" id="peHue" min="-180" max="180" value="0"><output id="peHueV">0°</output></div>
  <div class="pe-ctrl"><label>饱和度</label><input type="range" id="peSat" min="0" max="200" value="100"><output id="peSatV">100%</output></div>
  <div class="pe-ctrl"><label>对比度</label><input type="range" id="peCon" min="20" max="200" value="100"><output id="peConV">100%</output></div>
  <div class="pe-ctrl"><label>明度</label><input type="range" id="peBri" min="20" max="200" value="100"><output id="peBriV">100%</output></div>
@@ -418,20 +419,19 @@ function loadImportedImage(src,name){
  $('status').textContent='图片已载入，自动按检测网格重建中…';
 }
 
-// ============ 导入前调整：裁剪 + 色相/饱和度/对比度/明度，确认后才真正导入 ============
+// ============ 导入前调整：裁剪 + 饱和度/对比度/明度，确认后才真正导入 ============
 const pe={src:null,name:'',crop:null,drag:null,scale:1};
 function peFilter(){
- return `hue-rotate(${$('peHue').value}deg) saturate(${$('peSat').value}%) contrast(${$('peCon').value}%) brightness(${$('peBri').value}%)`;
+ return `saturate(${$('peSat').value}%) contrast(${$('peCon').value}%) brightness(${$('peBri').value}%)`;
 }
 function peSyncLabels(){
- $('peHueV').textContent=$('peHue').value+'°';
  $('peSatV').textContent=$('peSat').value+'%';
  $('peConV').textContent=$('peCon').value+'%';
  $('peBriV').textContent=$('peBri').value+'%';
 }
 function peOpen(src,name){
  pe.src=src;pe.name=name;pe.crop=null;pe.drag=null;
- $('peHue').value=0;$('peSat').value=100;$('peCon').value=100;$('peBri').value=100;
+ $('peSat').value=100;$('peCon').value=100;$('peBri').value=100;
  peSyncLabels();
  $('preEditModal').classList.add('show'); // 先显示才能取到容器宽度
  peRender();
@@ -469,7 +469,7 @@ function peRender(){
  }
 }
 // 滑杆变动 → 实时预览
-['peHue','peSat','peCon','peBri'].forEach(id=>$(id).oninput=()=>{peSyncLabels();peRender()});
+['peSat','peCon','peBri'].forEach(id=>$(id).oninput=()=>{peSyncLabels();peRender()});
 // 裁剪选区工具：归一化矩形 / 八个锚点（四角+四边中点）/ 锚点命中检测
 function peCropRect(){
  const r=pe.crop;if(!r)return null;
@@ -550,7 +550,7 @@ window.addEventListener('pointerup',e=>{
 });
 $('peReset').onclick=()=>{
  pe.crop=null;
- $('peHue').value=0;$('peSat').value=100;$('peCon').value=100;$('peBri').value=100;
+ $('peSat').value=100;$('peCon').value=100;$('peBri').value=100;
  peSyncLabels();peRender();
  $('peStatus').textContent='已重置全部调整。';
 };
