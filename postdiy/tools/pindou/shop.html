@@ -38,12 +38,25 @@
   </div>
   <div class="dright">
    <div id="palList">
-    <button class="palAll" id="palAllBtn" title="取消高亮，显示全部颜色">全部（<span id="palCount">0</span>色）</button>
+    <button class="palAll" id="palAllBtn" title="打开颜色清单：可按颜色/数量排序查看">清单</button>
    </div>
   </div>
  </div>
 </div>
 <div id="status"></div>
+
+<!-- 颜色清单弹窗：展示全部颜色（色块/色号/HEX/数量），可按数量或颜色排序，点颜色行高亮其在图纸上的位置 -->
+<div id="clMask"></div>
+<div id="clModal">
+ <div class="cl-head"><b>颜色清单</b><span class="hint" id="clCount"></span><button type="button" id="clClose" title="关闭">✕</button></div>
+ <div class="cl-sort">
+  <span>排序：</span>
+  <button type="button" data-v="count" class="active">按数量</button>
+  <button type="button" data-v="color">按颜色</button>
+ </div>
+ <div id="clList"></div>
+ <div class="cl-foot"><button type="button" id="clShowAll" title="取消高亮，显示全部颜色">显示全部颜色</button></div>
+</div>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -285,7 +298,7 @@ async function openDetail(meta){
  $('dName').textContent=meta.name;
  $('dMeta').innerHTML=`${meta.cols}×${meta.rows} 格 · ${meta.colorCount} 色 · ${fmtDate(meta.time)}${meta.intro?'<br>'+esc(meta.intro):''}`;
  $('stage').innerHTML='<div class="empty">加载方案中…</div>';
- $('palList').innerHTML='<button class="palAll" id="palAllBtn" title="取消高亮，显示全部颜色">全部（<span id="palCount">…</span>色）</button>';
+ $('palList').innerHTML='<button class="palAll" id="palAllBtn" title="打开颜色清单">清单</button>';
  curDetail={meta,proj:null};highlightId=null;cellSize=24;
  renderStage();
  try{
@@ -299,7 +312,7 @@ async function openDetail(meta){
   $('stage').innerHTML='<div class="empty">方案加载失败：'+esc(e.message)+'</div>';
  }
 }
-function closeDetail(){$('mask').style.display='none';$('detail').style.display='none';curDetail=null}
+function closeDetail(){closeClModal();$('mask').style.display='none';$('detail').style.display='none';curDetail=null}
 $('detailClose').onclick=closeDetail;
 $('mask').onclick=closeDetail;
 
@@ -429,12 +442,11 @@ function toggleHighlight(id){
  else highlightId=(highlightId===id)?null:id;
  renderStage();
  document.querySelectorAll('.palerow').forEach(r=>r.classList.toggle('active',!!r.dataset.id&&r.dataset.id===highlightId));
- const ab=$('palAllBtn');if(ab)ab.classList.toggle('dim',highlightId!=null);
 }
-// 配色清单点击：左「全部」按钮=取消高亮显示所有颜色；色卡行=高亮该颜色
+// 配色条点击：「清单」打开颜色清单弹窗；色卡行=高亮该颜色
 $('palList').addEventListener('click',e=>{
+ if(e.target.closest('.palAll')){openClModal();return}
  if(!curDetail||!curDetail.proj)return;
- if(e.target.closest('.palAll')){toggleHighlight(null);return}
  const row=e.target.closest('.palerow');
  if(row)toggleHighlight(row.dataset.id);
 });
@@ -456,15 +468,63 @@ $('stage').addEventListener('click',e=>{
 function renderPalette(proj){
  const total={};
  for(const row of proj.grid)for(const v of row)if(v!=null)total[v]=(total[v]||0)+1;
- $('palList').innerHTML=`<button class="palAll${highlightId?' dim':''}" id="palAllBtn" title="取消高亮，显示全部颜色">全部（<span id="palCount">${proj.palette.length}</span>色）</button>`+
+ $('palList').innerHTML='<button class="palAll" id="palAllBtn" title="打开颜色清单：可按颜色/数量排序查看">清单</button>'+
   proj.palette.map(p=>
   `<div class="palerow${highlightId===p.id?' active':''}" data-id="${esc(p.id)}" title="点击高亮该颜色的位置">
+   <span class="sw" style="background:${esc(p.hex)}"></span>
+   <span class="cd">${esc(p.id)}</span>
+   <span class="hx">${esc(p.hex)}</span>
+  </div>`).join('');
+}
+
+// ============ 颜色清单弹窗：全部颜色 + 数量，按数量（默认）/按颜色排序，点行高亮位置 ============
+let clSort='count';
+function hexHsl(hex){
+ const n=parseInt(hex.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255;
+ const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;
+ let h=0,s=0;
+ if(mx!==mn){
+  const d=mx-mn;
+  s=l>.5?d/(2-mx-mn):d/(mx+mn);
+  h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;
+  h/=6;
+ }
+ return [h*360,s,l];
+}
+function clTotals(){
+ const total={};
+ if(curDetail&&curDetail.proj)for(const row of curDetail.proj.grid)for(const v of row)if(v!=null)total[v]=(total[v]||0)+1;
+ return total;
+}
+function renderClList(){
+ if(!curDetail||!curDetail.proj)return;
+ const proj=curDetail.proj,total=clTotals();
+ const list=[...proj.palette];
+ if(clSort==='count')list.sort((a,b)=>(total[b.id]||0)-(total[a.id]||0));
+ else list.sort((a,b)=>{const A=hexHsl(a.hex),B=hexHsl(b.hex);return A[0]-B[0]||A[1]-B[1]||A[2]-B[2]||a.id.localeCompare(b.id)});
+ $('clCount').textContent=proj.palette.length+' 色 · 总 '+list.reduce((s,p)=>s+(total[p.id]||0),0)+' 粒';
+ $('clList').innerHTML=list.map(p=>
+  `<div class="clrow${highlightId===p.id?' active':''}" data-id="${esc(p.id)}" title="点击高亮该颜色的位置">
    <span class="sw" style="background:${esc(p.hex)}"></span>
    <span class="cd">${esc(p.id)}</span>
    <span class="hx">${esc(p.hex)}</span>
    <span class="ct">× ${total[p.id]||0}</span>
   </div>`).join('');
 }
+function openClModal(){renderClList();$('clMask').style.display='block';$('clModal').style.display='flex'}
+function closeClModal(){$('clMask').style.display='none';$('clModal').style.display='none'}
+$('clClose').onclick=$('clMask').onclick=closeClModal;
+document.querySelector('.cl-sort').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-v]');if(!b)return;
+ clSort=b.dataset.v;
+ document.querySelectorAll('.cl-sort button').forEach(x=>x.classList.toggle('active',x===b));
+ renderClList();
+});
+$('clShowAll').onclick=()=>{toggleHighlight(null);renderClList()};
+$('clList').addEventListener('click',e=>{
+ const row=e.target.closest('.clrow');if(!row)return;
+ toggleHighlight(row.dataset.id);renderClList();
+});
 
 loadCatalog();
 </script>

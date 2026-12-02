@@ -1554,6 +1554,14 @@ document.addEventListener('keydown',e=>{
  if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
  if(e.key==='Alt'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();updatePickCursor(true)} // 按住 Alt 立即切换吸管光标
  if(e.key.toLowerCase()===pickKey&&pickKey!=='none'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){pickKeyHeld=true;updatePickCursor(true)}
+ // 图纸编辑快捷键：E=橡皮擦、S=画笔、Delete=删除选框内颜色（仅图纸视图生效）
+ if(!$('chartArea').hidden&&$('chartArea').style.display!=='none'&&!(e.ctrlKey||e.metaKey||e.altKey)){
+  const kk=e.key.toLowerCase();
+  if(kk==='e'){e.preventDefault();setTool('eraser')}
+  else if(kk==='s'){e.preventDefault();setTool('brush')}
+  else if(e.key==='Delete'){e.preventDefault();$('clearSel').click()}
+  return;
+ }
  if(!(e.ctrlKey||e.metaKey))return;
  const k=e.key.toLowerCase();
  if(k==='z'){e.preventDefault();e.shiftKey?doRedo():doUndo()}

@@ -371,9 +371,132 @@ a.backlink {
     font-size: 11px
 }
 
-.palerow .ct {
+/* 颜色清单弹窗：全部颜色（含数量），按数量/颜色排序，点行高亮位置 */
+#clMask {
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 28, 36, .35);
+    z-index: 80;
+    display: none
+}
+
+#clModal {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 81;
+    background: #fff;
+    border: 1px solid #e3e8ed;
+    border-radius: 11px;
+    box-shadow: 0 10px 40px rgba(30, 40, 50, .18);
+    width: min(340px, 92vw);
+    max-height: 76vh;
+    display: none;
+    flex-direction: column;
+    overflow: hidden
+}
+
+.cl-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 14px;
+    border-bottom: 1px solid #eef1f3
+}
+
+.cl-head b {
+    flex: 1
+}
+
+.cl-head button {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    font-size: 14px;
+    line-height: 1;
+    border-radius: 7px
+}
+
+.cl-sort {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 10px 14px;
+    border-bottom: 1px solid #f0f2f4;
+    font-size: 12px;
+    color: #596572
+}
+
+.cl-sort button {
+    padding: 5px 12px;
+    font-size: 12px
+}
+
+.cl-sort button.active {
+    background: #e6f2f0;
+    border-color: #278477;
+    color: #176a65;
+    font-weight: bold
+}
+
+#clList {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 4px 14px
+}
+
+.clrow {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px solid #f0f2f4;
+    font-size: 12px;
+    cursor: pointer
+}
+
+.clrow:hover {
+    background: #f2f7f6
+}
+
+.clrow.active {
+    background: #e6f2f0;
+    outline: 1.5px solid #278477
+}
+
+.clrow .sw {
+    width: 24px;
+    height: 24px;
+    border-radius: 5px;
+    border: 1px solid #ddd;
+    flex: none
+}
+
+.clrow .cd {
+    font-weight: bold;
+    width: 34px
+}
+
+.clrow .hx {
+    color: #98a1a9;
+    font-size: 11px
+}
+
+.clrow .ct {
     margin-left: auto;
     color: #596572
+}
+
+.cl-foot {
+    padding: 10px 14px;
+    border-top: 1px solid #f0f2f4
+}
+
+.cl-foot button {
+    width: 100%;
+    padding: 8px
 }
 
 #detailClose {
@@ -476,9 +599,5 @@ a.backlink {
 
     .palerow .hx {
         display: none
-    }
-
-    .palerow .ct {
-        margin-left: 2px
     }
 }
