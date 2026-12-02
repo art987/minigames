@@ -100,11 +100,9 @@
     <button type="button" id="zoomIn" title="放大图纸" aria-label="放大"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><line x1="12.5" y1="12.5" x2="17" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="6" y1="8.5" x2="11" y2="8.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><line x1="8.5" y1="6" x2="8.5" y2="11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
    </div>
   </div>
-  <div id="chartSide" class="min">
-   <div class="view-title" id="chartSideHandle" title="拖动移动面板">原图参考<button type="button" id="sideMinBtn" title="展开 / 收起参考图">+</button></div>
-   <div class="view-body" id="chartSideBody"><span class="hint">无原图</span></div>
-   <div id="sideResize" title="拖动缩放窗口"></div>
-  </div>
+  <!-- 原图参考：右上角固定浮动缩略按钮（背景即原图），点击弹窗查看大图 -->
+  <button type="button" id="refThumb" title="查看原图参考" style="display:none" aria-label="查看原图参考"></button>
+ </div>
  </div>
 
 </section>
@@ -241,6 +239,13 @@
    <canvas id="cropCanvas" style="display:none"></canvas>
   </div>
  </div>
+</div>
+
+<!-- 原图参考弹窗：点右上角浮动缩略按钮打开；关闭后只保留缩略按钮 -->
+<div id="refMask"></div>
+<div id="refModal">
+ <div class="cm-head"><b>原图参考</b><button type="button" id="refClose" title="关闭">✕</button></div>
+ <div class="ref-body"><img id="refImg" alt="原图参考"></div>
 </div>
 
 <!-- 保存方案弹窗（底部 dock「保存方案」按钮） -->
@@ -614,82 +619,21 @@ function drawOriginal(){
  const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(image,0,0,c.width,c.height);
  $('originalView').innerHTML='';$('originalView').append(c);
 }
-// 图纸页的原图参考视图（浮动面板内，平滑缩放显示，方便对照编辑）
+// 图纸页原图参考：更新右上角浮动缩略按钮的背景（原图）与弹窗大图
 function drawOriginalSide(){
- const box=$('chartSideBody');
- if(!image){box.innerHTML='<span class="hint">无原图</span>';return}
+ const thumb=$('refThumb');
+ if(!image){thumb.style.display='none';return}
  const c=document.createElement('canvas');
- const s=Math.min(174/image.width,320/image.height);
- c.width=Math.max(1,Math.round(image.width*s));c.height=Math.max(1,Math.round(image.height*s));
+ c.width=Math.max(1,Math.round(image.width*0.2));c.height=Math.max(1,Math.round(image.height*0.2));
  const x=c.getContext('2d');x.drawImage(image,0,0,c.width,c.height);
- box.innerHTML='';box.append(c);
+ const url=c.toDataURL('image/jpeg',0.85);
+ thumb.style.backgroundImage='url('+url+')';
+ thumb.style.display='';
+ $('refImg').src=sourceCanvas?sourceCanvas.toDataURL('image/jpeg',0.92):(image.src||url); // 弹窗大图用裁剪后的原图（全分辨率）
 }
-// 原图参考浮动面板：标题栏拖动（鼠标+触摸统一走 Pointer Events）；
-// 面板 absolute 定位在图纸区域内，不随图纸内容滚动/缩放联动
-(function(){
- const side=$('chartSide'),area=$('chartArea'),handle=$('chartSideHandle');
- let drag=null;
- function clampPos(x,y){
-  const aw=area.clientWidth,ah=area.clientHeight;
-  if(!aw||!ah)return null; // 面板隐藏时无需定位
-  const w=side.offsetWidth,h=side.offsetHeight;
-  return [Math.min(Math.max(0,x),Math.max(0,aw-w-2)),Math.min(Math.max(0,y),Math.max(0,ah-h-2))];
- }
- handle.addEventListener('pointerdown',e=>{
-  if(e.target.closest('button'))return; // 标题栏按钮不做拖动
-  const r=side.getBoundingClientRect(),ar=area.getBoundingClientRect();
-  side.style.left=(r.left-ar.left)+'px';
-  side.style.top=(r.top-ar.top)+'px';
-  side.style.right='auto';
-  drag={dx:e.clientX-r.left,dy:e.clientY-r.top};
-  try{handle.setPointerCapture(e.pointerId)}catch(_){}
-  e.preventDefault();
- });
- window.addEventListener('pointermove',e=>{
-  if(!drag)return;
-  const ar=area.getBoundingClientRect();
-  const pos=clampPos(e.clientX-drag.dx-ar.left,e.clientY-drag.dy-ar.top);
-  if(pos){side.style.left=pos[0]+'px';side.style.top=pos[1]+'px'}
- });
- const endDrag=()=>drag=null;
- window.addEventListener('pointerup',endDrag);
- window.addEventListener('pointercancel',endDrag);
- // 原图参考面板：默认收起（只留标题栏）；点击标题栏或圆形按钮展开/收起
- let sideMin=side.classList.contains('min');
- function applyMin(){
-  side.classList.toggle('min',sideMin);
-  $('sideMinBtn').textContent=sideMin?'+':'−';
-  if(sideMin){side.style.height='';side.style.width=''} // 收起时清掉拉伸残留的内联宽高，宽度完全收缩
- }
- applyMin();
- $('sideMinBtn').onclick=e=>{
-  e.stopPropagation();
-  sideMin=!sideMin;
-  applyMin();
- };
- // 右下角锚点：拖动缩放参考窗口（宽高任意，图片自适应）；move/up 绑 window 保证拖出锚点也持续跟踪
- const rz=$('sideResize');let rd=null;
- rz.addEventListener('pointerdown',e=>{
-  rd={x0:e.clientX,y0:e.clientY,w0:side.offsetWidth,h0:side.offsetHeight};
-  try{rz.setPointerCapture(e.pointerId)}catch(_){}
-  e.preventDefault();e.stopPropagation();
- });
- window.addEventListener('pointermove',e=>{
-  if(!rd)return;
-  side.style.right='auto';
-  side.style.width=clamp(rd.w0+e.clientX-rd.x0,140,area.clientWidth-(parseFloat(side.style.left)||0)-8)+'px';
-  side.style.height=clamp(rd.h0+e.clientY-rd.y0,110,area.clientHeight-(parseFloat(side.style.top)||0)-8)+'px';
- });
- const endRz=()=>rd=null;
- window.addEventListener('pointerup',endRz);
- window.addEventListener('pointercancel',endRz);
- // 窗口尺寸变化时把面板拉回图纸区域内
- window.addEventListener('resize',()=>{
-  if(!side.style.left)return;
-  const pos=clampPos(parseFloat(side.style.left)||0,parseFloat(side.style.top)||0);
-  if(pos){side.style.left=pos[0]+'px';side.style.top=pos[1]+'px'}
- });
-})();
+// 原图参考弹窗：点缩略按钮打开，关闭后回到缩略按钮
+$('refThumb').onclick=()=>{$('refMask').classList.add('show');$('refModal').classList.add('show')};
+$('refClose').onclick=$('refMask').onclick=()=>{$('refMask').classList.remove('show');$('refModal').classList.remove('show')};
 // ============ 模块 2/3：色块边缘分析 + 网格位置分析 ============
 // 目标：从"像素画风格但网格未知/不对齐"的原图中恢复真实像素块的周期与偏移。
 // 方法（峰值间距直方图，对大面积平坦背景免疫）：
@@ -1029,7 +973,8 @@ function drawChart(){
  let size=clamp(+$('cellSize').value||24,2,48);
  let mc=$('showCoord').checked;
  let margin=mc?35:8,top=mc?28:8,right=mc?35:8,bottom=mc?28:8; // 四面标尺占位：上左 35/28，右下对称
- let c=document.createElement('canvas');
+ let c=$('chartView').querySelector('canvas'); // 复用已有 canvas（双指缩放高频重绘时避免 DOM 重建卡顿）
+ if(!c){c=document.createElement('canvas');}
  c.width=margin+result.cols*size+right;c.height=top+result.rows*size+bottom;
  let x=c.getContext('2d');x.fillStyle='white';x.fillRect(0,0,c.width,c.height);
  let map=new Map(result.palette.map(p=>[p.id,p]));
@@ -1095,8 +1040,7 @@ function drawChart(){
   }
   x.restore();
  }
- const old=$('chartView').querySelector('canvas');if(old)old.remove(); // 保留 brushGhost 预览层
- $('chartView').append(c);
+ if(!c.isConnected)$('chartView').append(c); // 首次创建才挂载；复用时留在原地，保留 brushGhost 预览层
  if(edit.tool==='brush'||edit.tool==='eraser')updateBrushGhost(); // 画布尺寸变化后重算笔触预览框位置
 }
 ['cellSize','showCode','showGrid','showCoord'].forEach(id=>$(id).onchange=()=>{if(result)drawChart()});
@@ -1123,7 +1067,7 @@ function showView(v){
  document.querySelectorAll('#dock .only-compare').forEach(b=>b.style.display=v==='compare'?'':'none');
  document.querySelectorAll('#dock .only-chart').forEach(b=>{if(b.id!=='saveChanges')b.style.display=v==='chart'?'':'none'});
  updateSaveBtn(); // 「保存方案修改」还需有已载入方案（projKey）才显示
- if(v==='chart'){drawOriginalSide();if(chartAutoFit)fitChart()} // 每次进入图纸视图自动适配整图可见
+ if(v==='chart'){drawOriginalSide();if(chartAutoFit){fitChart();requestAnimationFrame(()=>{if($('chartArea').style.display!=='none'&&chartAutoFit)fitChart()})}} // 进入图纸视图自动适配：整图完整可见且尽量占满宽度（二次校正避免布局未稳定）
 }
 // 「保存方案修改」按钮可见性：图纸视图 + 有可覆盖的云端方案；「上一步」可点性：仅新导入图/新创建方案可返回
 function updateSaveBtn(){
@@ -1133,15 +1077,15 @@ function updateSaveBtn(){
 }
 $('compareTab').onclick=()=>showView('compare');
 $('chartTab').onclick=()=>showView('chart');
-// 图纸缩放：±步进调整单格尺寸（2~48px）；手动调整后本次会话不再自动适配
-function zoomChart(d){
+// 图纸缩放：每次按 ±20% 平滑缩放（2~48px）；手动调整后本次会话不再自动适配
+function zoomChart(f){
  chartAutoFit=false;
  const el=$('cellSize');
- el.value=clamp((+el.value||24)+d,2,48);
+ el.value=clamp(Math.round((+el.value||24)*f),2,48);
  drawChart();
 }
-$('zoomOut').onclick=()=>zoomChart(-4);
-$('zoomIn').onclick=()=>zoomChart(4);
+$('zoomOut').onclick=()=>zoomChart(1/1.2);
+$('zoomIn').onclick=()=>zoomChart(1.2);
 $('zoomFit').onclick=()=>{chartAutoFit=false;$('cellSize').value=24;drawChart()};
 // ===== 载入方案后锁定重建参数：方案可能已编辑，重建会覆盖，故整体不可操作 =====
 function setRebuildEnabled(on){
@@ -1797,13 +1741,21 @@ window.addEventListener('pointerup',e=>{
   const t=e.touches;
   const d=Math.hypot(t[1].clientX-t[0].clientX,t[1].clientY-t[0].clientY)||1;
   const mx=(t[0].clientX+t[1].clientX)/2,my=(t[0].clientY+t[1].clientY)/2;
-  const nc=clamp(Math.round(pz.c0*d/pz.d0),2,48); // 拉开放大 / 内聚缩小
-  if(nc!==+$('cellSize').value){$('cellSize').value=nc;chartAutoFit=false;drawChart()}
-  cv.scrollLeft=pz.sl-(mx-pz.mx0); // 中点位移反向滚动 = 拖动画布
-  cv.scrollTop=pz.st-(my-pz.my0);
+  // rAF 节流：每次触帧只计算，下一帧统一应用（高频重绘/滚动合并），手指操作更跟手
+  pz.raf={nc:clamp(Math.round(pz.c0*d/pz.d0),2,48),mx,my};
+  if(!pz.rafId)pz.rafId=requestAnimationFrame(()=>{
+   pz.rafId=0;if(!pz||!pz.raf)return;
+   const r=pz.raf;pz.raf=null;
+   if(r.nc!==+$('cellSize').value){$('cellSize').value=r.nc;chartAutoFit=false;drawChart()}
+   cv.scrollLeft=pz.sl-(r.mx-pz.mx0); // 中点位移反向滚动 = 拖动画布
+   cv.scrollTop=pz.st-(r.my-pz.my0);
+  });
   e.preventDefault();
  },{passive:false});
- const end=e=>{if(!e.touches||e.touches.length<2)pz=null};
+ const end=e=>{
+  if(pz&&pz.rafId){cancelAnimationFrame(pz.rafId)}
+  if(!e.touches||e.touches.length<2)pz=null;
+ };
  cv.addEventListener('touchend',end);
  cv.addEventListener('touchcancel',end);
 })();

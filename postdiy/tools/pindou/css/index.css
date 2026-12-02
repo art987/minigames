@@ -213,16 +213,14 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 .cm-tag.on{background:#e3f3e6;color:#1d7a3a}
 .cm-tag.off{background:#f1e6e6;color:#b03a2e}
 .cm-tag.cat{background:#e6f2f0;color:#176a65;font-weight:normal}
-/* 原图参考：浮动面板，可拖动；默认收起只留标题栏；右下角锚点拖动缩放窗口 */
-#chartSide{position:absolute;z-index:20;right:14px;top:70px;width:190px;max-width:calc(100% - 20px);background:#f7f8f9;border:1px solid #d5dde3;border-radius:9px;box-shadow:0 6px 24px rgba(30,40,50,.22);display:flex;flex-direction:column;overflow:hidden}
-#chartSide.min{width:auto;max-width:calc(100% - 20px)} /* 收起时只留标题栏，不留大空白 */
-#chartSide .view-title{flex:none;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
-#sideMinBtn{width:22px;height:22px;padding:0;border-radius:50%;font-size:13px;line-height:1;margin-left:auto;flex:none}
-#sideResize{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 45%,rgba(80,100,120,.4) 45%)}
-#chartSide.min #sideResize{display:none}
-#chartSide.min .view-body{display:none}
-#chartSideBody{flex:1;min-height:0;overflow:auto;padding:8px}
-#chartSideBody canvas{image-rendering:auto;max-width:100%;max-height:100%;height:auto;display:block;margin:0 auto}
+/* 原图参考：右上角固定浮动缩略按钮（背景=原图缩略），点击弹窗查看大图 */
+#refThumb{position:absolute;z-index:20;top:10px;right:10px;width:54px;height:42px;border-radius:9px;border:2px solid #fff;box-shadow:0 2px 10px rgba(30,40,50,.35);background-color:#f6f8f9;background-size:cover;background-position:center;padding:0;cursor:pointer}
+#refThumb:active{transform:scale(.94)}
+#refMask{position:fixed;inset:0;background:rgba(20,28,36,.35);z-index:60;display:none}
+#refModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:61;background:white;border:1px solid #e3e8ed;border-radius:11px;box-shadow:0 10px 40px rgba(30,40,50,.18);width:min(620px,94vw);display:none}
+#refModal.show{display:block}
+.ref-body{padding:14px;display:flex;align-items:center;justify-content:center}
+.ref-body img{max-width:100%;max-height:64vh;display:block;border-radius:8px;box-shadow:0 2px 10px rgba(30,40,50,.12)}
 #brushSizeCtl{display:none;align-items:center;gap:3px;font-size:11px;color:#596572}
 /* ===== 自适应 ===== */
 @media(min-width:760px){
