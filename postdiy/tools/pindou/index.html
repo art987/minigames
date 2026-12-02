@@ -131,10 +131,11 @@
   <button type="button" data-pop="grid" class="only-compare" title="网格列数 / 行数">网格 <b id="dockGridV">—</b></button>
   <button type="button" data-pop="color" class="only-compare" title="颜色数量">颜色 <b id="dockColorV">18</b></button>
   <button type="button" data-pop="mode" class="only-compare" title="重建模式">模式 <b id="dockModeV">均衡</b></button>
+  <button type="button" id="dockNext" class="only-compare primary" title="参数设置完成，进入拼豆图纸编辑">下一步 →</button>
+  <button type="button" data-pop="export" title="导出数据">导出</button>
   <button type="button" id="saveChanges" class="only-chart" disabled style="display:none" title="把当前修改保存回载入的方案（覆盖原版本，不产生新方案）">保存方案修改</button>
   <button type="button" id="dockSave" class="only-chart" title="当前编辑另存为一个新方案（可分类、推送商城）">存为新方案</button>
   <button type="button" id="dockPal" class="only-chart" title="展开颜色统计">颜色统计</button>
-  <button type="button" data-pop="export" title="导出数据">导出</button>
  </div>
 </div>
 <!-- 图纸显示设置：全部使用默认值（隐藏保留供 JS 读取） -->
@@ -1881,6 +1882,7 @@ $('paletteSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
 });
 setTool('browse');
 syncDockLabels();
+showView('compare'); // 初始同步 dock 按钮显隐：创建设置界面不显示保存修改/存为新方案/颜色统计
 
 // ===== 底部 dock 弹层：点参数按钮在其上方弹出选项排，互斥显示（只绑带 data-pop 的按钮）=====
 document.querySelectorAll('.dock-bar button[data-pop]').forEach(b=>b.onclick=()=>{
@@ -1942,6 +1944,11 @@ $('projMask').onclick=closeProj;
  function close(){panel.style.display='none'}
  $('dockPal').onclick=()=>panel.style.display==='none'?open():close(); // 再点一次同收起
  $('palMinBtn').onclick=close;
+ // 创建设置界面「下一步」：直接进入拼豆图纸编辑
+ $('dockNext').onclick=()=>{
+  if(!result){$('status').textContent='请先上传图片或导入方案，再进入拼豆图纸。';return}
+  showView('chart');
+ };
  // 面板标题栏拖动：按住标题栏移动面板，位置记忆
  const head=panel.querySelector('.pp-head');
  head.addEventListener('pointerdown',e=>{
