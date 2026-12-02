@@ -78,6 +78,13 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 #dockPop{position:absolute;bottom:calc(100% + 8px);background:white;border:1px solid #dce3e8;border-radius:11px;box-shadow:0 8px 30px rgba(30,40,50,.2);padding:10px 12px;max-width:calc(100vw - 16px)}
 #dockPop .pop{display:none;align-items:center;gap:8px;flex-wrap:wrap;max-width:min(560px,86vw)}
 #dockPop .pop.show{display:flex}
+/* 新建方案弹出层：竖排三个入口，自下而上依次动画弹出 */
+#dockPop .pop.newpop{flex-direction:column;align-items:stretch;min-width:190px;gap:8px}
+#dockPop .pop.newpop button{width:100%;text-align:left;padding:11px 14px;font-size:13px;margin:0}
+#dockPop .pop.newpop.show button{animation:popRise .28s cubic-bezier(.34,1.45,.6,1) backwards}
+#dockPop .pop.newpop.show button:nth-child(2){animation-delay:.07s}
+#dockPop .pop.newpop.show button:nth-child(3){animation-delay:.14s}
+@keyframes popRise{from{opacity:0;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}
 .pop-label{font-size:12px;color:#596572}
 /* 画笔/橡皮大小浮动弹窗：跟随当前工具按钮下方（left/top 由 JS 设置），滑杆+快捷数字，3 秒无操作自动消失 */
 #brushPop{position:fixed;left:0;top:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:min(340px,86vw);background:white;border:1px solid #dfe5ea;border-radius:12px;box-shadow:0 4px 18px rgba(20,40,60,.18);padding:10px 14px;z-index:60;opacity:0;pointer-events:none;transition:opacity .15s}

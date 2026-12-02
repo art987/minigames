@@ -119,12 +119,19 @@
    <button id="rawPng" disabled>纯图 PNG</button>
    <div class="pp-stats" id="ppStats2" style="flex-basis:100%"></div>
   </div>
+  <!-- 新建方案弹出层：点击 dock「＋新建方案」在上方依次动画弹出三个入口 -->
+  <div class="pop newpop" data-pop="new">
+   <button id="newFromImg" title="导入新图片，自动检测像素块并重建（编辑中会先询问是否保存）">导入图片新建</button>
+   <button id="newFromCloud" title="打开云端方案列表，选择一个方案载入">导入云端方案</button>
+   <button id="newFromFile" title="选择本地 .pbproj.json 方案文件导入">导入方案文件</button>
+  </div>
  </div>
  <div class="dock-bar">
   <label class="hbtn primary only-compare" id="importNewBtn2" title="上传图片，导入后自动检测像素块并重建">导入新图</label>
   <button type="button" class="hbtn only-compare" id="projBtn2" title="导入方案：本地文件 / 云端方案">导入方案</button>
   <button type="button" id="dockNext" class="only-compare primary" disabled title="参数设置完成，进入拼豆图纸编辑">下一步 →</button>
   <button type="button" id="dockBack" class="only-chart" disabled style="display:none" title="返回创建设置（导入的方案参数已锁定，不能返回）">← 上一步</button>
+  <button type="button" id="dockNew" class="only-chart" data-pop="new" style="display:none" title="新建方案：导入图片 / 云端方案 / 本地方案文件">＋ 新建方案</button>
   <button type="button" id="saveChanges" class="only-chart" disabled style="display:none" title="把当前修改保存回载入的方案（覆盖原版本，不产生新方案）">保存修改</button>
   <button type="button" id="dockSave" class="only-chart" title="当前编辑另存为一个新方案（可分类、推送商城）">存为新方案</button>
   <button type="button" id="dockPal" class="only-chart" title="展开颜色统计">颜色统计</button>
@@ -1154,8 +1161,12 @@ function showView(v){
 }
 // 「保存方案修改」按钮可见性：图纸视图 + 有可覆盖的云端方案；「上一步」可点性：仅新导入图/新创建方案可返回
 function updateSaveBtn(){
- $('saveChanges').style.display=($('chartArea').style.display!=='none'&&edit.projKey)?'':'none';
- $('dockBack').disabled=!!edit.projKey;
+ const inChart=$('chartArea').style.display!=='none';
+ const hasProj=!!edit.projKey; // 云端载入的方案：不能返回创建设置 → 隐藏「上一步」，显示「新建方案」
+ $('saveChanges').style.display=(inChart&&hasProj)?'':'none';
+ $('dockBack').disabled=hasProj;
+ $('dockBack').style.display=(inChart&&!hasProj)?'':'none';
+ $('dockNew').style.display=(inChart&&hasProj)?'':'none';
  $('dockNext').disabled=!result; // 无方案（未传图）时置灰
 }
 $('compareTab').onclick=()=>showView('compare');
@@ -2379,6 +2390,10 @@ document.addEventListener('pointerdown',e=>{
 // ===== 方案管理弹窗 =====
 $('projBtn2').onclick=()=>{$('projMask').classList.add('show');$('projModal').classList.add('show')};
 function closeProj(){$('projMask').classList.remove('show');$('projModal').classList.remove('show')}
+// 「新建方案」三个入口（dock 上方弹出层）：复用现有导入链路；先收起弹层再执行
+$('newFromImg').onclick=()=>{closeDockPop();impGuard(openFilePicker)}; // 编辑中先弹保存提醒（现有弹窗）再开图片选择
+$('newFromCloud').onclick=()=>{closeDockPop();$('projMask').classList.add('show');$('projModal').classList.add('show')};
+$('newFromFile').onclick=()=>{closeDockPop();$('projFile').click()};
 $('projClose').onclick=closeProj;
 $('projMask').onclick=closeProj;
 
