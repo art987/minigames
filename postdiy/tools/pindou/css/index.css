@@ -62,6 +62,10 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 #zoomCtl{position:absolute;right:12px;bottom:12px;display:flex;gap:8px;z-index:6}
 #zoomCtl button{width:40px;height:40px;padding:0;border-radius:50%;background:#fff;border:1px solid #dfe5e9;box-shadow:0 2px 8px rgba(30,40,50,.14);color:#3f4c58;display:inline-flex;align-items:center;justify-content:center;transition:transform .12s}
 #zoomCtl button:active{transform:scale(.92)}
+#zoomCtl button.active{background:#267c75;border-color:#267c75;color:white} /* 手掌按钮开启拖动模式 */
+/* 空格平移模式：抓手光标，拖动中为抓紧 */
+#chartView.spacepan{cursor:grab}
+#chartView.spacepan.grabbing{cursor:grabbing}
 #chartMain .view-body{flex:1;overflow:hidden;align-items:flex-start;justify-content:flex-start;padding:0} /* 固定画布：不滚动、无内边距，canvas 精确铺满 */
 /* ===== 底部 dock：固定调节块 + 上方弹出选项排 ===== */
 #dock{flex:none;position:relative;background:white;border-top:1px solid #e3e8ed;padding:7px 10px;z-index:30}
