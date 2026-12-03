@@ -2436,12 +2436,12 @@ async function loadMard(){
  mardLib=txt.trim().split(/\r?\n/).slice(1).map(l=>l.split('\t')).filter(c=>c.length>=6&&/^#/.test(c[2]))
   .map(c=>({code:c[0],name:c[1],hex:c[2].toUpperCase(),rgb:[+c[3],+c[4],+c[5]],dis:c[6]==='true'}));
  // 按色相→饱和→明度排序：色相相近的相邻，肉眼好找
- mardLib.forEach(c=>{const h=rgb2hsv(...c.rgb);c._h=h.h;c._s=h.s;c._v=h.v});
- mardLib.sort((a,b)=>{
-  const ga=Math.round(a._h/12)%30,gb=Math.round(b._h/12)%30;
-  if(a._s<.08&&b._s<.08)return a._v-b._v; // 灰白黑集中一簇按明度
-  if(a._s<.08)return -1;if(b._s<.08)return 1;
-  return ga-gb||b._s-a._s||b._v-a._v;
+ mardLib.forEach(c=>{const h=rgb2hsv(...c.rgb);c._h=h.h;c._s=h.s;c._v=h.v;c._l=h.v*(1-h.s/2)}); // _l≈HSL 明度
+ mardLib.sort((a,b)=>{ // 先灰黑（明度 黑→白），再按色相 0→360 排列，同色相内从浅到深
+  const ga=a._s<.08,gb=b._s<.08;
+  if(ga&&gb)return a._l-b._l;
+  if(ga)return -1;if(gb)return 1;
+  return a._h-b._h||b._l-a._l;
  });
  return mardLib;
 }
