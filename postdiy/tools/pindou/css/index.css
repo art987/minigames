@@ -77,7 +77,7 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
  #expModal .exp-view{order:1;width:auto;flex:none;height:40vh;min-height:170px;border-bottom:1px solid #eef1f3;padding:10px}
  /* 当前尺寸提示：悬浮在预览画布顶部正上方，黑字加大 */
  #expModal .exp-view{position:relative}
- #expModal .exp-view #expandCur{position:absolute;top:10px;left:0;right:0;z-index:2;pointer-events:none;text-align:center;font-size:15px;font-weight:bold;color:#111;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 8px}
+ #expModal .exp-view #expandCur{position:absolute;top: 1px;left:0;right:0;z-index:2;pointer-events:none;text-align:center;font-size: 14px;/* font-weight:bold; */color:#111;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 8px}
  /* 标签并入顶部标题栏：靠左、完整一行可点；当前尺寸提示居中省略 */
  #expModal .cm-head{padding:8px 10px;gap:8px}
  #expModal .cm-head .hint{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
