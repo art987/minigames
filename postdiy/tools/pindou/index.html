@@ -159,15 +159,6 @@
   </div>
   <button type="button" id="palAddBtn" title="添加自定义颜色">＋色</button>
  </div>
- <div id="addColorPanel" style="display:none">
-  <!-- 手机端选色优化：常用色预设一键选用 + 大块系统取色盘入口；HEX 输入保留给进阶用户 -->
-  <div id="acPresets"></div>
-  <div style="display:flex;gap:6px;align-items:center;margin-top:6px">
-   <input type="color" id="newColorPick" value="#FF8800" title="打开系统取色盘" style="width:44px;height:34px;padding:2px;flex:none;border:1px solid #dce3e8;border-radius:7px;cursor:pointer">
-   <input type="text" id="newColorHex" value="#FF8800" maxlength="7" placeholder="#FF8800" title="直接输入 HEX 颜色值" style="flex:1;min-width:0;padding:6px;border:1px solid #ddd;border-radius:6px">
-   <button id="addColorOk" type="button" class="primary" style="padding:8px 10px;font-size:12px;flex:none;margin:0;width:auto">添加</button>
-  </div>
- </div>
  <div id="palette" class="palette">重建后显示颜色统计</div>
  <div class="pp-stats" id="ppStats">—</div>
 </div>
@@ -183,6 +174,28 @@
    <button id="impDiscardBtn">不保存，直接创建</button>
   </div>
   <div class="hint" id="impMsg"></div>
+ </div>
+</div>
+<!-- 添加颜色弹窗：Mard 色卡颜色库 + 最近添加 + 自研 SV 取色器（色卡面板「＋色」唤起） -->
+<div id="colorMask"></div>
+<div id="colorModal">
+ <div class="cm-head"><b>添加颜色</b><button type="button" id="colorClose" title="关闭">✕</button></div>
+ <div class="cm-body">
+  <div class="clabel">颜色库 <span class="hint" style="margin:0">（上下滑动查看）</span></div>
+  <div id="colorLib"><div class="hint">加载中…</div></div>
+  <div class="clabel">最近添加 <span class="hint" style="margin:0">（左右滑动查看）</span></div>
+  <div id="colorRecent"><div class="hint">暂无记录</div></div>
+ </div>
+ <div class="cbar">
+  <i id="curColorDot" title="当前选择的颜色"></i>
+  <button type="button" id="svToggle" title="高级取色器" aria-label="高级取色器"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 6h12M4 10h12M4 14h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="6" r="2.1" fill="#fff" stroke="currentColor" stroke-width="1.5"/><circle cx="12.5" cy="10" r="2.1" fill="#fff" stroke="currentColor" stroke-width="1.5"/><circle cx="7" cy="14" r="2.1" fill="#fff" stroke="currentColor" stroke-width="1.5"/></svg></button>
+  <button type="button" id="addColorOk" class="primary">添加该色</button>
+ </div>
+ <!-- 自研 SV 取色器浮层：渐变区选明暗/饱和 + 色相条，实时作用于当前颜色 -->
+ <div id="svPop">
+  <div class="sv-head"><span>自定义调色</span><button type="button" id="svOk" title="完成">✓</button></div>
+  <canvas id="svCanvas" width="300" height="130"></canvas>
+  <input type="range" id="hueRange" min="0" max="360" step="1" value="30" title="色相">
  </div>
 </div>
 <!-- 导入方案弹窗（顶栏「导入」按钮） -->
@@ -2390,41 +2403,147 @@ function nextColorId(){
  }
  return 'X'+Date.now()%100;
 }
-$('palAddBtn').onclick=()=>{
- if(!result){$('status').textContent='请先上传图片重建或载入方案。';return}
- const p=$('addColorPanel');
- p.style.display=p.style.display==='none'?'block':'none';
- if(p.style.display==='block'){$('newColorHex').value=$('newColorPick').value.toUpperCase()} // 手机端不自动聚焦，避免弹键盘
-};
-// 常用色预设：手机端一键选用，免打 HEX、免翻系统取色盘
-(function(){
- const PRE=['#FFFFFF','#080605','#D1331E','#F8A489','#FBC4BE','#FFE0E0','#FCC730','#EBAA2A','#B37F1F','#844624','#2D6A41','#269A97','#3B6BC9','#7B4EA8','#E85C90','#6E7B8B'];
- const box=$('acPresets');
- box.style.cssText='display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding-bottom:5px;border-bottom:1px solid #edf0f2';
- PRE.forEach(h=>{
-  const b=document.createElement('button');
-  b.type='button';b.style.background=h;b.title=h;b.dataset.hex=h;
-  b.style.cssText='width:100%;height:26px;padding:0;border:1px solid rgba(0,0,0,.18);border-radius:5px;cursor:pointer';
-  b.onclick=()=>{$('newColorPick').value=h;$('newColorHex').value=h.toUpperCase()};
-  box.appendChild(b);
+// ============ 添加颜色弹窗：Mard 色卡颜色库 + 最近添加 + 自研 SV 取色器 ============
+let mardLib=null; // Mard 色卡缓存 [{code,name,hex,rgb,dis}]
+let pickCur={hex:'#FF8800',code:null}; // 当前弹窗内选中的颜色
+let svState={h:30,s:.7,v:.8}; // 高级取色器状态
+const COLOR_HIST_KEY='pb-color-history';
+function colorHistory(){
+ try{return JSON.parse(localStorage.getItem(COLOR_HIST_KEY))||[]}catch(e){return[]}
+}
+function pushColorHistory(hex,code){
+ let h=colorHistory().filter(x=>x.hex!==hex);
+ h.unshift({hex,code:code||null});
+ localStorage.setItem(COLOR_HIST_KEY,JSON.stringify(h.slice(0,20)));
+ renderColorRecent();
+}
+function rgb2hsv(r,g,b){
+ r/=255;g/=255;b/=255;
+ const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
+ let h=0;
+ if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360}
+ return {h,s:mx?d/mx:0,v:mx};
+}
+function hsv2rgb(h,s,v){
+ const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1))};
+ return [Math.round(f(5)*255),Math.round(f(3)*255),Math.round(f(1)*255)];
+}
+function hexOf(rgb){return '#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase()}
+async function loadMard(){
+ if(mardLib)return mardLib;
+ const r=await fetch('mard.md',{cache:'force-cache'});
+ const txt=await r.text();
+ mardLib=txt.trim().split(/\r?\n/).slice(1).map(l=>l.split('\t')).filter(c=>c.length>=6&&/^#/.test(c[2]))
+  .map(c=>({code:c[0],name:c[1],hex:c[2].toUpperCase(),rgb:[+c[3],+c[4],+c[5]],dis:c[6]==='true'}));
+ // 按色相→饱和→明度排序：色相相近的相邻，肉眼好找
+ mardLib.forEach(c=>{const h=rgb2hsv(...c.rgb);c._h=h.h;c._s=h.s;c._v=h.v});
+ mardLib.sort((a,b)=>{
+  const ga=Math.round(a._h/12)%30,gb=Math.round(b._h/12)%30;
+  if(a._s<.08&&b._s<.08)return a._v-b._v; // 灰白黑集中一簇按明度
+  if(a._s<.08)return -1;if(b._s<.08)return 1;
+  return ga-gb||b._s-a._s||b._v-a._v;
  });
+ return mardLib;
+}
+function renderColorLib(){
+ const lib=$('colorLib');
+ if(!mardLib.length){lib.innerHTML='<div class="hint">色卡数据为空</div>';return}
+ lib.innerHTML=mardLib.map(c=>
+  `<button type="button" class="cl-dot${c.hex===pickCur.hex?' active':''}" data-hex="${c.hex}" data-code="${esc(c.code)}"${c.dis?' data-dis="1"':''} style="background:${c.hex}" title="${esc(c.code)} ${esc(c.name)}${c.dis?'（已停产）':''}"></button>`).join('');
+}
+function renderColorRecent(){
+ const h=colorHistory(),box=$('colorRecent');
+ if(!h.length){box.innerHTML='<div class="hint">暂无记录</div>';return}
+ box.innerHTML=h.map(x=>{
+  const m=mardLib&&x.code?mardLib.find(c=>c.code===x.code):null;
+  return `<button type="button" class="cl-dot${x.hex===pickCur.hex?' active':''}" data-hex="${x.hex}" data-code="${x.code?esc(x.code):''}" style="background:${x.hex}" title="${x.code?esc(x.code):x.hex}"></button>`;
+ }).join('');
+}
+function setCurrentColor(hex,code){
+ pickCur={hex:hex.toUpperCase(),code:code||null};
+ $('curColorDot').style.background=pickCur.hex;
+ document.querySelectorAll('#colorLib .cl-dot,#colorRecent .cl-dot').forEach(b=>b.classList.toggle('active',b.dataset.hex===pickCur.hex));
+ const rgb=[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)];
+ const hsv=rgb2hsv(...rgb);
+ if(hsv.s>=.08&&hsv.v>=.08){svState.h=Math.round(hsv.h);$('hueRange').value=svState.h}
+ svState.s=hsv.s;svState.v=hsv.v;
+ drawSV();
+}
+$('colorLib').addEventListener('click',e=>{
+ const b=e.target.closest('.cl-dot');if(!b)return;
+ setCurrentColor(b.dataset.hex,b.dataset.code);
+});
+$('colorRecent').addEventListener('click',e=>{
+ const b=e.target.closest('.cl-dot');if(!b)return;
+ setCurrentColor(b.dataset.hex,b.dataset.code);
+});
+function openColorModal(){
+ if(!result){$('status').textContent='请先上传图片重建或载入方案。';return}
+ $('colorMask').classList.add('show');$('colorModal').classList.add('show');
+ setCurrentColor(edit.brush&&result.palette.find(p=>p.id===edit.brush)?result.palette.find(p=>p.id===edit.brush).hex:'#FF8800');
+ renderColorRecent();
+ $('svPop').style.display='none';
+ loadMard().then(renderColorLib).catch(()=>{$('colorLib').innerHTML='<div class="hint">色卡加载失败，可用下方高级取色器自定义颜色</div>'});
+}
+function closeColorModal(){
+ $('colorMask').classList.remove('show');$('colorModal').classList.remove('show');$('svPop').style.display='none';
+}
+$('palAddBtn').onclick=openColorModal;
+$('colorClose').onclick=closeColorModal;
+$('colorMask').onclick=closeColorModal;
+
+// ---- 自研 SV 取色器 ----
+function drawSV(){
+ const c=$('svCanvas'),x=c.getContext('2d'),w=c.width,hh=c.height;
+ const [r,g,b]=hsv2rgb(svState.h,1,1);
+ x.fillStyle=`rgb(${r},${g},${b})`;x.fillRect(0,0,w,hh);
+ let gd=x.createLinearGradient(0,0,w,0);
+ gd.addColorStop(0,'#fff');gd.addColorStop(1,'rgba(255,255,255,0)');
+ x.fillStyle=gd;x.fillRect(0,0,w,hh);
+ gd=x.createLinearGradient(0,0,0,hh);
+ gd.addColorStop(0,'rgba(0,0,0,0)');gd.addColorStop(1,'#000');
+ x.fillStyle=gd;x.fillRect(0,0,w,hh);
+ const px=svState.s*w,py=(1-svState.v)*hh;
+ x.lineWidth=2;x.strokeStyle='#fff';x.beginPath();x.arc(px,py,7,0,7);x.stroke();
+ x.lineWidth=1;x.strokeStyle='rgba(0,0,0,.7)';x.beginPath();x.arc(px,py,8,0,7);x.stroke();
+}
+function svApply(){
+ const rgb=hsv2rgb(svState.h,svState.s,svState.v);
+ setCurrentColor(hexOf(rgb));
+}
+(function(){
+ const c=$('svCanvas');
+ const move=e=>{
+  const r=c.getBoundingClientRect();
+  svState.s=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));
+  svState.v=1-Math.min(1,Math.max(0,(e.clientY-r.top)/r.height));
+  svApply();
+ };
+ let dragging=false;
+ c.addEventListener('pointerdown',e=>{dragging=true;try{c.setPointerCapture(e.pointerId)}catch(err){}move(e)});
+ c.addEventListener('pointermove',e=>{if(dragging)move(e)});
+ c.addEventListener('pointerup',()=>dragging=false);
+ $('hueRange').oninput=e=>{svState.h=+e.target.value;svApply()};
+ $('svToggle').onclick=()=>{
+  const p=$('svPop');
+  p.style.display=p.style.display==='block'?'none':'block';
+  if(p.style.display==='block')drawSV();
+ };
+ $('svOk').onclick=()=>{$('svPop').style.display='none'};
 })();
-$('newColorPick').oninput=()=>{$('newColorHex').value=$('newColorPick').value.toUpperCase()};
-$('newColorHex').oninput=()=>{
- const v=$('newColorHex').value.trim();
- if(/^#[0-9a-fA-F]{6}$/.test(v))$('newColorPick').value=v;
-};
 $('addColorOk').onclick=()=>{
  if(!result)return;
- let v=$('newColorHex').value.trim();
- if(!/^#?[0-9a-fA-F]{6}$/.test(v)){$('status').textContent='请输入有效的 6 位 HEX 颜色值，如 #FF8800。';return}
- if(v[0]!=='#')v='#'+v;
- const rgb=[parseInt(v.slice(1,3),16),parseInt(v.slice(3,5),16),parseInt(v.slice(5,7),16)];
+ const hex=pickCur.hex;
+ const exist=result.palette.find(p=>p.hex===hex);
+ if(exist){setBrush(exist.id);$('status').textContent='该颜色已在色卡中（'+exist.id+'），已设为画笔。';closeColorModal();return}
+ const rgb=[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)];
  const id=nextColorId();
- result.palette.push({id,lab:rgbLab(...rgb),rgb,hex:v.toUpperCase(),count:0,custom:true});
- $('addColorPanel').style.display='none';
- setBrush(id); // 自动设为画笔并闪烁提示
- $('status').textContent='已添加颜色 '+id+'，已设为画笔，可涂到画布上。';
+ const code=pickCur.code;
+ result.palette.push({id,lab:rgbLab(...rgb),rgb,hex,count:0,custom:true,m:code});
+ pushColorHistory(hex,code);
+ setBrush(id); // 自动设为画笔
+ $('status').textContent='已添加颜色 '+id+(code?'（Mard '+code+'）':'')+'，已设为画笔，可涂到画布上。';
+ renderPalette();
 };
 
 // 初始化：工具条复位；色卡排序（按颜色 / 按数量）
