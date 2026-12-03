@@ -2526,8 +2526,13 @@ function svApply(){
  $('hueRange').oninput=e=>{svState.h=+e.target.value;svApply()};
  $('svToggle').onclick=()=>{
   const p=$('svPop');
-  p.style.display=p.style.display==='block'?'none':'block';
-  if(p.style.display==='block')drawSV();
+  const show=p.style.display!=='block';
+  p.style.display=show?'block':'none';
+  if(show){ // 浮层底边紧贴操作栏上方，任何屏幕高度都不遮挡底栏
+   const barH=document.querySelector('#colorModal .cbar').getBoundingClientRect().height;
+   p.style.bottom=(barH+8)+'px';
+   drawSV();
+  }
  };
  $('svOk').onclick=()=>{$('svPop').style.display='none'};
 })();
@@ -2544,6 +2549,7 @@ $('addColorOk').onclick=()=>{
  setBrush(id); // 自动设为画笔
  $('status').textContent='已添加颜色 '+id+(code?'（Mard '+code+'）':'')+'，已设为画笔，可涂到画布上。';
  renderPalette();
+ closeColorModal(); // 添加完成即关闭弹窗
 };
 
 // 初始化：工具条复位；色卡排序（按颜色 / 按数量）
