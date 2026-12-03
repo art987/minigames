@@ -77,7 +77,7 @@
      <button type="button" id="clearSel" style="display:none">清除颜色</button>
      <button type="button" id="cancelSel" style="display:none">取消选区</button>
      <button type="button" id="zoomFit" title="自适应：整张图纸完整显示" style="display:none">适配</button>
-     <span id="brushInfo" style="display:none"><i></i><em></em></span>
+     <span id="brushInfo" style="display:none"><i></i></span>
     </span>
    </div>
    <!-- 工具图标提示浮层：点图标显示名称+快捷键，1.5 秒后自动消失 -->
@@ -143,7 +143,6 @@
 </div>
 <!-- 图纸显示设置：全部使用默认值（隐藏保留供 JS 读取） -->
 <div style="display:none">
- <input type="checkbox" id="showCode" checked>
  <input type="checkbox" id="showGrid" checked>
  <input type="checkbox" id="showCoord" checked>
 </div>
@@ -161,10 +160,12 @@
   <button type="button" id="palAddBtn" title="添加自定义颜色">＋色</button>
  </div>
  <div id="addColorPanel" style="display:none">
-  <div style="display:flex;gap:6px;align-items:center">
-   <input type="color" id="newColorPick" value="#FF8800" title="取色盘" style="width:34px;height:30px;padding:2px;flex:none">
-   <input type="text" id="newColorHex" value="#FF8800" maxlength="7" placeholder="#FF8800" title="直接输入 HEX 颜色值" style="flex:1;min-width:0;padding:5px;border:1px solid #ddd;border-radius:6px">
-   <button id="addColorOk" type="button" class="primary" style="padding:5px 9px;font-size:12px;flex:none">添加</button>
+  <!-- 手机端选色优化：常用色预设一键选用 + 大块系统取色盘入口；HEX 输入保留给进阶用户 -->
+  <div id="acPresets"></div>
+  <div style="display:flex;gap:6px;align-items:center;margin-top:6px">
+   <input type="color" id="newColorPick" value="#FF8800" title="打开系统取色盘" style="width:44px;height:34px;padding:2px;flex:none;border:1px solid #dce3e8;border-radius:7px;cursor:pointer">
+   <input type="text" id="newColorHex" value="#FF8800" maxlength="7" placeholder="#FF8800" title="直接输入 HEX 颜色值" style="flex:1;min-width:0;padding:6px;border:1px solid #ddd;border-radius:6px">
+   <button id="addColorOk" type="button" class="primary" style="padding:8px 10px;font-size:12px;flex:none;margin:0;width:auto">添加</button>
   </div>
  </div>
  <div id="palette" class="palette">重建后显示颜色统计</div>
@@ -1058,12 +1059,6 @@ function drawChart(){
   let p=map.get(result.grid[y][xx]),px=ox+xx*size,py=oy+y*size;
   if(p){
    x.fillStyle=p.hex;x.fillRect(px,py,size,size);
-   if($('showCode').checked&&size>=16){
-    x.fillStyle=(p.rgb[0]*.299+p.rgb[1]*.587+p.rgb[2]*.114)>145?'#111':'#fff';
-    x.font=`bold ${Math.max(8,size*.34)}px Arial`;
-    x.textAlign='center';x.textBaseline='middle';
-    x.fillText(p.id,px+size/2,py+size/2);
-   }
   }else{ // 已删除的空位：浅灰底 + 中心灰点
    x.fillStyle='#eef1f3';x.fillRect(px,py,size,size);
    x.fillStyle='#c3cad1';x.beginPath();
@@ -1128,7 +1123,7 @@ function drawChart(){
  if(!c.isConnected)$('chartView').append(c); // 首次创建才挂载；复用时留在原地，保留 brushGhost 预览层
  if(edit.tool==='brush'||edit.tool==='eraser')updateBrushGhost(); // 画布变化后重算笔触预览框位置
 }
-['showCode','showGrid','showCoord'].forEach(id=>$(id).onchange=()=>{if(result)drawChart()});
+['showGrid','showCoord'].forEach(id=>$(id).onchange=()=>{if(result)drawChart()});
 
 // 顶部视图切换：前后对比 / 拼豆图纸
 let chartAutoFit=true; // 用户手动缩放后置 false，不再自动覆盖
@@ -1541,7 +1536,6 @@ function updateBrushInfo(){
  if(!p){el.style.display='none';return}
  el.style.display='inline-flex';
  el.querySelector('i').style.background=p.hex;
- el.querySelector('em').textContent=p.id;
 }
 // 吸管光标：SVG 吸管指向左上，热点(1,1)=吸管尖端，取色时尖端精确对准目标色块
 const EYE_CURSOR="url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg stroke='%23000' stroke-width='1' stroke-linejoin='round'%3E%3Cpath d='M1 1L4.5 2.3 2.3 4.5Z' fill='%23fff'/%3E%3Cpath d='M4.5 2.3L16 13.8 13.8 16 2.3 4.5Z' fill='%23fff'/%3E%3Cpath d='M16 13.8L19.5 17.3 17.3 19.5 13.8 16Z' fill='%23bbb'/%3E%3C/g%3E%3C/svg%3E\") 1 1, crosshair";
@@ -2334,8 +2328,8 @@ function renderPalette(){
    <div class="swatch" style="background:${p.hex}" title="点击设为画笔颜色"></div>
    <b>${esc(p.id)}</b><span class="cnt">${p.count}</span>
    <span class="rowops">
-    <button type="button" data-op="replace" title="批量替换该颜色">换</button>
-    <button type="button" data-op="clear" title="批量清除该颜色（变空位）">清</button>
+    <button type="button" data-op="replace" title="批量替换该颜色">更换</button>
+    <button type="button" data-op="clear" title="批量清除该颜色（变空位）">清空</button>
    </span>
   </div>`).join('');
  $('palette').innerHTML=head+rows;
@@ -2400,8 +2394,21 @@ $('palAddBtn').onclick=()=>{
  if(!result){$('status').textContent='请先上传图片重建或载入方案。';return}
  const p=$('addColorPanel');
  p.style.display=p.style.display==='none'?'block':'none';
- if(p.style.display==='block'){$('newColorHex').value=$('newColorPick').value.toUpperCase();$('newColorHex').focus()}
+ if(p.style.display==='block'){$('newColorHex').value=$('newColorPick').value.toUpperCase()} // 手机端不自动聚焦，避免弹键盘
 };
+// 常用色预设：手机端一键选用，免打 HEX、免翻系统取色盘
+(function(){
+ const PRE=['#FFFFFF','#080605','#D1331E','#F8A489','#FBC4BE','#FFE0E0','#FCC730','#EBAA2A','#B37F1F','#844624','#2D6A41','#269A97','#3B6BC9','#7B4EA8','#E85C90','#6E7B8B'];
+ const box=$('acPresets');
+ box.style.cssText='display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding-bottom:5px;border-bottom:1px solid #edf0f2';
+ PRE.forEach(h=>{
+  const b=document.createElement('button');
+  b.type='button';b.style.background=h;b.title=h;b.dataset.hex=h;
+  b.style.cssText='width:100%;height:26px;padding:0;border:1px solid rgba(0,0,0,.18);border-radius:5px;cursor:pointer';
+  b.onclick=()=>{$('newColorPick').value=h;$('newColorHex').value=h.toUpperCase()};
+  box.appendChild(b);
+ });
+})();
 $('newColorPick').oninput=()=>{$('newColorHex').value=$('newColorPick').value.toUpperCase()};
 $('newColorHex').oninput=()=>{
  const v=$('newColorHex').value.trim();
