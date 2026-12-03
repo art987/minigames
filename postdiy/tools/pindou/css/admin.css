@@ -52,3 +52,34 @@ main{max-width:1200px;margin:18px auto;padding:0 14px}
 #modalBox .mbtns{display:flex;gap:8px;justify-content:flex-end}
 #status{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#26313b;color:white;padding:9px 18px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99;max-width:80vw}
 #status.show{opacity:.95}
+
+/* ===== 手机端适配：窄屏堆叠布局，消除元素叠压，加大触控目标 ===== */
+@media(max-width:640px){
+ header{height:52px;padding:0 12px}
+ .logo{font-size:16px}
+ main{margin:10px auto;padding:0 10px}
+ .card{padding:12px 10px;margin-bottom:10px}
+ .tabs{gap:6px;margin-bottom:10px}
+ .tabs button{flex:1;padding:11px 0} /* 标签等宽铺满，方便点按 */
+ /* 工具栏：搜索框独占一行，按钮第二行排开 */
+ .bar input[type=text]{flex:1 1 100%}
+ .bar button.small{padding:9px 12px;font-size:13px}
+ /* 分类行：名称独占一行，排序/数量/按钮第二行排开 */
+ .catrow{row-gap:8px}
+ .catrow input.nm{flex:1 1 100%;width:100%;padding:9px}
+ .catrow input.od{width:56px;padding:9px 4px}
+ .catrow .cnt{flex:1;width:auto;min-width:0;text-align:right}
+ .catrow button{padding:9px 10px;font-size:13px}
+ .catrow .arrow{width:38px}
+ /* 方案行：缩略图+名称信息一行，分类/排序/按钮整体挪到下一行 */
+ .projrow{flex-wrap:wrap;row-gap:8px}
+ .projrow .thumbbox{width:84px;height:64px}
+ .projrow .pmain{flex:1 1 calc(100% - 96px);min-width:0}
+ .projrow .pmain input[type=text]{padding:9px}
+ .projrow .pmain textarea{padding:9px;min-height:44px}
+ .projrow .pside{flex:1 1 100%;width:100%}
+ .projrow .pside select,.projrow .pside input{padding:9px}
+ .projrow .pbtns{gap:5px}
+ .projrow .pbtns button{flex:1;padding:10px 0;font-size:13px} /* 操作按钮等宽铺满，触控友好 */
+ .projrow .pbtns .arrow{flex:none;width:38px}
+}

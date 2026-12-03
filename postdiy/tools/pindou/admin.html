@@ -269,7 +269,7 @@ $('addCatBtn').onclick=async()=>{
 function tabSwitch(isCats){
  $('tabCats').classList.toggle('active',isCats);$('tabProjs').classList.toggle('active',!isCats);
  $('catsCard').style.display=isCats?'block':'none';$('projsCard').style.display=isCats?'none':'block';
- if(!isCats)loadProjs();
+ if(isCats)loadCats();else loadProjs(); // 两个标签各自刷新数据（原来切到分类管理不加载，列表永远停在“加载中…”）
 }
 $('tabCats').onclick=()=>tabSwitch(true);
 $('tabProjs').onclick=()=>tabSwitch(false);
