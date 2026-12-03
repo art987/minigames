@@ -71,6 +71,10 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
  #chartMain .view-title{position:absolute;left:8px;bottom: 67px;z-index:7;background:transparent;padding:0;pointer-events:none}
  /* 手机端：原图参考缩略图贴屏幕右上角 */
  #chartArea #refThumb{top:5px;right:5px}
+ /* 手机端画布弹窗（裁剪/扩展）：预览在上、操作在下 */
+ #expModal .exp-body{flex-direction:column;min-height:0;width:100%}
+ #expModal .exp-ctl{order:2;width:auto;min-width:0;flex:1;border-right:none;border-top:1px solid #eef1f3}
+ #expModal .exp-view{order:1;width:auto;flex:none;height:40vh;min-height:170px;border-bottom:1px solid #eef1f3;padding:10px}
  /* 第一排：撤销+重做；第二排：画笔+橡皮+取色（3 列网格），符合手机横排习惯 */
  /* 容器本身透明无卡片感；两排间距加大给颜色浮标留位 */
  #chartMain .view-title #editBar{pointer-events:auto;position:relative;display:grid;grid-template-columns: repeat(3,40px);gap: 14px;row-gap: 24px;background:transparent;border:none;box-shadow:none;padding:0}
