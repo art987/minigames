@@ -5,7 +5,7 @@ header{height:58px;background:white;border-bottom:1px solid #e3e8ed;padding:0 22
 .logo span{color:#278477}
 button,select,input,textarea{font:inherit}
 button{border:1px solid #dce3e8;border-radius:7px;padding:7px 12px;background:white;cursor:pointer}
-button.primary{background:#267c75;color:white;border-color:#267c75}
+button.primary{background: #ffffff;color: #12813d;border-color: #a8b5b4bd;font-weight: bold;}
 button.danger{color:#d43a2f;border-color:#e8b5ae}
 button.small{padding:4px 8px;font-size:12px}
 main{max-width:1200px;margin:18px auto;padding:0 14px}
@@ -35,7 +35,7 @@ main{max-width:1200px;margin:18px auto;padding:0 14px}
 /* 叠加在缩略图上：左上角上架状态角标，底部半透明 meta 信息条 */
 .projrow .t-tags{position:absolute;left:3px;top:3px;display:flex;gap:3px;flex-wrap:wrap;z-index:2}
 .projrow .t-tags .online-tag{font-size:10px;padding:1px 6px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
-.projrow .thumbbox .meta{position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,.88);color:#596572;font-size:9px;line-height:1.4;padding:2px 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;z-index:2}
+.projrow .thumbbox .meta{position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,.88);color:#596572;font-size:9px;line-height:1.4;padding:2px 4px;height: 30px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;z-index:2}
 .projrow .thumbbox canvas{display:block;margin:0 auto;image-rendering:pixelated} /* 尺寸由 JS 精确设置，内部按 DPR 渲染保证网格线可见 */
 .projrow .thumbbox .ph{font-size:11px;color:#b6bfc7}
 .projrow .pmain{flex:1;min-width:0;display:grid;gap:6px}
@@ -77,11 +77,11 @@ main{max-width:1200px;margin:18px auto;padding:0 14px}
  .catrow .arrow{width:38px}
  /* 方案行：缩略图+名称/简介一行；上架标签与 meta 挪到缩略图下方，避免右侧堆太多；
     分类/排序/↑↓一行，保存/下架/删除一行（grid + display:contents 重排） */
- .projrow{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px}
- .projrow .thumbbox{width:84px;height:64px;grid-row:1/3;align-self:start}
+ .projrow{display:grid;grid-template-columns:84px minmax(0,1fr);gap: 7px;margin: 28px 0;}
+ .projrow .thumbbox{width:84px;height: 126px;grid-row:1/3;align-self:start}
  .projrow .pmain{display:contents}
  .projrow .pmain .f-name{grid-column:2;grid-row:1;padding:9px}
- .projrow .pmain textarea{grid-column:2;grid-row:2;padding:9px;min-height:44px}
+ .projrow .pmain textarea{grid-column:2;grid-row:2;padding:9px;min-height: 87px;}
  .projrow .pside{grid-column:1/-1;width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px}
  .projrow .pside select,.projrow .pside input{padding:9px;width:100%}
  .projrow .pside .f-order{width:62px} /* 排序数字框固定小宽，避免默认宽把分类下拉挤扁 */
