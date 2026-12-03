@@ -71,6 +71,9 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
  #chartMain .view-title{position:absolute;left:8px;bottom: 67px;z-index:7;background:transparent;padding:0;pointer-events:none}
  /* 手机端：原图参考缩略图贴屏幕右上角 */
  #chartArea #refThumb{top:5px;right:5px}
+ /* 选区操作按钮：悬浮在「框选」按钮正上方，上下排列 */
+ #selOps{position:absolute;right:60px;bottom:60px;display:none;flex-direction:column;gap:6px;z-index:6}
+ #selOps button{width:92px;height:40px;padding:0;font-size:13px;margin:0;border-radius:10px;background:rgba(255,255,255,.96);border:1px solid #e3e8ed;box-shadow:0 2px 8px rgba(30,40,50,.18)}
  /* 手机端画布弹窗（裁剪/扩展）：预览在上、操作在下 */
  #expModal .exp-body{flex-direction:column;min-height:0;width:100%}
  #expModal .exp-ctl{order:2;width:auto;min-width:0;flex:1;border-right:none;border-top:1px solid #eef1f3;padding:12px 14px;gap:12px}

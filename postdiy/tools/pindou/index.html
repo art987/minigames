@@ -100,6 +100,8 @@
     <button type="button" id="canvasBtn" title="画布：裁剪 / 扩展画布，弹窗内切换；裁剪默认 96% 框可拖锚点微调" aria-label="画布"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="4.5" y="4.5" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.6 2"/><rect x="2.2" y="2.2" width="4" height="4" fill="currentColor"/><rect x="13.8" y="2.2" width="4" height="4" fill="currentColor"/><rect x="2.2" y="13.8" width="4" height="4" fill="currentColor"/><rect x="13.8" y="13.8" width="4" height="4" fill="currentColor"/></svg></button>
     <button type="button" data-tool="select" class="ibtn" data-tip="框选" title="框选区域：拖动框选，拖动四角/四边锚点调整范围，选区内拖动整体移动；可对选区填充颜色或清除颜色" aria-label="框选"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="4" y="4" width="12" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-dasharray="3 2.2"/></svg></button>
    </div>
+  <!-- 选区操作按钮：手机端悬浮在「框选」按钮正上方，上下排列（桌面端在 editBar 内） -->
+  <div id="selOps" style="display:none"></div>
   </div>
   <!-- 原图参考：右上角固定浮动缩略按钮（背景即原图），点击弹窗查看大图 -->
   <button type="button" id="refThumb" title="查看原图参考" style="display:none" aria-label="查看原图参考"></button>
@@ -1518,6 +1520,20 @@ function updateEditBar(){
  $('fillSel').style.display=(edit.tool==='select'&&svalid)?'':'none';
  $('clearSel').style.display=(edit.tool==='select'&&svalid)?'':'none';
  $('cancelSel').style.display=edit.tool==='select'&&sr?'':'none';
+ // 手机端：三个选区操作按钮移入悬浮层，堆叠在「框选」按钮正上方；桌面端放回 editBar
+ const ops=[$('fillSel'),$('clearSel'),$('cancelSel')];
+ if(matchMedia('(max-width:759px)').matches){
+  const so=$('selOps');
+  if(edit.tool==='select'){
+   ops.forEach(b=>{if(b.parentElement!==so)so.appendChild(b)});
+   so.style.display=ops.some(b=>b.style.display!=='none')?'flex':'none';
+   const sb=$('zoomCtl').querySelector('button[data-tool=select]');
+   if(sb){const cm=$('chartMain').getBoundingClientRect(),br=sb.getBoundingClientRect();
+    so.style.right=(cm.right-br.right-((so.offsetWidth||92)-br.width)/2)+'px';so.style.bottom=(cm.bottom-br.top+8)+'px'}
+  }else so.style.display='none';
+ }else{
+  ops.forEach(b=>{if(b.parentElement!==$('editBar'))$('editBar').insertBefore(b,$('zoomFit'))});
+ }
 }
 function updateBrushInfo(){
  const p=(result&&edit.brush)?result.palette.find(q=>q.id===edit.brush):null;
@@ -1890,6 +1906,7 @@ window.addEventListener('blur',()=>{edit._spacePan=false;const cv=$('chartView')
    pz={d0:Math.hypot(t[1].clientX-t[0].clientX,t[1].clientY-t[0].clientY)||1,
        s0:vstate.scale,px0:vstate.px,py0:vstate.py,
        mx0:(t[0].clientX+t[1].clientX)/2,my0:(t[0].clientY+t[1].clientY)/2,cur:null};
+   if(edit._stroke)doUndo(); // 第二指落下的瞬间：撤销第一指刚涂出的半截笔触
    painting=false;edit._stroke=false;edit.cropDrag=null;pan=null;
    hoverEvt=null;updateBrushGhost();
    e.preventDefault();
@@ -2453,22 +2470,25 @@ $('projMask').onclick=closeProj;
 (function(){
  const panel=$('palPanel');
  let pd=null;
+ // 面板顶部下限：仅当工具条位于顶部（桌面端）时避让；手机端工具条悬浮在左下，无此限制
+ function panelLim(){
+  const vt=$('chartMain')&&$('chartMain').querySelector('.view-title');
+  if(vt){const r=vt.getBoundingClientRect();if(r.bottom>0&&r.bottom<innerHeight*.5)return r.bottom+10}
+  return 8;
+ }
  function place(){
   let px=null,py=null;
   try{
    const pos=JSON.parse(localStorage.getItem('pb-panel-pos'));
    if(pos){px=pos.x;py=pos.y}
   }catch(e){}
-  // 下限：图纸工具条底部 + 10px，避免默认位置挡住顶部的编辑工具
-  const vt=$('chartMain')&&$('chartMain').querySelector('.view-title');
-  const lim=vt&&vt.getBoundingClientRect().bottom>0?vt.getBoundingClientRect().bottom+10:110;
   if(px==null){ // 无记忆位置：右侧垂直居中——避开顶部工具条，也不贴死底边
    px=innerWidth-186-16;
    const h=panel.offsetHeight||380;
-   py=clamp((innerHeight-h)/2,lim,innerHeight-h-70);
+   py=clamp((innerHeight-h)/2,panelLim(),innerHeight-h-70);
   }
   panel.style.left=clamp(px,8,innerWidth-194)+'px';
-  panel.style.top=clamp(Math.max(lim,py),lim,innerHeight-80)+'px';
+  panel.style.top=clamp(Math.max(panelLim(),py),panelLim(),innerHeight-80)+'px';
  }
  function open(){ // dock 按钮唤起
   panel.style.display='flex'; // 必须保持 flex 布局，色卡列表才能在面板高度内滚动
@@ -2495,10 +2515,8 @@ $('projMask').onclick=closeProj;
  });
  head.addEventListener('pointermove',e=>{
   if(!pd)return;
-  const vt=$('chartMain')&&$('chartMain').querySelector('.view-title');
-  const lim=vt&&vt.getBoundingClientRect().bottom>0?vt.getBoundingClientRect().bottom+10:110;
   panel.style.left=clamp(e.clientX-pd.dx,8,innerWidth-194)+'px';
-  panel.style.top=clamp(e.clientY-pd.dy,lim,innerHeight-80)+'px';
+  panel.style.top=clamp(e.clientY-pd.dy,panelLim(),innerHeight-80)+'px';
  });
  head.addEventListener('pointerup',()=>{
   if(!pd)return;
