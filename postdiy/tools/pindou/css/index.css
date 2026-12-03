@@ -73,8 +73,24 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
  #chartArea #refThumb{top:5px;right:5px}
  /* 手机端画布弹窗（裁剪/扩展）：预览在上、操作在下 */
  #expModal .exp-body{flex-direction:column;min-height:0;width:100%}
- #expModal .exp-ctl{order:2;width:auto;min-width:0;flex:1;border-right:none;border-top:1px solid #eef1f3}
+ #expModal .exp-ctl{order:2;width:auto;min-width:0;flex:1;border-right:none;border-top:1px solid #eef1f3;padding:12px 14px;gap:12px}
  #expModal .exp-view{order:1;width:auto;flex:none;height:40vh;min-height:170px;border-bottom:1px solid #eef1f3;padding:10px}
+ /* 标签并入顶部标题栏 */
+ #expModal .cm-head{padding:8px 10px;gap:8px}
+ #expModal .cm-head .hint{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #expModal .cm-head #expTabs{display:flex;gap:6px;padding:0;flex:none}
+ #expModal .cm-head #expTabs button{padding:6px 12px;font-size:12px;border-radius:8px}
+ /* 控制面板：预设铺满一行，列/行并排一行，间距加大不拥挤 */
+ #expModal #expPane,#expModal #cropPane{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+ #expModal #expPane .exp-sec{flex:1 1 100%}
+ #expModal #expPane .exp-tpls{flex:1 1 100%;flex-direction:row;flex-wrap:wrap;gap:6px}
+ #expModal #expPane .exp-tpls button{flex:1;min-width:56px;padding:9px 2px;font-size:12px}
+ #expModal #expPane .exp-dim{flex:1 1 46%;gap:8px}
+ #expModal #expPane .exp-dim .estepper{margin-left:auto}
+ #expModal #expPane>.hint,#expModal #cropPane>.hint,#expModal #expPane .actions,#expModal #cropPane .actions{flex:1 1 100%}
+ /* 确认/取消并排一行、等宽等大 */
+ #expModal .actions{display:flex;gap:10px}
+ #expModal .actions button{flex:1;width:auto;margin:0;padding:10px;font-size:14px}
  /* 第一排：撤销+重做；第二排：画笔+橡皮+取色（3 列网格），符合手机横排习惯 */
  /* 容器本身透明无卡片感；两排间距加大给颜色浮标留位 */
  #chartMain .view-title #editBar{pointer-events:auto;position:relative;display:grid;grid-template-columns: repeat(3,40px);gap: 14px;row-gap: 24px;background:transparent;border:none;box-shadow:none;padding:0}

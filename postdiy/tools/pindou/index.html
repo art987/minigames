@@ -2034,6 +2034,12 @@ function doExpand(w,h){
 let expTab='expand',lastCanvasTab='expand';
 function openExpandModal(){
  if(!result)return;
+ // 手机端：裁剪/扩展标签合并进顶部标题栏，节省纵向空间；桌面端放回原位
+ if(matchMedia('(max-width:759px)').matches){
+  if($('expTabs').parentElement!==$('expModal').querySelector('.cm-head'))$('expModal').querySelector('.cm-head').insertBefore($('expTabs'),$('expClose'));
+ }else if($('expTabs').parentElement===$('expModal').querySelector('.cm-head')){
+  $('expModal').insertBefore($('expTabs'),$('expModal').querySelector('.exp-body'));
+ }
  $('expCols').value=result.cols;$('expRows').value=result.rows;
  $('expMask').classList.add('show');$('expModal').classList.add('show');
  setExpTab(lastCanvasTab);
