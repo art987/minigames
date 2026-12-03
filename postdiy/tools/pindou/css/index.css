@@ -79,7 +79,8 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
  #expModal .cm-head{padding:8px 10px;gap:8px}
  #expModal .cm-head .hint{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
  #expModal .cm-head #expTabs{order:-1;display:flex;gap:8px;padding:0;flex:none;width:max-content}
- #expModal .cm-head #expTabs button{white-space:nowrap;padding:8px 14px;font-size:13px;border-radius:9px;flex:none;width:auto}
+ #expModal .cm-head #expTabs button:not(.active){white-space:nowrap;padding:8px 14px;font-size:13px;border-radius:9px 9px 0 0;flex:none;width:auto;background:white;color:#26313b}
+ #expModal .cm-head #expTabs button.active{white-space:nowrap;padding:8px 14px;font-size:13px;border-radius:9px 9px 0 0;flex:none;width:auto}
  /* 控制面板：预设铺满一行，列/行并排一行，间距加大不拥挤 */
  #expModal #expPane,#expModal #cropPane{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
  #expModal #expPane .exp-sec{flex:1 1 100%}
@@ -254,7 +255,7 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 #cloudModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:71;background:white;border:1px solid #e3e8ed;border-radius:11px;box-shadow:0 10px 40px rgba(30,40,50,.18);width:min(560px,94vw);display:none}
 #cloudModal.show{display:block}
 .cm-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #e3e8ed}
-.cm-head button{width:26px;height:26px;padding:0;font-size:14px;line-height:1;background: #e30505;color: #fff;border-radius:6px;border: none;}
+.cm-head>button{width:26px;height:26px;padding:0;font-size:14px;line-height:1;background: #e30505;color: #fff;border-radius:6px;border: none;} /* 仅限直子级关闭键，不影响合并进标题栏的标签 */
 .cm-foot{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid #e3e8ed}
 .cm-foot select{flex:1;padding:7px;border:1px solid #ddd;border-radius:7px}
 .cm-body{max-height:60vh;overflow:auto;padding:4px 14px 10px}
