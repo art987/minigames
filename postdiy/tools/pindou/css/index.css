@@ -69,7 +69,9 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 /* 手机端：工具排浮动画布左下、位于右下角缩放按钮行上方，两排不覆盖重叠 */
 @media(max-width:759px){
  #chartMain .view-title{position:absolute;left:8px;bottom:60px;z-index:7;background:transparent;padding:0;pointer-events:none}
- #chartMain .view-title #editBar{pointer-events:auto;background:rgba(255,255,255,.94);border:1px solid #e3e8ed;border-radius:10px;padding:4px;box-shadow:0 2px 10px rgba(30,40,50,.14);flex-direction:column;flex-wrap:nowrap;align-items:flex-start;max-height:min(62vh,430px);overflow-y:auto}
+ #chartMain .view-title #editBar{pointer-events:auto;position:relative;background:rgba(255,255,255,.94);border:1px solid #e3e8ed;border-radius:10px;padding:4px;box-shadow:0 2px 10px rgba(30,40,50,.14);flex-direction:column;flex-wrap:nowrap;align-items:flex-start}
+ /* 当前画笔颜色浮标：贴在画笔按钮右侧，随时可见 */
+ #editBar #brushInfo{position:absolute;left:46px;top:78px;z-index:5;background:rgba(255,255,255,.94);border:1px solid #e3e8ed;border-radius:8px;padding:3px 6px;box-shadow:0 2px 8px rgba(30,40,50,.14)}
 }
 #chartMain .view-body{flex:1;overflow:hidden;align-items:flex-start;justify-content:flex-start;padding:0} /* 固定画布：不滚动、无内边距，canvas 精确铺满 */
 /* ===== 底部 dock：固定调节块 + 上方弹出选项排 ===== */
