@@ -68,10 +68,12 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 #chartView.spacepan.grabbing{cursor:grabbing}
 /* 手机端：工具排浮动画布左下、位于右下角缩放按钮行上方，两排不覆盖重叠 */
 @media(max-width:759px){
- #chartMain .view-title{position:absolute;left:8px;bottom:60px;z-index:7;background:transparent;padding:0;pointer-events:none}
+ #chartMain .view-title{position:absolute;left:8px;bottom: 67px;z-index:7;background:transparent;padding:0;pointer-events:none}
+ /* 手机端：原图参考缩略图贴屏幕右上角 */
+ #chartArea #refThumb{top:5px;right:5px}
  /* 第一排：撤销+重做；第二排：画笔+橡皮+取色（3 列网格），符合手机横排习惯 */
  /* 容器本身透明无卡片感；两排间距加大给颜色浮标留位 */
- #chartMain .view-title #editBar{pointer-events:auto;position:relative;display:grid;grid-template-columns:repeat(3,40px);gap:6px;row-gap:44px;background:transparent;border:none;box-shadow:none;padding:0}
+ #chartMain .view-title #editBar{pointer-events:auto;position:relative;display:grid;grid-template-columns: repeat(3,40px);gap: 14px;row-gap: 24px;background:transparent;border:none;box-shadow:none;padding:0}
  #editBar .ibtn:nth-of-type(1){grid-area:1/1} /* 撤销 */
  #editBar .ibtn:nth-of-type(2){grid-area:1/2} /* 重做 */
  #editBar .ibtn:nth-of-type(3){grid-area:2/1} /* 画笔 */
@@ -80,7 +82,7 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
  /* 每个按钮独立成带投影的实体按钮，40px 方便手指点触 */
  #editBar button.ibtn{width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.96);border:1px solid #e3e8ed;box-shadow:0 2px 8px rgba(30,40,50,.18)}
  /* 当前画笔颜色浮标：画笔按钮右上方，无底无框无影 */
- #editBar #brushInfo{position:absolute;left:36px;top:64px;z-index:5;background:transparent;border:none;box-shadow:none;padding:0;text-shadow:0 0 3px rgba(255,255,255,.95),0 0 6px rgba(255,255,255,.8)}
+ #editBar #brushInfo{position:absolute;left: 36px;top: 57px;z-index:5;background:transparent;border:none;box-shadow:none;padding:0;text-shadow:0 0 3px rgba(255,255,255,.95),0 0 6px rgba(255,255,255,.8)}
 }
 #chartMain .view-body{flex:1;overflow:hidden;align-items:flex-start;justify-content:flex-start;padding:0} /* 固定画布：不滚动、无内边距，canvas 精确铺满 */
 /* ===== 底部 dock：固定调节块 + 上方弹出选项排 ===== */
