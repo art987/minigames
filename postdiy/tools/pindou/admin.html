@@ -98,7 +98,7 @@ async function getProjCached(fileUrl){
 function renderProjThumbs(){
  document.querySelectorAll('.thumbbox[data-url]').forEach(box=>{
   const url=box.dataset.url;
-  if(!url){box.innerHTML='<span class="ph">未上传</span>';return}
+  if(!url){setThumb(box,mkPh('未上传'));return}
   getProjCached(url).then(proj=>{
    // 带网格图纸渲染（与商城卡片一致）：内部=显示×DPR，网格线恒 1 物理像素不因缩放变细
    const cols=proj.gridInfo.cols,rows=proj.gridInfo.rows;
@@ -148,11 +148,19 @@ function renderProjThumbs(){
      if(id)x.fillText(id,(px(i)+px(i+1))/2,(px(j)+px(j+1))/2);
     }));
    }
-   box.innerHTML='';box.append(c);
-  }).catch(()=>{box.innerHTML='<span class="ph">无预览</span>'});
+   setThumb(box,c);
+  }).catch(()=>{setThumb(box,mkPh('无预览'))});
  });
 }
 let statusTimer=null;
+// 缩略图内容替换：只动 canvas/占位提示，保留叠加在图上的 t-tags 与 meta
+function mkPh(t){const s=document.createElement('span');s.className='ph';s.textContent=t;return s}
+function setThumb(box,node){
+ const anchor=box.querySelector('.t-tags');
+ const old=box.querySelector('canvas'),ph=box.querySelector('.ph');
+ if(old)old.remove();if(ph)ph.remove();
+ if(node)box.insertBefore(node,anchor);
+}
 function showStatus(msg){
  $('status').textContent=msg;$('status').classList.add('show');
  clearTimeout(statusTimer);statusTimer=setTimeout(()=>$('status').classList.remove('show'),3200);
@@ -292,13 +300,13 @@ function renderProjs(){
   `<option value="${esc(c._id)}" ${c._id===cid?'selected':''}>${esc(c.name)}</option>`).join('');
  $('projList').innerHTML=projs.map(p=>`
   <div class="projrow" data-id="${esc(p._id)}">
-   <div class="thumbbox" data-url="${esc(p.fileUrl)}"><span class="ph">渲染中…</span></div>
+   <div class="thumbbox" data-url="${esc(p.fileUrl)}"><span class="ph">渲染中…</span>
+    <div class="t-tags"><span class="online-tag ${p.online?'on':'off'}">${p.online?'已上架':'私有'}</span>${p.uploaded?'':'<span class="online-tag off" title="方案文件还没上传完成">未上传</span>'}</div>
+    <div class="meta">${esc(p.id)} · ${p.cols}×${p.rows} · ${p.colorCount} 色 · 保存于 ${new Date(p.time||p.updatedAt||Date.now()).toLocaleString()}</div>
+   </div>
    <div class="pmain">
-    <div><span class="online-tag ${p.online?'on':'off'}">${p.online?'已上架':'私有'}</span>
-     ${p.uploaded?'':'<span class="online-tag off" title="方案文件还没上传完成">未上传</span>'}</div>
     <input type="text" class="f-name" value="${esc(p.name)}" placeholder="方案名称">
     <textarea class="f-intro" placeholder="方案介绍（展示在商城卡片与详情页）">${esc(p.intro)}</textarea>
-    <div class="meta">${esc(p.id)} · ${p.cols}×${p.rows} · ${p.colorCount} 色 · 保存于 ${new Date(p.time||p.updatedAt||Date.now()).toLocaleString()}</div>
    </div>
    <div class="pside">
     <select class="f-cat">${catOpts(p.categoryId)}</select>
