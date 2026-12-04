@@ -2631,7 +2631,7 @@ function renderTexts(){
  });
 }
 function clampText(t){
- const w=textW(t);
+ const w=Math.min(t.w||textW(t),result.cols); // 用实际渲染宽度（受80%上限/换行影响），单行总宽会大于画布导致左右锁死
  t.x=Math.max(0,Math.min(t.x,result.cols-Math.min(w,result.cols)));
  t.y=Math.max(0,Math.min(t.y,result.rows-Math.min(t.cells,result.rows)));
 }
