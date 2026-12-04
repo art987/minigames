@@ -2767,7 +2767,7 @@ function renderTexts(){
   if(i===textSel){
    // 操作钮：＋/−/⚙/色/描/删除，文字正中上方水平居中并夹在画布内
    const m=document.createElement('div');m.className='mini';m.dataset.idx=i;
-   m.innerHTML='<button type="button" data-op="plus" title="加大字号">＋</button><button type="button" data-op="minus" title="减小字号">−</button><button type="button" data-op="edit" title="设置：内容/颜色/描边">⚙</button><button type="button" data-op="color" title="文字颜色（从调色板选）">色</button><button type="button" data-op="stroke" title="描边颜色（从调色板选）">描</button><button type="button" data-op="del" title="删除文字">✕</button>';
+   m.innerHTML='<button type="button" data-op="plus" title="加大字号">＋</button><button type="button" data-op="minus" title="减小字号">−</button><button type="button" data-op="edit" title="设置：内容/颜色/描边">⚙</button><button type="button" data-op="color" title="文字颜色（从调色板选）">色</button><button type="button" data-op="stroke" title="描边颜色（从调色板选）">描</button><button type="button" data-op="dup" title="复制一份文字"><svg t="1796401792233" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" width="12" height="12"><path d="M682.666667 284.444444H398.222222v512H56.888889V56.888889h625.777778v227.555555z m-56.888889-170.666666H113.777778v625.777778h227.555555V227.555556h284.444445V113.777778z" fill="#333333"></path><path d="M341.333333 227.555556h625.777778v739.555555H341.333333V227.555556z m56.888889 56.888888v625.777778h512V284.444444H398.222222z" fill="#333333"></path><path d="M625.777778 398.222222h56.888889v398.222222h-56.888889z" fill="#333333"></path><path d="M455.111111 568.888889h398.222222v56.888889H455.111111z" fill="#333333"></path></svg></button><button type="button" data-op="del" title="删除文字">✕</button>';
    layer.appendChild(m);
    const half=m.offsetWidth/2||70;
    const cw=edit.chartCanvas?edit.chartCanvas.clientWidth:layer.clientWidth;
@@ -2803,6 +2803,15 @@ function handleTextOp(op,idx){
  else if(op==='edit'){openTextModal(idx);return}
  else if(op==='color'){openPalPicker('文字颜色',hex=>{pushUndo();t.color=hex;renderTexts()});return}
  else if(op==='stroke'){openPalPicker('描边颜色',hex=>{pushUndo();t.strokeColor=hex;t.stroke=true;renderTexts()},w=>{pushUndo();t.strokeW=w;renderTexts()},t.strokeW||1);return}
+ else if(op==='dup'){ // 复制一份文字：克隆全部属性，右下偏移 2 格避免完全重叠，并选中新副本
+  pushUndo();
+  const c=Object.assign({},t);
+  c.x=Math.min(result.cols-2,t.x+2);c.y=Math.min(result.rows-t.cells,t.y+2);
+  edit.texts.push(c);
+  textSel=edit.texts.length-1;
+  $('status').textContent='文字已复制一份（可撤销）。';
+  renderTexts();return;
+ }
  else if(op==='del'){pushUndo();edit.texts.splice(idx,1);textSel=-1;renderTexts();$('status').textContent='文字已删除（可撤销恢复）。';return}
  clampText(t);renderTexts();
 }
