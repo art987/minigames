@@ -150,6 +150,52 @@ function effectCanvas(proj,maxW,maxH){
 // ===== 方案文字烘焙：把 texts 栅格化进网格副本，每个字体像素=一颗拼豆色块 =====
 // 不改原始方案数据（编辑器里文字仍可编辑），商城缩略图/详情图纸/配色清单用的都是烘焙结果
 function hexRGB(hex){const n=parseInt(hex.slice(1),16);return[(n>>16&255),(n>>8&255),n&255]}
+function bakeGcd(a,b){return b?bakeGcd(b,a%b):a}
+// 整段文字栅格化为 0/1 墨迹掩码：像素字体整数倍放大（字体像素=M 物理像素，完全清晰），
+// 再按格做面积法下采样（覆盖率≥25% 记为墨迹，低字号也能保住细笔画）
+function bakeRasterMask(t,cols,rows){
+ const cells=t.cells,g=bakeGcd(12,cells),M=cells/g,cellPx=12/g;
+ const c=document.createElement('canvas');
+ c.width=Math.max(1,cols*cellPx);c.height=Math.max(1,rows*cellPx);
+ const x=c.getContext('2d',{willReadFrequently:true});
+ x.font=(12*M)+"px 'Fusion Pixel',monospace";
+ x.textBaseline='middle';x.textAlign=t.align||'center';
+ const wCells=Math.min(t.w||Math.max.apply(null,String(t.chars).split('\n').map(s=>s.length))*t.cells,Math.max(t.cells,Math.floor(cols*.8)));
+ const perLine=Math.max(1,Math.floor(wCells/t.cells));
+ const lines=[];
+ String(t.chars).split('\n').forEach(seg=>{for(let i=0;i<seg.length;i+=perLine)lines.push(seg.slice(i,i+perLine))});
+ lines.forEach((ln,n)=>{
+  const cy=(t.y+n*1.2*cells+cells*.6)*cellPx; // 行盒垂直中心，行高 1.2 与编辑器一致
+  const cx=(t.align==='left')?t.x*cellPx:(t.align==='right')?(t.x+wCells)*cellPx:(t.x+wCells/2)*cellPx;
+  x.fillStyle='#000';x.fillText(ln,cx,cy);
+ });
+ const big=x.getImageData(0,0,c.width,c.height).data;
+ const need=cellPx*cellPx*64;
+ const mask=new Uint8Array(cols*rows);
+ for(let gy=0;gy<rows;gy++)for(let gx=0;gx<cols;gx++){
+  let sum=0;
+  for(let yy=gy*cellPx;yy<(gy+1)*cellPx;yy++)for(let xx=gx*cellPx;xx<(gx+1)*cellPx;xx++)sum+=big[(yy*c.width+xx)*4+3];
+  if(sum>=need)mask[gy*cols+gx]=1;
+ }
+ return mask;
+}
+// 整段墨迹掩码的圆形膨胀（半径 r=描边格数）→ 外轮廓环；整段统一处理，禁止单字独立描边
+function bakeDilate(mask,cols,rows,r){
+ if(r<=0)return null;
+ const out=new Uint8Array(cols*rows);
+ const r2=r*r+0.25;
+ for(let gy=0;gy<rows;gy++)for(let gx=0;gx<cols;gx++){
+  if(mask[gy*cols+gx])continue;
+  let hit=0;
+  for(let dy=-r;dy<=r&&!hit;dy++)for(let dx=-r;dx<=r;dx++){
+   if(dx*dx+dy*dy>r2)continue;
+   const xx=gx+dx,yy=gy+dy;
+   if(xx>=0&&yy>=0&&xx<cols&&yy<rows&&mask[yy*cols+xx]){hit=1;break}
+  }
+  out[gy*cols+gx]=hit;
+ }
+ return out;
+}
 function bakeTexts(p){
  const texts=p.texts||[];if(!texts.length)return p;
  const cols=p.gridInfo.cols,rows=p.gridInfo.rows;
@@ -161,37 +207,16 @@ function bakeTexts(p){
   if(bd>3000){const np={id:'T'+(palette.length+1),rgb,hex:hex,count:0};palette.push(np);return np.id}
   return best.id;
  };
- // 离屏画布 1 像素 = 1 网格：字体尺寸=t.cells px 时字体像素恰好=1 格
- const fill=document.createElement('canvas'),st=document.createElement('canvas');
- fill.width=st.width=cols;fill.height=st.height=rows;
- const fx=fill.getContext('2d',{willReadFrequently:true}),sx=st.getContext('2d',{willReadFrequently:true});
  texts.forEach(t=>{
-  const fs=t.cells;
-  const wCells=Math.min(t.w||Math.max.apply(null,String(t.chars).split('\n').map(s=>s.length))*t.cells,Math.max(t.cells,Math.floor(cols*.8)));
-  const perLine=Math.max(1,Math.floor(wCells/t.cells));
-  const lines=[];String(t.chars).split('\n').forEach(seg=>{for(let i=0;i<seg.length;i+=perLine)lines.push(seg.slice(i,i+perLine))});
-  const align=t.align||'center',x0=t.x;
-  fx.clearRect(0,0,cols,rows);sx.clearRect(0,0,cols,rows);
-  const font=fs+"px 'Fusion Pixel',monospace";
-  fx.font=font;sx.font=font;fx.textBaseline='middle';sx.textBaseline='middle';
-  fx.textAlign=align;sx.textAlign=align;
-  if(t.stroke!==false){ // 外描边：线宽 2×描边格数，居中于字形边缘 → 外扩描边格数格
-   sx.strokeStyle=t.strokeColor||'#FFFFFF';sx.lineWidth=2*(t.strokeW||1);sx.lineJoin='round';
-  }
-  lines.forEach((ln,n)=>{
-   const cy=t.y+n*1.2*fs+fs*.6; // 行盒垂直中心，与编辑器行高 1.2 完全一致
-   const cx=align==='left'?x0:align==='right'?x0+wCells:x0+wCells/2;
-   if(t.stroke!==false)sx.strokeText(ln,cx,cy);
-   fx.fillStyle=t.color||'#000';fx.fillText(ln,cx,cy);
-  });
-  const fd=fx.getImageData(0,0,cols,rows).data;
-  const sd=t.stroke!==false?sx.getImageData(0,0,cols,rows).data:null;
+  // 整段文字合并为一个掩码：墨迹=超采样栅格化；描边=膨胀(整段墨迹)−墨迹（纯外轮廓，不可能遮盖字形）
+  const fm=bakeRasterMask(t,cols,rows);
+  const sm=(t.stroke!==false)?bakeDilate(fm,cols,rows,t.strokeW||1):null;
   const cid=palId(t.color||'#000');
-  const sid=t.stroke!==false?palId(t.strokeColor||'#FFFFFF'):null;
-  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){ // 填充优先、描边垫外圈，覆盖原格颜色（空格也落豆）
-   const k=(y*cols+x)*4;
-   if(fd[k+3]>=128)grid[y][x]=cid;
-   else if(sd&&sd[k+3]>=128)grid[y][x]=sid;
+  const sid=(t.stroke!==false)?palId(t.strokeColor||'#FFFFFF'):null;
+  if(cid==null)return;
+  for(let i=0;i<cols*rows;i++){
+   if(fm[i])grid[Math.floor(i/cols)][i%cols]=cid;
+   else if(sm&&sm[i]&&sid!=null)grid[Math.floor(i/cols)][i%cols]=sid;
   }
  });
  return Object.assign({},p,{grid,palette});

@@ -156,8 +156,52 @@ function renderProjThumbs(){
  });
 }
 let statusTimer=null;
-// ===== 方案文字烘焙：texts 栅格化为「格→色号」覆盖层（与 index.html/shop.html 同一算法） =====
+// ===== 方案文字烘焙：texts 栅格化（与 index.html/shop.html 同一算法）=====
+// 整段文字→墨迹掩码（超采样+面积下采样）→描边=膨胀(墨迹)−墨迹（纯外轮廓，不遮盖字形）
 function hexRGB2(hex){const n=parseInt(hex.slice(1),16);return[(n>>16&255),(n>>8&255),n&255]}
+function bakeGcd(a,b){return b?bakeGcd(b,a%b):a}
+function bakeRasterMask(t,cols,rows){
+ const cells=t.cells,g=bakeGcd(12,cells),M=cells/g,cellPx=12/g;
+ const c=document.createElement('canvas');
+ c.width=Math.max(1,cols*cellPx);c.height=Math.max(1,rows*cellPx);
+ const x=c.getContext('2d',{willReadFrequently:true});
+ x.font=(12*M)+"px 'Fusion Pixel',monospace";
+ x.textBaseline='middle';x.textAlign=t.align||'center';
+ const wCells=Math.min(t.w||Math.max.apply(null,String(t.chars).split('\n').map(s=>s.length))*t.cells,Math.max(t.cells,Math.floor(cols*.8)));
+ const perLine=Math.max(1,Math.floor(wCells/t.cells));
+ const lines=[];
+ String(t.chars).split('\n').forEach(seg=>{for(let i=0;i<seg.length;i+=perLine)lines.push(seg.slice(i,i+perLine))});
+ lines.forEach((ln,n)=>{
+  const cy=(t.y+n*1.2*cells+cells*.6)*cellPx;
+  const cx=(t.align==='left')?t.x*cellPx:(t.align==='right')?(t.x+wCells)*cellPx:(t.x+wCells/2)*cellPx;
+  x.fillStyle='#000';x.fillText(ln,cx,cy);
+ });
+ const big=x.getImageData(0,0,c.width,c.height).data;
+ const need=cellPx*cellPx*64;
+ const mask=new Uint8Array(cols*rows);
+ for(let gy=0;gy<rows;gy++)for(let gx=0;gx<cols;gx++){
+  let sum=0;
+  for(let yy=gy*cellPx;yy<(gy+1)*cellPx;yy++)for(let xx=gx*cellPx;xx<(gx+1)*cellPx;xx++)sum+=big[(yy*c.width+xx)*4+3];
+  if(sum>=need)mask[gy*cols+gx]=1;
+ }
+ return mask;
+}
+function bakeDilate(mask,cols,rows,r){
+ if(r<=0)return null;
+ const out=new Uint8Array(cols*rows);
+ const r2=r*r+0.25;
+ for(let gy=0;gy<rows;gy++)for(let gx=0;gx<cols;gx++){
+  if(mask[gy*cols+gx])continue;
+  let hit=0;
+  for(let dy=-r;dy<=r&&!hit;dy++)for(let dx=-r;dx<=r;dx++){
+   if(dx*dx+dy*dy>r2)continue;
+   const xx=gx+dx,yy=gy+dy;
+   if(xx>=0&&yy>=0&&xx<cols&&yy<rows&&mask[yy*cols+xx]){hit=1;break}
+  }
+  out[gy*cols+gx]=hit;
+ }
+ return out;
+}
 function bakeTexts(p){
  const texts=p.texts||[];if(!texts.length)return p;
  const cols=p.gridInfo.cols,rows=p.gridInfo.rows;
@@ -169,35 +213,15 @@ function bakeTexts(p){
   if(bd>3000){const np={id:'T'+(palette.length+1),rgb:rgb,hex:hex,count:0};palette.push(np);return np.id}
   return best.id;
  };
- const fill=document.createElement('canvas'),st=document.createElement('canvas');
- fill.width=st.width=cols;fill.height=st.height=rows;
- const fx=fill.getContext('2d',{willReadFrequently:true}),sx=st.getContext('2d',{willReadFrequently:true});
  texts.forEach(t=>{
-  const fs=t.cells;
-  const wCells=Math.min(t.w||Math.max.apply(null,String(t.chars).split('\n').map(s=>s.length))*t.cells,Math.max(t.cells,Math.floor(cols*.8)));
-  const perLine=Math.max(1,Math.floor(wCells/t.cells));
-  const lines=[];
-  String(t.chars).split('\n').forEach(seg=>{for(let i=0;i<seg.length;i+=perLine)lines.push(seg.slice(i,i+perLine))});
-  fx.clearRect(0,0,cols,rows);sx.clearRect(0,0,cols,rows);
-  const font=fs+"px 'Fusion Pixel',monospace";
-  fx.font=font;sx.font=font;fx.textBaseline='middle';sx.textBaseline='middle';
-  fx.textAlign=t.align||'center';sx.textAlign=t.align||'center';
-  if(t.stroke!==false){sx.strokeStyle=t.strokeColor||'#FFFFFF';sx.lineWidth=2*(t.strokeW||1);sx.lineJoin='round'}
-  lines.forEach((ln,n)=>{
-   const cy=t.y+n*1.2*fs+fs*.6;
-   const cx=(t.align==='left')?t.x:(t.align==='right')?t.x+wCells:t.x+wCells/2;
-   if(t.stroke!==false)sx.strokeText(ln,cx,cy);
-   fx.fillStyle=t.color||'#000';fx.fillText(ln,cx,cy);
-  });
-  const fd=fx.getImageData(0,0,cols,rows).data;
-  const sd=t.stroke!==false?sx.getImageData(0,0,cols,rows).data:null;
+  const fm=bakeRasterMask(t,cols,rows);
+  const sm=(t.stroke!==false)?bakeDilate(fm,cols,rows,t.strokeW||1):null;
   const cid=palId(t.color||'#000');
-  const sid=t.stroke!==false?palId(t.strokeColor||'#FFFFFF'):null;
+  const sid=(t.stroke!==false)?palId(t.strokeColor||'#FFFFFF'):null;
   if(cid==null)return;
-  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
-   const k=(y*cols+x)*4;
-   if(fd[k+3]>=128)grid[y][x]=cid;
-   else if(sd&&sd[k+3]>=128&&sid!=null)grid[y][x]=sid;
+  for(let i=0;i<cols*rows;i++){
+   if(fm[i])grid[Math.floor(i/cols)][i%cols]=cid;
+   else if(sm&&sm[i]&&sid!=null)grid[Math.floor(i/cols)][i%cols]=sid;
   }
  });
  return Object.assign({},p,{grid:grid,palette:palette});
