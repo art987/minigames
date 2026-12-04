@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>拼豆商城 - PIXEL BEAD</title>
-<link rel="stylesheet" href="css/shop.css">
+<link rel="stylesheet" href="css/shop.css?v=2">
 </head>
 <body>
 <header>
@@ -276,6 +276,20 @@ function bakeTexts(p){
  });
  return Object.assign({},p,{grid,palette});
 }
+// ===== 像素数量 / 预计耗时徽标 =====
+// 耗时估算（按平均手工速度）：放置 2.2 秒/颗（含取珠、插放、偶发修正）
+// + 换色 40 秒/色（分拣、找色、倒托盘）+ 网格定位 0.35 秒/格（行列越大越费眼神校对）
+function projStats(p){
+ let beads=0,cells=0;const used=new Set();
+ p.grid.forEach(row=>row.forEach(id=>{cells++;if(id){beads++;used.add(id)}}));
+ return {beads:beads,colors:used.size,cells:cells};
+}
+function buildTimeText(s){
+ const sec=s.beads*2.2+s.colors*40+s.cells*.35;
+ if(sec<3600)return '约'+Math.max(5,Math.round(sec/60))+'分钟';
+ const h=sec/3600;
+ return '约'+(h<10?Math.round(h*2)/2:Math.round(h))+'小时';
+}
 async function renderThumb(thumb){
  if(thumb.dataset.done)return;thumb.dataset.done='1';
  const id=thumb.closest('.pcard').dataset.id;
@@ -288,6 +302,16 @@ async function renderThumb(thumb){
   const w=thumb.clientWidth*.9,h=thumb.clientHeight*.9;
   thumb.innerHTML='';
   thumb.append(effectCanvas(proj,Math.max(60,w),Math.max(50,h)));
+  const st=proj._stats||(proj._stats=projStats(proj)); // 烘焙后网格统计（含文字豆），随 proj 缓存
+  const badge=document.createElement('div');
+  badge.className='tmeta';
+  badge.textContent=st.beads.toLocaleString('zh-Hans-CN')+' 豆 · '+buildTimeText(st);
+  thumb.append(badge); // 浮动于 canvas 左下角（按 canvas 实际渲染位置锚定）
+  const cv=thumb.querySelector('canvas');
+  if(cv){
+   badge.style.left=cv.offsetLeft+'px';
+   badge.style.bottom=(thumb.clientHeight-cv.offsetTop-cv.clientHeight)+'px';
+  }
  }catch(e){
   if(thumb.isConnected)thumb.innerHTML='<span class="ph">加载失败</span>';
  }

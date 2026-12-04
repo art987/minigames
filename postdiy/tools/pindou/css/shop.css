@@ -114,11 +114,29 @@ a.backlink {
 }
 
 .pcard .thumb {
+    position: relative;
     background: #fafbfc;
     overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center
+}
+
+/* 左下角信息徽标：像素数量+预计耗时（浮动于 canvas 之上，与 canvas 左缘对齐） */
+.pcard .thumb .tmeta {
+    position: absolute;
+    left: 5%;
+    bottom: 5%;
+    background: rgba(15,25,35,.72);
+    color: #fff;
+    font-size: 11px;
+    line-height: 1;
+    padding: 5px 9px;
+    border-radius: 10px;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 1px 4px rgba(0,0,0,.25);
+    z-index: 2
 }
 
 .pcard .thumb canvas {
