@@ -213,6 +213,12 @@
   <button type="button" id="txtOk" class="primary">置入</button>
  </div>
 </div>
+<!-- 调色板选色弹窗：显示当前方案调色板颜色，供文字字色/描边色快捷选择 -->
+<div id="ppMask"></div>
+<div id="ppModal">
+ <div class="cm-head"><b id="ppTitle">选择颜色</b><button type="button" id="ppClose" title="关闭">✕</button></div>
+ <div class="cm-body"><div id="ppGrid"></div></div>
+</div>
 <!-- 导入方案弹窗（顶栏「导入」按钮） -->
 <div id="projMask"></div>
 <div id="projModal">
@@ -1650,9 +1656,10 @@ $('editBar').addEventListener('dblclick',e=>{
  ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(bsLP)));
 });
 $('undoBtn').onclick=doUndo;$('redoBtn').onclick=doRedo;
+function snapAll(){return JSON.stringify({grid:result.grid,palette:result.palette,cols:result.cols,rows:result.rows,texts:(edit.texts||[]).map(t=>Object.assign({},t))})}
 function pushUndo(){
- // 快照保存网格+调色板+画布尺寸：裁剪/扩展会改尺寸，撤销需全部还原
- edit.undo.push(JSON.stringify({grid:result.grid,palette:result.palette,cols:result.cols,rows:result.rows}));
+ // 快照保存网格+调色板+画布尺寸+文字（文字工具增删改均可撤销）
+ edit.undo.push(snapAll());
  if(edit.undo.length>50)edit.undo.shift();
  edit.redo.length=0;
  updateEditBar();
@@ -1660,17 +1667,18 @@ function pushUndo(){
 function applyGrid(snap){
  result.grid=snap.grid;result.palette=snap.palette;
  result.cols=snap.cols;result.rows=snap.rows;
- recalcCounts();render();
+ edit.texts=Array.isArray(snap.texts)?snap.texts.map(t=>Object.assign({},t)):[]; // 还原文字
+ recalcCounts();render();renderTexts();
 }
 function doUndo(){
  if(!result||!edit.undo.length)return;
- edit.redo.push(JSON.stringify({grid:result.grid,palette:result.palette,cols:result.cols,rows:result.rows}));
+ edit.redo.push(snapAll());
  applyGrid(JSON.parse(edit.undo.pop()));
  updateEditBar();
 }
 function doRedo(){
  if(!result||!edit.redo.length)return;
- edit.undo.push(JSON.stringify({grid:result.grid,palette:result.palette,cols:result.cols,rows:result.rows}));
+ edit.undo.push(snapAll());
  applyGrid(JSON.parse(edit.redo.pop()));
  updateEditBar();
 }
@@ -2507,14 +2515,6 @@ function openColorModal(){
 }
 function closeColorModal(){
  $('colorMask').classList.remove('show');$('colorModal').classList.remove('show');$('svPop').style.display='none';
- colorPickCb=null;$('addColorOk').textContent='添加该色'; // 恢复默认「加入调色板」模式
-}
-// 选色模式：文字工具等场景借用颜色弹窗选色，选完回调给调用方（不加入调色板）
-let colorPickCb=null;
-function openColorPicker(cb){
- colorPickCb=cb;
- openColorModal();
- $('addColorOk').textContent='使用该色';
 }
 $('palAddBtn').onclick=openColorModal;
 $('colorClose').onclick=closeColorModal;
@@ -2565,9 +2565,8 @@ function svApply(){
  $('svOk').onclick=()=>{$('svPop').style.display='none'};
 })();
 $('addColorOk').onclick=()=>{
- const hex=pickCur.hex;
- if(colorPickCb){const cb=colorPickCb,code=pickCur.code;colorPickCb=null;$('addColorOk').textContent='添加该色';closeColorModal();cb(hex,code);return} // 选色模式：回调后关闭
  if(!result)return;
+ const hex=pickCur.hex;
  const exist=result.palette.find(p=>p.hex===hex);
  if(exist){setBrush(exist.id);$('status').textContent='该颜色已在色卡中（'+exist.id+'），已设为画笔。';closeColorModal();return}
  const rgb=[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)];
@@ -2592,25 +2591,42 @@ function renderTexts(){
  if(!result)return;
  const scale=vstate.scale;
  edit.texts.forEach((t,i)=>{
+  const maxCells=Math.max(t.cells,Math.floor(result.cols*.8)); // 最宽不超过画布 80%
+  const w=Math.min(t.w||textW(t),maxCells);
   const el=document.createElement('div');
   el.className='txt'+(i===textSel?' sel':'');
   el.dataset.idx=i;
+  el.dataset.t=t.chars; // ::before 外描边层取同文案
   el.textContent=t.chars;
   el.style.fontSize=(t.cells*scale)+'px';
   el.style.color=t.color;
-  if(t.stroke)el.style.webkitTextStroke=Math.max(1,Math.round(scale*.5))+'px '+t.strokeColor;
+  el.style.width=(w*scale)+'px';
+  if(t.stroke!==false){ // 外描边：双层法——::before 同文案粗描边垫底，上层纯色填充盖住内侧，只露外侧 ~1 格像素
+   el.style.setProperty('--sc',t.strokeColor||'#FFFFFF');
+   el.style.setProperty('--sw',(Math.max(1,Math.round(scale))*2)+'px');
+  }
   el.style.transform='translate('+(edit.margin+t.x*scale)+'px,'+(edit.top+t.y*scale)+'px)';
   layer.appendChild(el);
-  if(i===textSel){ // 选中态：文字正中上方 ＋/−/设置 操作钮（水平居中并夹在画布内，长文字时不再飘出视野）
+  if(i===textSel){
+   // 操作钮：＋/−/⚙/色/描/删除，文字正中上方水平居中并夹在画布内
    const m=document.createElement('div');m.className='mini';m.dataset.idx=i;
-   m.innerHTML='<button type="button" data-op="plus" title="加大字号">＋</button><button type="button" data-op="minus" title="减小字号">−</button><button type="button" data-op="edit" title="设置：内容/颜色/描边">⚙</button>';
+   m.innerHTML='<button type="button" data-op="plus" title="加大字号">＋</button><button type="button" data-op="minus" title="减小字号">−</button><button type="button" data-op="edit" title="设置：内容/颜色/描边">⚙</button><button type="button" data-op="color" title="文字颜色（从调色板选）">色</button><button type="button" data-op="stroke" title="描边颜色（从调色板选）">描</button><button type="button" data-op="del" title="删除文字">✕</button>';
    layer.appendChild(m);
-   const half=m.offsetWidth/2||45;
+   const half=m.offsetWidth/2||70;
    const cw=edit.chartCanvas?edit.chartCanvas.clientWidth:layer.clientWidth;
-   let mx=edit.margin+(t.x+textW(t)/2)*scale-half;
+   let mx=edit.margin+(t.x+w/2)*scale-half;
    mx=Math.max(4,Math.min(mx,cw-m.offsetWidth-4));
-   const my=Math.max(2,edit.top+t.y*scale-m.offsetHeight-4); // 完全位于文字上方，留 4px 间距
+   const my=Math.max(2,edit.top+t.y*scale-m.offsetHeight-4);
    m.style.transform='translate('+Math.round(mx)+'px,'+Math.round(my)+'px)';
+   // 左右锚点：拖动调整文字宽度（窄则自动换行），垂直居中于文字
+   const th=el.offsetHeight||t.cells*scale*1.2;
+   [['L',t.x],['R',t.x+w]].forEach(pt=>{
+    const a=document.createElement('div');
+    a.className='anchor';a.dataset.idx=i;a.dataset.side=pt[0];
+    a.title='拖动调整文字宽度';
+    a.style.transform='translate('+Math.round(edit.margin+pt[1]*scale-(pt[0]==='L'?14:2))+'px,'+Math.round(edit.top+t.y*scale+th/2-13)+'px)';
+    layer.appendChild(a);
+   });
   }
  });
 }
@@ -2621,13 +2637,26 @@ function clampText(t){
 }
 function handleTextOp(op,idx){
  const t=edit.texts[idx];if(!t)return;
- if(op==='plus')t.cells=Math.min(48,t.cells+2);
- else if(op==='minus')t.cells=Math.max(6,t.cells-2);
+ if(op==='plus'){pushUndo();t.cells=Math.min(48,t.cells+2)}
+ else if(op==='minus'){pushUndo();t.cells=Math.max(6,t.cells-2)}
  else if(op==='edit'){openTextModal(idx);return}
+ else if(op==='color'){openPalPicker('文字颜色',hex=>{pushUndo();t.color=hex;renderTexts()});return}
+ else if(op==='stroke'){openPalPicker('描边颜色',hex=>{pushUndo();t.strokeColor=hex;t.stroke=true;renderTexts()});return}
+ else if(op==='del'){pushUndo();edit.texts.splice(idx,1);textSel=-1;renderTexts();$('status').textContent='文字已删除（可撤销恢复）。';return}
  clampText(t);renderTexts();
 }
+let textResize=null; // {idx,side,sx,sw,sx0} 锚点拉伸调宽
 $('textLayer').addEventListener('pointerdown',e=>{
  if(!result)return;
+ const an=e.target.closest('.anchor');
+ if(an){ // 左右锚点：拖动调整文字宽度
+  e.preventDefault();e.stopPropagation();
+  const idx=+an.dataset.idx;const t=edit.texts[idx];if(!t)return;
+  textSel=idx;renderTexts();
+  const t2=edit.texts[idx];
+  textResize={idx,side:an.dataset.side,sx:e.clientX,sw:t2.w||textW(t2),sx0:t2.x};
+  return;
+ }
  const mini=e.target.closest('.mini');
  if(mini){e.preventDefault();return} // 操作钮走 click 委托，这里仅阻断穿透
  const el=e.target.closest('.txt');if(!el)return;
@@ -2642,6 +2671,17 @@ $('textLayer').addEventListener('click',e=>{ // 右上角 ＋/−/设置
  handleTextOp(b.dataset.op,+b.closest('.mini').dataset.idx);
 });
 document.addEventListener('pointermove',e=>{
+ if(textResize){ // 锚点拉伸：调整文字宽度（换行），左锚点保持右缘不动
+  const t=edit.texts[textResize.idx];if(!t){textResize=null;return}
+  const s=vstate.scale;
+  const maxW=Math.max(t.cells,Math.floor(result.cols*.8));
+  let w=Math.round(textResize.sw+(textResize.side==='R'?(e.clientX-textResize.sx):-(e.clientX-textResize.sx))/s);
+  w=Math.max(t.cells,Math.min(w,maxW));
+  t.w=w;
+  if(textResize.side==='L')t.x=textResize.sx0+Math.round(textResize.sw-w);
+  clampText(t);renderTexts();
+  return;
+ }
  if(!textDrag)return;
  const t=edit.texts[textDrag.idx];if(!t){textDrag=null;return}
  const s=vstate.scale;
@@ -2650,8 +2690,8 @@ document.addEventListener('pointermove',e=>{
  clampText(t);
  renderTexts();
 },{passive:true});
-document.addEventListener('pointerup',()=>{textDrag=null});
-// 文字设置弹窗：字号置入为最小 12（后续用文字右上角 ＋/− 调）；颜色/描边色复用「添加颜色」弹窗选色
+document.addEventListener('pointerup',()=>{textDrag=null;textResize=null});
+// 文字设置弹窗：字号置入为最小 12（后续用文字右上角 ＋/− 调）；色块点击弹出调色板选色
 function setSwatch(el,hex){el.dataset.hex=hex;el.style.background=hex}
 function openTextModal(idx){
  if(!result){$('status').textContent='请先上传图片重建或载入方案。';return}
@@ -2672,9 +2712,9 @@ $('textBtn').onclick=()=>{closeDockPop();openTextModal(-1)};
 $('txtClose').onclick=closeTextModal;
 $('txtCancel').onclick=closeTextModal;
 $('textMask').onclick=closeTextModal;
-// 标题栏拖动整个弹窗（✕ 按钮除外）
-(function(){
- const modal=$('textModal'),head=modal.querySelector('.cm-head');
+// 弹窗标题栏拖动（✕ 等按钮除外）——文字设置弹窗与调色板选色弹窗共用
+function bindModalDrag(modal){
+ const head=modal.querySelector('.cm-head');
  let d=null;
  head.addEventListener('pointerdown',e=>{
   if(e.target.closest('button'))return;
@@ -2686,19 +2726,43 @@ $('textMask').onclick=closeTextModal;
  });
  document.addEventListener('pointermove',e=>{if(!d)return;modal.style.left=(d.l+e.clientX-d.sx)+'px';modal.style.top=(d.t+e.clientY-d.sy)+'px'},{passive:true});
  document.addEventListener('pointerup',()=>d=null);
-})();
-// 字色/描边色块：点击弹出「添加颜色」弹窗（选色模式：只取色不加入调色板）
-$('txtColor').onclick=()=>openColorPicker(h=>setSwatch($('txtColor'),h));
-$('txtStrokeColor').onclick=()=>openColorPicker(h=>setSwatch($('txtStrokeColor'),h));
+}
+bindModalDrag($('textModal'));
+// 调色板选色弹窗：显示当前方案调色板（颜色统计）里的颜色，供文字字色/描边色选择
+let ppCb=null;
+function openPalPicker(title,cb){
+ if(!result)return;
+ ppCb=cb;
+ $('ppTitle').textContent=title;
+ const g=$('ppGrid');g.textContent='';
+ if(!result.palette.length)g.innerHTML='<span class="hint">方案暂无颜色，先涂几笔或添加颜色。</span>';
+ result.palette.forEach(p=>{
+  const b=document.createElement('button');b.type='button';b.className='cl-dot';
+  b.style.background=p.hex;b.title=(p.id||'')+'（'+p.hex+'）';
+  b.onclick=()=>{const h=p.hex,cb=ppCb;closePalPicker();if(cb)cb(h)};
+  g.appendChild(b);
+ });
+ const m=$('ppModal');m.style.transform='';m.style.left='';m.style.top='';
+ $('ppMask').classList.add('show');$('ppModal').classList.add('show');
+}
+function closePalPicker(){$('ppMask').classList.remove('show');$('ppModal').classList.remove('show');ppCb=null}
+$('ppClose').onclick=closePalPicker;
+$('ppMask').onclick=closePalPicker;
+bindModalDrag($('ppModal'));
+// 字色/描边色块：点击弹出调色板选色（设置面板内仅回填，点「应用」生效）
+$('txtColor').onclick=()=>openPalPicker('文字颜色',h=>setSwatch($('txtColor'),h));
+$('txtStrokeColor').onclick=()=>openPalPicker('描边颜色',h=>setSwatch($('txtStrokeColor'),h));
 $('txtDel').onclick=()=>{
  if(textEditIdx<0)return;
+ pushUndo();
  edit.texts.splice(textEditIdx,1);
  textSel=-1;closeTextModal();renderTexts();
- $('status').textContent='文字已删除。';
+ $('status').textContent='文字已删除（可撤销恢复）。';
 };
 $('txtOk').onclick=()=>{
  const chars=$('txtChars').value.trim();
  if(!chars){$('status').textContent='请输入文字内容。';return}
+ const maxCells=Math.floor(result.cols*.8);
  const t={
   chars,
   cells:textEditIdx>=0?edit.texts[textEditIdx].cells:12, // 新置入用最小字号，之后右上角 ＋/− 调整
@@ -2706,8 +2770,10 @@ $('txtOk').onclick=()=>{
   stroke:textEditIdx>=0?edit.texts[textEditIdx].stroke!==false:true, // 默认黑字白描边；编辑时保留原状态
   strokeColor:$('txtStrokeColor').dataset.hex||'#FFFFFF'
  };
- if(textEditIdx>=0){Object.assign(edit.texts[textEditIdx],t);textSel=textEditIdx}
+ if(textEditIdx>=0){pushUndo();Object.assign(edit.texts[textEditIdx],t);textSel=textEditIdx}
  else{
+  pushUndo();
+  t.w=Math.min(textW(t),maxCells); // 默认单行宽度，超画布 80% 则换行
   clampText(t);
   t.x=Math.max(0,Math.round((result.cols-textW(t))/2));
   t.y=Math.max(0,Math.round((result.rows-t.cells)/2));

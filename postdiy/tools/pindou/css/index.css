@@ -340,8 +340,10 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 /* ===== 文字工具：像素字体文字浮层 + 设置弹窗 ===== */
 @font-face{font-family:'Fusion Pixel';src:url('https://fontpixel.com/downloads/fusion-pixel-monospaced-zh-Hans-12px-square.woff2') format('woff2');font-display:fallback}
 #textLayer{position:absolute;inset:0;pointer-events:none;z-index:4}
-#textLayer .txt{position:absolute;left:0;top:0;line-height:1;white-space:pre;font-family:'Fusion Pixel',monospace;cursor:move;user-select:none;-webkit-user-select:none;touch-action:none;pointer-events:auto}
+#textLayer .txt{position:absolute;left:0;top:0;line-height:1.2;white-space:pre-wrap;word-break:break-all;font-family:'Fusion Pixel',monospace;cursor:move;user-select:none;-webkit-user-select:none;touch-action:none;pointer-events:auto}
+#textLayer .txt::before{content:attr(data-t);position:absolute;left:0;top:0;width:100%;z-index:-1;color:var(--sc,#fff);-webkit-text-stroke:var(--sw,2px) var(--sc,#fff)} /* 外描边垫底层 */
 #textLayer .txt.sel{outline:1.5px dashed #267c75;outline-offset:2px}
+#textLayer .anchor{position:absolute;left:0;top:0;width:12px;height:26px;box-sizing:border-box;background:#fff;border:2px solid #267c75;border-radius:6px;pointer-events:auto;cursor:ew-resize;z-index:5;box-shadow:0 1px 5px rgba(30,40,50,.3);margin:0}
 #textLayer .mini{position:absolute;left:0;top:0;display:flex;gap:4px;pointer-events:auto}
 #textLayer .mini button{width:26px;height:26px;padding:0;font-size:14px;font-weight:bold;line-height:1;border-radius:7px;background:white;box-shadow:0 1px 6px rgba(30,40,50,.25);margin:0}
 #textLayer .mini button:active{transform:scale(.92)}
@@ -359,3 +361,13 @@ canvas{image-rendering:pixelated;max-width:100%;max-height:100%;object-fit:conta
 #textModal .actions{display:flex;gap:8px;padding:4px 12px 12px;flex:none}
 #textModal .actions button{flex:1;margin:0;width:auto}
 #txtDel{color:#c0564a;border-color:#e5c2bd}
+/* ===== 调色板选色弹窗：文字字色/描边色从当前方案调色板中选 ===== */
+#ppMask{position:fixed;inset:0;background:rgba(20,28,36,.35);z-index:58;display:none}
+#ppMask.show{display:block}
+#ppModal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;background:white;border:1px solid #e3e8ed;border-radius:11px;box-shadow:0 10px 40px rgba(30,40,50,.18);width:min(320px,90vw);display:none;flex-direction:column}
+#ppModal.show{display:flex}
+#ppModal .cm-head{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #edf0f2;flex:none;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+#ppModal .cm-head b{font-size:15px}
+#ppModal .cm-body{flex:1;min-height:0;max-height:52vh;overflow-y:auto;padding:10px 12px}
+#ppGrid{display:flex;flex-wrap:wrap;gap:8px}
+#ppGrid .cl-dot{width:30px;height:30px}
