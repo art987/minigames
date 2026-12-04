@@ -1209,6 +1209,15 @@ function updateSaveBtn(){
 }
 $('compareTab').onclick=()=>showView('compare');
 $('chartTab').onclick=()=>showView('chart');
+// 新建方案（图片）：PC 端保存/不保存后回到初始上传界面（点击或 Ctrl+V 传图更直观），移动端直接弹文件选择器
+function resetToUpload(){
+ result=null;chartAutoFit=true;
+ $('originalView').innerHTML='<label class="upload-hero" id="uploadHero"><b>＋ 点击上传图片</b><small>支持ctrl+v <br>像素图智能识别</small></label>';
+ $('uploadHero').onclick=()=>impGuard(openFilePicker);
+ $('resultView').textContent='等待重建';
+ $('refThumb').style.display='none';
+ showView('compare'); // 内部 updateSaveBtn 会按 result=null 置灰「下一步」
+}
 // 图纸缩放：按系数 f 缩放并保持 (cx,cy) 处内容点静止（默认视口中心）；每次调用即重绘重定位
 function zoomChart(f,cx,cy){
  if(!result)return;
@@ -2890,7 +2899,9 @@ document.addEventListener('pointerdown',e=>{
 $('projBtn2').onclick=()=>{$('projMask').classList.add('show');$('projModal').classList.add('show')};
 function closeProj(){$('projMask').classList.remove('show');$('projModal').classList.remove('show')}
 // 「新建方案」三个入口（dock 上方弹出层）：复用现有导入链路；先收起弹层再执行
-$('newFromImg').onclick=()=>{closeDockPop();impGuard(openFilePicker)}; // 编辑中先弹保存提醒（现有弹窗）再开图片选择
+$('newFromImg').onclick=()=>{closeDockPop();impGuard(()=>{ // 编辑中先弹保存提醒；PC 端回到初始上传界面（可 Ctrl+V），移动端直接选图
+ if(matchMedia('(pointer:coarse)').matches)openFilePicker();else resetToUpload();
+})};
 $('newFromCloud').onclick=()=>{closeDockPop();impGuard(()=>{$('projMask').classList.add('show');$('projModal').classList.add('show')})}; // 云端方案入口同样先弹保存提醒
 $('newFromFile').onclick=()=>{closeDockPop();impGuard(()=>$('projFile').click())}; // 本地文件入口同样先弹保存提醒
 $('projClose').onclick=closeProj;
