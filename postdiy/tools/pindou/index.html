@@ -199,25 +199,27 @@
   <input type="range" id="hueRange" min="0" max="360" step="1" value="30" title="色相">
  </div>
 </div>
-<!-- 文字工具弹窗：输入内容/颜色描边（字号置入为最小 12，之后用文字右上角按钮增减）；标题栏可拖动弹窗 -->
-<div id="textMask"></div>
+<!-- 文字工具弹窗：多行内容(3行高)/对齐/颜色描边(描宽1-5像素)；无背景遮罩，标题栏可拖动；字号置入为最小 12 -->
 <div id="textModal">
- <div class="cm-head"><b id="textTitle">添加文字</b><button type="button" id="txtClose" title="取消">✕</button></div>
+ <div class="cm-head"><b id="textTitle">添加文字</b><button type="button" id="txtClose" title="关闭">✕</button></div>
  <div class="cm-body">
-  <div class="trow"><label>内容</label><input id="txtChars" type="text" maxlength="30" placeholder="输入文字，如：拼豆"></div>
+  <div class="trow"><label>内容</label><div style="position:relative;flex:1;min-width:0"><textarea id="txtChars" rows="3" maxlength="100" placeholder="输入文字，可多行"></textarea><button type="button" id="txtClear" title="清空内容（不关闭弹窗）">✕</button></div></div>
+  <div class="trow"><label>对齐</label><div class="tseg" id="txtAlign"><button type="button" data-v="left">左对齐</button><button type="button" data-v="center" class="active">居中</button><button type="button" data-v="right">右对齐</button></div></div>
   <div class="trow"><label>颜色</label><button type="button" id="txtColor" class="tswatch" title="点击选择文字颜色"></button><span style="flex:1"></span><label>描边</label><button type="button" id="txtStrokeColor" class="tswatch" title="点击选择描边颜色"></button></div>
+  <div class="trow"><label>描宽</label><div class="tseg" id="txtStrokeW"><button type="button" data-v="1" class="active">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="5">5</button></div><span class="hint" style="margin:0">像素</span></div>
  </div>
  <div class="actions">
-  <button type="button" id="txtDel" style="display:none">删除文字</button>
   <button type="button" id="txtCancel">取消</button>
   <button type="button" id="txtOk" class="primary">置入</button>
  </div>
 </div>
-<!-- 调色板选色弹窗：显示当前方案调色板颜色，供文字字色/描边色快捷选择 -->
-<div id="ppMask"></div>
+<!-- 调色板选色弹窗：显示当前方案调色板颜色；描边模式下顶部有快捷描边宽度行；无背景遮罩 -->
 <div id="ppModal">
  <div class="cm-head"><b id="ppTitle">选择颜色</b><button type="button" id="ppClose" title="关闭">✕</button></div>
- <div class="cm-body"><div id="ppGrid"></div></div>
+ <div class="cm-body">
+  <div class="ppw" id="ppStrokeRow" style="display:none"><span class="hint" style="margin:0">描边宽度</span><div class="tseg" id="ppWidthSeg"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="5">5</button></div></div>
+  <div id="ppGrid"></div>
+ </div>
 </div>
 <!-- 导入方案弹窗（顶栏「导入」按钮） -->
 <div id="projMask"></div>
@@ -2585,7 +2587,7 @@ $('addColorOk').onclick=()=>{
 let textSel=-1; // 当前选中的文字下标
 let textDrag=null; // {idx,sx,sy,ox,oy}
 let textEditIdx=-1; // 弹窗当前编辑的文字（-1=新建）
-function textW(t){return t.chars.length*t.cells} // 等宽方块像素字体：宽=字符数×字号格
+function textW(t){return Math.max.apply(null,t.chars.split('\n').map(s=>s.length))*t.cells} // 等宽方块像素字体：宽=最长行字符数×字号格
 function renderTexts(){
  const layer=$('textLayer');layer.textContent='';
  if(!result)return;
@@ -2601,9 +2603,10 @@ function renderTexts(){
   el.style.fontSize=(t.cells*scale)+'px';
   el.style.color=t.color;
   el.style.width=(w*scale)+'px';
-  if(t.stroke!==false){ // 外描边：双层法——::before 同文案粗描边垫底，上层纯色填充盖住内侧，只露外侧 ~1 格像素
+  el.style.textAlign=t.align||'center';
+  if(t.stroke!==false){ // 外描边：双层法——::before 同文案粗描边垫底，上层纯色填充盖住内侧，外露 strokeW 格像素
    el.style.setProperty('--sc',t.strokeColor||'#FFFFFF');
-   el.style.setProperty('--sw',(Math.max(1,Math.round(scale))*2)+'px');
+   el.style.setProperty('--sw',((t.strokeW||1)*Math.max(.5,scale)*2)+'px');
   }
   el.style.transform='translate('+(edit.margin+t.x*scale)+'px,'+(edit.top+t.y*scale)+'px)';
   layer.appendChild(el);
@@ -2641,7 +2644,7 @@ function handleTextOp(op,idx){
  else if(op==='minus'){pushUndo();t.cells=Math.max(6,t.cells-2)}
  else if(op==='edit'){openTextModal(idx);return}
  else if(op==='color'){openPalPicker('文字颜色',hex=>{pushUndo();t.color=hex;renderTexts()});return}
- else if(op==='stroke'){openPalPicker('描边颜色',hex=>{pushUndo();t.strokeColor=hex;t.stroke=true;renderTexts()});return}
+ else if(op==='stroke'){openPalPicker('描边颜色',hex=>{pushUndo();t.strokeColor=hex;t.stroke=true;renderTexts()},w=>{pushUndo();t.strokeW=w;renderTexts()},t.strokeW||1);return}
  else if(op==='del'){pushUndo();edit.texts.splice(idx,1);textSel=-1;renderTexts();$('status').textContent='文字已删除（可撤销恢复）。';return}
  clampText(t);renderTexts();
 }
@@ -2701,17 +2704,19 @@ function openTextModal(idx){
  $('txtChars').value=t?t.chars:'';
  setSwatch($('txtColor'),t?t.color:'#080605');
  setSwatch($('txtStrokeColor'),t&&t.strokeColor?t.strokeColor:'#FFFFFF');
- $('txtDel').style.display=t?'':'none';
+ const al=t?t.align||'center':'center';
+ [].forEach.call($('txtAlign').children,b=>b.classList.toggle('active',b.dataset.v===al));
+ textStrokeW=t?(t.strokeW||1):1;
+ [].forEach.call($('txtStrokeW').children,b=>b.classList.toggle('active',+b.dataset.v===textStrokeW));
  $('txtOk').textContent=t?'应用':'置入';
  // 重新打开时恢复弹窗居中（拖动位置只在本次打开期间有效）
  const m=$('textModal');m.style.transform='';m.style.left='';m.style.top='';
- $('textMask').classList.add('show');$('textModal').classList.add('show');
+ $('textModal').classList.add('show');
 }
-function closeTextModal(){$('textMask').classList.remove('show');$('textModal').classList.remove('show')}
+function closeTextModal(){$('textModal').classList.remove('show')}
 $('textBtn').onclick=()=>{closeDockPop();openTextModal(-1)};
 $('txtClose').onclick=closeTextModal;
 $('txtCancel').onclick=closeTextModal;
-$('textMask').onclick=closeTextModal;
 // 弹窗标题栏拖动（✕ 等按钮除外）——文字设置弹窗与调色板选色弹窗共用
 function bindModalDrag(modal){
  const head=modal.querySelector('.cm-head');
@@ -2728,49 +2733,75 @@ function bindModalDrag(modal){
  document.addEventListener('pointerup',()=>d=null);
 }
 bindModalDrag($('textModal'));
-// 调色板选色弹窗：显示当前方案调色板（颜色统计）里的颜色，供文字字色/描边色选择
-let ppCb=null;
-function openPalPicker(title,cb){
+// 调色板选色弹窗：显示当前方案调色板（颜色统计）里的颜色；描边模式可带快捷描边宽度行（无背景遮罩）
+let ppCb=null,ppCbW=null;
+function openPalPicker(title,cb,onW,curW){
  if(!result)return;
- ppCb=cb;
+ ppCb=cb;ppCbW=onW||null;
  $('ppTitle').textContent=title;
+ const row=$('ppStrokeRow');
+ if(onW){row.style.display='';
+  [].forEach.call($('ppWidthSeg').children,b=>b.classList.toggle('active',+b.dataset.v===(curW||1)));
+ }else row.style.display='none';
  const g=$('ppGrid');g.textContent='';
  if(!result.palette.length)g.innerHTML='<span class="hint">方案暂无颜色，先涂几笔或添加颜色。</span>';
  result.palette.forEach(p=>{
   const b=document.createElement('button');b.type='button';b.className='cl-dot';
   b.style.background=p.hex;b.title=(p.id||'')+'（'+p.hex+'）';
-  b.onclick=()=>{const h=p.hex,cb=ppCb;closePalPicker();if(cb)cb(h)};
+  b.onclick=()=>{const h=p.hex,cb2=ppCb;closePalPicker();if(cb2)cb2(h)};
   g.appendChild(b);
  });
  const m=$('ppModal');m.style.transform='';m.style.left='';m.style.top='';
- $('ppMask').classList.add('show');$('ppModal').classList.add('show');
+ $('ppModal').classList.add('show');
 }
-function closePalPicker(){$('ppMask').classList.remove('show');$('ppModal').classList.remove('show');ppCb=null}
+function closePalPicker(){$('ppModal').classList.remove('show');ppCb=null;ppCbW=null}
 $('ppClose').onclick=closePalPicker;
-$('ppMask').onclick=closePalPicker;
+$('ppWidthSeg').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ [].forEach.call($('ppWidthSeg').children,x=>x.classList.toggle('active',x===b));
+ if(ppCbW)ppCbW(+b.dataset.v);
+});
 bindModalDrag($('ppModal'));
-// 字色/描边色块：点击弹出调色板选色（设置面板内仅回填，点「应用」生效）
+// 字色/描边色块：点击弹出调色板选色（设置面板内仅回填，点「置入/应用」生效）；描边模式带宽度行
+let textStrokeW=1;
 $('txtColor').onclick=()=>openPalPicker('文字颜色',h=>setSwatch($('txtColor'),h));
-$('txtStrokeColor').onclick=()=>openPalPicker('描边颜色',h=>setSwatch($('txtStrokeColor'),h));
-$('txtDel').onclick=()=>{
- if(textEditIdx<0)return;
- pushUndo();
- edit.texts.splice(textEditIdx,1);
- textSel=-1;closeTextModal();renderTexts();
- $('status').textContent='文字已删除（可撤销恢复）。';
-};
+$('txtStrokeColor').onclick=()=>openPalPicker('描边颜色',h=>setSwatch($('txtStrokeColor'),h),w=>{
+ textStrokeW=w;
+ [].forEach.call($('txtStrokeW').children,x=>x.classList.toggle('active',+x.dataset.v===w));
+},textStrokeW);
+// 描宽/对齐快捷行
+$('txtStrokeW').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ textStrokeW=+b.dataset.v;
+ [].forEach.call($('txtStrokeW').children,x=>x.classList.toggle('active',x===b));
+});
+$('txtAlign').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ [].forEach.call($('txtAlign').children,x=>x.classList.toggle('active',x===b));
+});
+$('txtClear').onclick=()=>{$('txtChars').value='';$('txtChars').focus()}; // 仅清空内容，不关闭弹窗
 $('txtOk').onclick=()=>{
  const chars=$('txtChars').value.trim();
  if(!chars){$('status').textContent='请输入文字内容。';return}
  const maxCells=Math.floor(result.cols*.8);
+ const alB=$('txtAlign').querySelector('.active');
+ const swB=$('txtStrokeW').querySelector('.active');
  const t={
   chars,
   cells:textEditIdx>=0?edit.texts[textEditIdx].cells:12, // 新置入用最小字号，之后右上角 ＋/− 调整
+  align:alB?alB.dataset.v:'center',
+  strokeW:textEditIdx>=0?(swB?+swB.dataset.v:edit.texts[textEditIdx].strokeW||1):1,
   color:$('txtColor').dataset.hex||'#080605',
   stroke:textEditIdx>=0?edit.texts[textEditIdx].stroke!==false:true, // 默认黑字白描边；编辑时保留原状态
   strokeColor:$('txtStrokeColor').dataset.hex||'#FFFFFF'
  };
- if(textEditIdx>=0){pushUndo();Object.assign(edit.texts[textEditIdx],t);textSel=textEditIdx}
+ if(textEditIdx>=0){
+  pushUndo();
+  const oldChars=edit.texts[textEditIdx].chars; // 先存旧内容（Object.assign 是同引用修改，之后再读 old.chars 会变成新值）
+  Object.assign(edit.texts[textEditIdx],t);
+  if(oldChars!==chars)edit.texts[textEditIdx].w=Math.min(textW(t),maxCells); // 内容变了才重算宽度，颜色/描边微调保留手动拉伸宽度
+  textSel=textEditIdx;
+ }
  else{
   pushUndo();
   t.w=Math.min(textW(t),maxCells); // 默认单行宽度，超画布 80% 则换行
