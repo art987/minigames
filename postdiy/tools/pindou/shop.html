@@ -138,7 +138,44 @@ function effectCanvas(proj,maxW,maxH){
    if(id)x.fillText(id,(px(i)+px(i+1))/2,(px(j)+px(j+1))/2);
   }));
  }
+ drawProjTextsCanvas(x,proj,k*dpr,dpr); // 方案文字画进效果图（网格原点为画布左上角）
  return c;
+}
+// 像素字体加载状态：缩略图是 canvas 绘制，必须等字体就绪再画，否则回退字体画错样
+let _pixFontOk=false;
+function ensurePixelFont(){
+ if(_pixFontOk)return Promise.resolve();
+ return document.fonts.load("16px 'Fusion Pixel'").then(()=>{_pixFontOk=true}).catch(()=>{_pixFontOk=true});
+}
+// 把方案 texts 画进 canvas（物理像素级 kp=每格物理像素，dpr=设备像素比；网格原点为画布 0,0）
+// 坐标语义与编辑器一致：t.x/t.y 为格数，fontSize=t.cells 格，宽=t.w 格，行高 1.2，外描边双层法
+function drawProjTextsCanvas(x,proj,kp,dpr){
+ const texts=proj.texts||[];if(!texts.length)return;
+ const cols=proj.gridInfo.cols;
+ texts.forEach(t=>{
+  const fs=t.cells*kp;
+  const maxCells=Math.max(t.cells,Math.floor(cols*.8));
+  const wCells=Math.min(t.w||Math.max.apply(null,t.chars.split('\n').map(s=>s.length))*t.cells,maxCells);
+  const w=wCells*kp,x0=t.x*kp,y0=t.y*kp;
+  const align=t.align||'center';
+  // 按容器宽逐行硬换行（等宽像素字体：每行字符数=floor(宽/字号)），行高 1.2
+  const perLine=Math.max(1,Math.floor(wCells/t.cells));
+  const lines=[];
+  String(t.chars).split('\n').forEach(seg=>{
+   for(let i=0;i<seg.length;i+=perLine)lines.push(seg.slice(i,i+perLine));
+  });
+  x.font=fs+"px 'Fusion Pixel',monospace";
+  x.textBaseline='middle';x.lineJoin='round';x.miterLimit=2;
+  const sw=(t.stroke!==false)?(t.strokeW||1)*Math.max(.5,kp/dpr)*2*dpr:0; // 外描边宽：与编辑器 DOM 公式同源
+  lines.forEach((ln,n)=>{
+   const cy=y0+n*1.2*fs+fs*.6; // 行盒垂直中心
+   const cx=align==='left'?x0:align==='right'?x0+w:x0+w/2;
+   x.textAlign=align==='left'?'left':align==='right'?'right':'center';
+   if(sw>0){x.strokeStyle=t.strokeColor||'#FFFFFF';x.lineWidth=sw;x.strokeText(ln,cx,cy)}
+   x.fillStyle=t.color||'#000';
+   x.fillText(ln,cx,cy);
+  });
+ });
 }
 async function renderThumb(thumb){
  if(thumb.dataset.done)return;thumb.dataset.done='1';
@@ -148,6 +185,7 @@ async function renderThumb(thumb){
   if(!thumb.isConnected)return;
   if(!thumb.style.height)layoutMasonry(); // 首次布局尚未完成（缓存秒回时 IO 先触发）→ 先同步排布，保证按真实容器尺寸渲染
   const card=thumb.closest('.pcard');
+  await ensurePixelFont(); // 像素字体就绪后再画，保证文字是拼豆像素效果
   // 5% 边距：canvas 占容器 90%，四周留白居中
   const w=thumb.clientWidth*.9,h=thumb.clientHeight*.9;
   thumb.innerHTML='';
@@ -324,7 +362,40 @@ function renderStage(){
  const proj=curDetail.proj;
  stage.innerHTML='';
  const c=drawChartCanvas(proj,cellSize);
- c.style.margin='auto';stage.append(c);
+ c.style.display='block';
+ // 画布与文字浮层放进同一个 relative 容器，保证文字坐标与网格原点严格对齐
+ const wrap=document.createElement('div');
+ wrap.style.cssText='position:relative;margin:auto;width:'+c.width+'px;height:'+c.height+'px';
+ wrap.append(c);
+ renderDetailTexts(wrap,proj,cellSize);
+ stage.append(wrap);
+}
+// 详情图纸的文字浮层：与编辑器同款像素字体 DOM 渲染（外描边双层法），
+// 坐标 = drawChartCanvas 的网格原点(35,28) + 格数×cellSize，随缩放重绘自动联动
+function renderDetailTexts(wrap,proj,size){
+ const texts=proj.texts||[];if(!texts.length)return;
+ const layer=document.createElement('div');
+ layer.id='shopTextLayer';
+ const cols=proj.gridInfo.cols,margin=35,top=28;
+ texts.forEach(t=>{
+  const maxCells=Math.max(t.cells,Math.floor(cols*.8));
+  const w=Math.min(t.w||Math.max.apply(null,t.chars.split('\n').map(s=>s.length))*t.cells,maxCells);
+  const el=document.createElement('div');
+  el.className='txt';
+  el.dataset.t=t.chars; // ::before 外描边层取同文案
+  el.textContent=t.chars;
+  el.style.fontSize=(t.cells*size)+'px';
+  el.style.color=t.color;
+  el.style.width=(w*size)+'px';
+  el.style.textAlign=t.align||'center';
+  if(t.stroke!==false){
+   el.style.setProperty('--sc',t.strokeColor||'#FFFFFF');
+   el.style.setProperty('--sw',((t.strokeW||1)*Math.max(.5,size)*2)+'px');
+  }
+  el.style.transform='translate('+(margin+t.x*size)+'px,'+(top+t.y*size)+'px)';
+  layer.appendChild(el);
+ });
+ wrap.appendChild(layer);
 }
 // 按当前高亮状态画色块网格（offset 为画布上的网格原点，效果图与图纸共用）
 function drawCells(proj,x,ox,oy,size){
