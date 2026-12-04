@@ -96,10 +96,13 @@ async function getProjCached(fileUrl){
  return p;
 }
 function renderProjThumbs(){
+ // 像素字体就绪后烘焙文字（每个字体像素=1格色块，与工作台/商城一致）
+ let fontReady=null;
+ const ensureFont=()=>fontReady||(fontReady=(document.fonts&&document.fonts.load?document.fonts.load("16px 'Fusion Pixel'"):Promise.resolve()).catch(()=>{}));
  document.querySelectorAll('.thumbbox[data-url]').forEach(box=>{
   const url=box.dataset.url;
   if(!url){setThumb(box,mkPh('未上传'));return}
-  getProjCached(url).then(proj=>{
+  getProjCached(url).then(proj=>ensureFont().then(()=>bakeTexts(proj))).then(proj=>{
    // 带网格图纸渲染（与商城卡片一致）：内部=显示×DPR，网格线恒 1 物理像素不因缩放变细
    const cols=proj.gridInfo.cols,rows=proj.gridInfo.rows;
    const w=box.clientWidth*.9||100,h=box.clientHeight*.9||72;
@@ -153,6 +156,52 @@ function renderProjThumbs(){
  });
 }
 let statusTimer=null;
+// ===== 方案文字烘焙：texts 栅格化为「格→色号」覆盖层（与 index.html/shop.html 同一算法） =====
+function hexRGB2(hex){const n=parseInt(hex.slice(1),16);return[(n>>16&255),(n>>8&255),n&255]}
+function bakeTexts(p){
+ const texts=p.texts||[];if(!texts.length)return p;
+ const cols=p.gridInfo.cols,rows=p.gridInfo.rows;
+ const grid=p.grid.map(r=>r.slice());
+ const palette=p.palette.map(q=>({id:q.id,rgb:q.rgb,hex:q.hex,count:0}));
+ const palId=hex=>{
+  const rgb=hexRGB2(hex);let best=null,bd=1e9;
+  for(const pp of palette){const d=(pp.rgb[0]-rgb[0])**2+(pp.rgb[1]-rgb[1])**2+(pp.rgb[2]-rgb[2])**2;if(d<bd){bd=d;best=pp}}
+  if(bd>3000){const np={id:'T'+(palette.length+1),rgb:rgb,hex:hex,count:0};palette.push(np);return np.id}
+  return best.id;
+ };
+ const fill=document.createElement('canvas'),st=document.createElement('canvas');
+ fill.width=st.width=cols;fill.height=st.height=rows;
+ const fx=fill.getContext('2d',{willReadFrequently:true}),sx=st.getContext('2d',{willReadFrequently:true});
+ texts.forEach(t=>{
+  const fs=t.cells;
+  const wCells=Math.min(t.w||Math.max.apply(null,String(t.chars).split('\n').map(s=>s.length))*t.cells,Math.max(t.cells,Math.floor(cols*.8)));
+  const perLine=Math.max(1,Math.floor(wCells/t.cells));
+  const lines=[];
+  String(t.chars).split('\n').forEach(seg=>{for(let i=0;i<seg.length;i+=perLine)lines.push(seg.slice(i,i+perLine))});
+  fx.clearRect(0,0,cols,rows);sx.clearRect(0,0,cols,rows);
+  const font=fs+"px 'Fusion Pixel',monospace";
+  fx.font=font;sx.font=font;fx.textBaseline='middle';sx.textBaseline='middle';
+  fx.textAlign=t.align||'center';sx.textAlign=t.align||'center';
+  if(t.stroke!==false){sx.strokeStyle=t.strokeColor||'#FFFFFF';sx.lineWidth=2*(t.strokeW||1);sx.lineJoin='round'}
+  lines.forEach((ln,n)=>{
+   const cy=t.y+n*1.2*fs+fs*.6;
+   const cx=(t.align==='left')?t.x:(t.align==='right')?t.x+wCells:t.x+wCells/2;
+   if(t.stroke!==false)sx.strokeText(ln,cx,cy);
+   fx.fillStyle=t.color||'#000';fx.fillText(ln,cx,cy);
+  });
+  const fd=fx.getImageData(0,0,cols,rows).data;
+  const sd=t.stroke!==false?sx.getImageData(0,0,cols,rows).data:null;
+  const cid=palId(t.color||'#000');
+  const sid=t.stroke!==false?palId(t.strokeColor||'#FFFFFF'):null;
+  if(cid==null)return;
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+   const k=(y*cols+x)*4;
+   if(fd[k+3]>=128)grid[y][x]=cid;
+   else if(sd&&sd[k+3]>=128&&sid!=null)grid[y][x]=sid;
+  }
+ });
+ return Object.assign({},p,{grid:grid,palette:palette});
+}
 // 缩略图内容替换：只动 canvas/占位提示，保留叠加在图上的 t-tags 与 meta
 function mkPh(t){const s=document.createElement('span');s.className='ph';s.textContent=t;return s}
 function setThumb(box,node){

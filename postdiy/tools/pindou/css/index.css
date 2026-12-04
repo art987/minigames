@@ -2207,6 +2207,22 @@ canvas {
     outline-offset: 2px
 }
 
+/* 文字已烘焙为网格色块（canvas 层）：DOM 浮层仅作交互热区，字形透明，
+   避免浮层文字与网格像素错位叠加；悬停/选中显示虚线框标识可拖拽范围 */
+#textLayer .txt {
+    color: transparent
+}
+
+#textLayer .txt::before {
+    color: transparent;
+    -webkit-text-stroke-color: transparent
+}
+
+#textLayer .txt:hover {
+    outline: 1.5px dashed #9dc3bf;
+    outline-offset: 2px
+}
+
 #textLayer .anchor {
     position: absolute;
     left: 0;

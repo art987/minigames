@@ -1024,6 +1024,7 @@ function syncDockLabels(){
 }
 
 function render(){
+ invalidateBake(); // 网格可能已被编辑，文字覆盖层需重烘焙
  // 统计信息：显示在色卡面板底部与导出弹层
  const stat=`${result.cols}×${result.rows} · ${result.total.toLocaleString()} 豆 · ${result.palette.filter(p=>p.count>0).length} 色 · 色差 ${result.meanDeltaE.toFixed(1)}`;
  $('ppStats').textContent=stat;
@@ -1041,6 +1042,13 @@ function drawRaw(){
   if(!rgb)continue; // 空位（已删除）保持透明
   im.data[i]=rgb[0];im.data[i+1]=rgb[1];im.data[i+2]=rgb[2];im.data[i+3]=255;
  }
+ x.putImageData(im,0,0);
+ bakeMap().forEach((id,key)=>{ // 文字烘焙层计入最终像素图（与工作台预览一致）
+  const ci=key.indexOf(','),gx=+key.slice(0,ci),gy=+key.slice(ci+1);
+  const rgb=map.get(id);if(!rgb)return;
+  const i=(gy*c.width+gx)*4;
+  im.data[i]=rgb[0];im.data[i+1]=rgb[1];im.data[i+2]=rgb[2];im.data[i+3]=255;
+ });
  x.putImageData(im,0,0);return c;
 }
 function drawResult(){
@@ -1101,6 +1109,12 @@ function drawChart(){
    x.arc(px+size/2,py+size/2,Math.max(1.5,size*.08),0,7);x.fill();
   }
  }
+ bakeMap().forEach((id,key)=>{ // 文字烘焙层：文字即网格色块，严格逐格绘制（预览=导出=商城一致）
+  const ci=key.indexOf(','),gx=+key.slice(0,ci),gy=+key.slice(ci+1);
+  if(gx<i0||gx>=i1||gy<j0||gy>=j1)return;
+  const p=map.get(id)||result.palette.find(q=>q.id===id);if(!p)return;
+  x.fillStyle=p.hex;x.fillRect(ox+gx*size,oy+gy*size,size,size);
+ });
  if($('showGrid').checked){
   x.strokeStyle='#b9c3cb33';x.lineWidth=.7;x.beginPath();
   for(let i=i0;i<=i1;i++){x.moveTo(ox+i*size,oy);x.lineTo(ox+i*size,oy+result.rows*size)}
@@ -1261,7 +1275,8 @@ $('json').onclick=()=>{
  download(new Blob([JSON.stringify({version:'2.1',...result},null,2)],{type:'application/json'}),'pixel-bead-project.json');
 };
 $('csv').onclick=()=>{
- download(new Blob(['\uFEFF'+result.grid.map(r=>r.map(v=>v==null?'':v).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),'pixel-bead-grid.csv');
+ const bm=bakeMap(); // CSV 图纸含文字色块（烘焙后的有效网格）
+ download(new Blob(['\uFEFF'+result.grid.map((r,y)=>r.map((v,x)=>bm.get(x+','+y)!==undefined?bm.get(x+','+y):(v==null?'':v)).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),'pixel-bead-grid.csv');
 };
 
 // ============ 模块 9：方案存储与载入（云端） ============
@@ -1551,6 +1566,11 @@ $('cloudList').addEventListener('click',e=>{
 function recalcCounts(){
  const cnt={};let total=0;
  for(const row of result.grid)for(const v of row)if(v!=null){cnt[v]=(cnt[v]||0)+1;total++}
+ bakeMap().forEach((id,key)=>{ // 文字色块计入用量：覆盖格 原色-1 新色+1
+  const ci=key.indexOf(','),gx=+key.slice(0,ci),gy=+key.slice(ci+1);
+  const old=result.grid[gy][gx];
+  if(old!==id){if(old!=null&&cnt[old]>0){cnt[old]--;total--}cnt[id]=(cnt[id]||0)+1;total++}
+ });
  for(const p of result.palette)p.count=cnt[p.id]||0;
  result.total=total;
 }
@@ -2633,7 +2653,67 @@ function outlineBlack(){
  $('status').textContent='已为 '+targets.length+' 个外圈像素补上黑色描边（可撤销）。';
 }
 $('outlineBtn').onclick=outlineBlack;
+/* ===== 文字烘焙：把 edit.texts 栅格化为「格→色号」稀疏覆盖层 =====
+ * 每个字体像素 = 1 网格格（字号 cells px 时字体像素恰为一格），文字严格贴合网格、
+ * 与网格像素风格自然融合；工作台画布/效果图/用量统计/各类导出统一叠加该层，
+ * 保证 实时预览 = 最终导出 = 商城前台 三者一致。result.grid 始终不改，文字仍可编辑。 */
+let _bakeMap=null,_textBakeSyncing=false;
+function invalidateBake(){_bakeMap=null}
+function palIdForHex(hex){ // 文字颜色→调色板色号：先找同色，再找最近色，距离过远才登记自定义色
+ const m=/^#([0-9a-f]{6})$/i.exec(hex||'');if(!m)return null;
+ const n=parseInt(m[1],16),rgb=[n>>16&255,n>>8&255,n&255];
+ let best=result.palette.find(p=>p.rgb[0]===rgb[0]&&p.rgb[1]===rgb[1]&&p.rgb[2]===rgb[2]);
+ if(!best){
+  let bd=1e9;
+  result.palette.forEach(p=>{const d=(p.rgb[0]-rgb[0])**2+(p.rgb[1]-rgb[1])**2+(p.rgb[2]-rgb[2])**2;if(d<bd){bd=d;best=p}});
+  if(bd>3000){
+   const id=nextColorId();
+   result.palette.push({id,lab:rgbLab(rgb),rgb,hex,count:0,custom:true});
+   best=result.palette[result.palette.length-1];
+  }
+ }
+ return best.id;
+}
+function bakeMap(){
+ if(!result||!edit.texts||!edit.texts.length)return _bakeMap=new Map();
+ if(_bakeMap)return _bakeMap;
+ const m=new Map(),cols=result.cols,rows=result.rows;
+ const fill=document.createElement('canvas'),st=document.createElement('canvas');
+ fill.width=st.width=cols;fill.height=st.height=rows;
+ const fx=fill.getContext('2d',{willReadFrequently:true}),sx=st.getContext('2d',{willReadFrequently:true});
+ edit.texts.forEach(t=>{
+  const fs=t.cells;
+  const wCells=Math.min(t.w||textW(t),Math.max(t.cells,Math.floor(cols*.8)));
+  const perLine=Math.max(1,Math.floor(wCells/t.cells));
+  const lines=[];
+  String(t.chars).split('\n').forEach(seg=>{for(let i=0;i<seg.length;i+=perLine)lines.push(seg.slice(i,i+perLine))});
+  fx.clearRect(0,0,cols,rows);sx.clearRect(0,0,cols,rows);
+  const font=fs+"px 'Fusion Pixel',monospace";
+  fx.font=font;sx.font=font;fx.textBaseline='middle';sx.textBaseline='middle';
+  fx.textAlign=t.align||'center';sx.textAlign=t.align||'center';
+  if(t.stroke!==false){sx.strokeStyle=t.strokeColor||'#FFFFFF';sx.lineWidth=2*(t.strokeW||1);sx.lineJoin='round'}
+  lines.forEach((ln,n)=>{
+   const cy=t.y+n*1.2*fs+fs*.6; // 行盒垂直中心，行高 1.2 与 DOM 浮层一致
+   const cx=(t.align==='left')?t.x:(t.align==='right')?t.x+wCells:t.x+wCells/2;
+   if(t.stroke!==false)sx.strokeText(ln,cx,cy);
+   fx.fillStyle=t.color||'#000';fx.fillText(ln,cx,cy);
+  });
+  const fd=fx.getImageData(0,0,cols,rows).data;
+  const sd=t.stroke!==false?sx.getImageData(0,0,cols,rows).data:null;
+  const cid=palIdForHex(t.color||'#000000');
+  const sid=t.stroke!==false?palIdForHex(t.strokeColor||'#FFFFFF'):null;
+  if(cid==null)return;
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){ // 填充优先、描边垫外圈
+   const k=(y*cols+x)*4;
+   if(fd[k+3]>=128)m.set(x+','+y,cid);
+   else if(sd&&sd[k+3]>=128&&sid!=null)m.set(x+','+y,sid);
+  }
+ });
+ return _bakeMap=m;
+}
+if(document.fonts&&document.fonts.load)document.fonts.load("16px 'Fusion Pixel'").then(()=>{invalidateBake();if(result)drawChart()}).catch(()=>{}); // 字体就绪后重烘焙（首帧可能用回退字体）
 function renderTexts(){
+ invalidateBake(); // 文字内容/位置/字号变化 → 烘焙层失效
  const layer=$('textLayer');layer.textContent='';
  if(!result)return;
  const scale=vstate.scale;
@@ -2646,12 +2726,11 @@ function renderTexts(){
   el.dataset.t=t.chars; // ::before 外描边层取同文案
   el.textContent=t.chars;
   el.style.fontSize=(t.cells*scale)+'px';
-  el.style.color=t.color;
+  el.style.color='transparent'; // 字形已烘焙为网格色块，浮层仅作交互热区（悬停/选中显示虚线框）
   el.style.width=(w*scale)+'px';
   el.style.textAlign=t.align||'center';
   if(t.stroke!==false){ // 外描边：双层法——::before 同文案粗描边垫底，上层纯色填充盖住内侧，外露 strokeW 格像素
-   el.style.setProperty('--sc',t.strokeColor||'#FFFFFF');
-   el.style.setProperty('--sw',((t.strokeW||1)*Math.max(.5,scale)*2)+'px');
+   el.style.setProperty('--sc','transparent');
   }
   el.style.transform='translate('+(edit.margin+t.x*scale)+'px,'+(edit.top+t.y*scale)+'px)';
   layer.appendChild(el);
@@ -2677,6 +2756,10 @@ function renderTexts(){
    });
   }
  });
+ if(!_textBakeSyncing){ // 文字变化后同步重绘画布（drawChart 末尾联动本函数，守卫防循环）
+  _textBakeSyncing=true;
+  try{if(result)drawChart()}finally{_textBakeSyncing=false}
+ }
 }
 function clampText(t){
  const w=Math.min(t.w||textW(t),result.cols); // 用实际渲染宽度（受80%上限/换行影响），单行总宽会大于画布导致左右锁死

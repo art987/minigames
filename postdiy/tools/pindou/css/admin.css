@@ -92,3 +92,10 @@ main{max-width:1200px;margin:18px auto;padding:0 14px}
  .projrow .pbtns button:nth-of-type(2){grid-column:2;grid-row:2} /* 下架/上架 */
  .projrow .pbtns button:nth-of-type(5){grid-column:3/5;grid-row:2} /* 删除 */
 }
+
+/* 方案文字烘焙用像素字体（文字→拼豆色块栅格化） */
+@font-face {
+    font-family: 'Fusion Pixel';
+    src: url('https://fontpixel.com/downloads/fusion-pixel-monospaced-zh-Hans-12px-square.woff2') format('woff2');
+    font-display: fallback
+}
