@@ -160,6 +160,62 @@ let statusTimer=null;
 // 整段文字→墨迹掩码（超采样+面积下采样）→描边=膨胀(墨迹)−墨迹（纯外轮廓，不遮盖字形）
 function hexRGB2(hex){const n=parseInt(hex.slice(1),16);return[(n>>16&255),(n>>8&255),n&255]}
 function bakeGcd(a,b){return b?bakeGcd(b,a%b):a}
+/* ===== 文字墨迹布局核心（与 index.html/shop.html 同一算法）：按墨迹定宽/换行，词边界优先 ===== */
+const _inkC={};let _inkCv=null;
+function _inkMeasure(ch){ // 真实步进 adv（拉丁≈7px 半宽、汉字 12px，用 measureText 实测）+ 墨迹左右边距
+ if(ch in _inkC)return _inkC[ch];
+ _inkCv=_inkCv||document.createElement('canvas');
+ const c=_inkCv;c.width=28;c.height=20;
+ const x=c.getContext('2d',{willReadFrequently:true});
+ x.clearRect(0,0,28,20);
+ x.font="12px 'Fusion Pixel',monospace";x.textBaseline='alphabetic';x.fillStyle='#000';
+ const adv=x.measureText(ch).width||12;
+ x.fillText(ch,4,14);
+ const d=x.getImageData(0,0,28,20).data;
+ let lo=28,hi=-1;
+ for(let yy=0;yy<20;yy++)for(let xx=0;xx<28;xx++)if(d[(yy*28+xx)*4+3]>40){if(xx<lo)lo=xx;if(xx>hi)hi=xx}
+ if(hi<0)return _inkC[ch]={ink:0,bl:0,br:0,adv:adv};
+ return _inkC[ch]={ink:hi-lo+1,bl:lo-4,br:4+adv-1-hi,adv:adv};
+}
+function _rowExtentPx(row){
+ const s=row.replace(/^\s+|\s+$/g,'');
+ if(!s.length)return 0;
+ let w=0;for(const ch of s)w+=_inkMeasure(ch).adv;
+ const f=_inkMeasure(s[0]),l=_inkMeasure(s[s.length-1]);
+ return w-f.bl-l.br;
+}
+function _tokRows(s){return s.match(/[A-Za-z0-9]+|\s|./g)||[]}
+function textWrapRows(t,maxRowCells){
+ const capPx=maxRowCells*12/t.cells;
+ const rows=[];
+ String(t.chars).split('\n').forEach(line=>{
+  let cur='';
+  const flush=()=>{rows.push(cur);cur=''};
+  _tokRows(line).forEach(tk=>{
+   if(/^\s+$/.test(tk)){if(cur)cur+=' ';return}
+   if(_rowExtentPx(tk)>capPx){
+    flush();
+    let s='';
+    for(const ch of tk){
+     const cand=s+ch;
+     if(s&&_rowExtentPx(cand)>capPx){rows.push(s);s=ch}else s=cand;
+    }
+    if(s)cur=s;
+    return;
+   }
+   const cand=cur?cur+tk:tk;
+   if(cur&&_rowExtentPx(cand)>capPx){flush();cur=tk}
+   else cur=cand;
+  });
+  flush();
+ });
+ return rows;
+}
+function textBoxW(t,cols){
+ const rows=textWrapRows(t,Math.min(t.w||Math.max(t.cells,Math.floor(cols*.8)),Math.max(t.cells,Math.floor(cols*.8))));
+ const maxPx=Math.max.apply(null,rows.map(_rowExtentPx));
+ return t.w||Math.max(1,Math.ceil(maxPx*t.cells/12));
+}
 function bakeRasterMask(t,cols,rows){
  const cells=t.cells,g=bakeGcd(12,cells),M=cells/g,cellPx=12/g;
  const c=document.createElement('canvas');
@@ -167,10 +223,8 @@ function bakeRasterMask(t,cols,rows){
  const x=c.getContext('2d',{willReadFrequently:true});
  x.font=(12*M)+"px 'Fusion Pixel',monospace";
  x.textBaseline='middle';x.textAlign=t.align||'center';
- const wCells=Math.min(t.w||Math.max.apply(null,String(t.chars).split('\n').map(s=>s.length))*t.cells,Math.max(t.cells,Math.floor(cols*.8)));
- const perLine=Math.max(1,Math.floor(wCells/t.cells));
- const lines=[];
- String(t.chars).split('\n').forEach(seg=>{for(let i=0;i<seg.length;i+=perLine)lines.push(seg.slice(i,i+perLine))});
+ const wCells=Math.min(t.w||textBoxW(t,cols),Math.max(t.cells,Math.floor(cols*.8))); // 框宽（格）
+ const lines=textWrapRows(t,Math.min(t.w||wCells,wCells)); // 墨迹换行：词边界优先，自适应时不换行
  lines.forEach((ln,n)=>{
   const cy=(t.y+n*1.2*cells+cells*.6)*cellPx;
   const cx=(t.align==='left')?t.x*cellPx:(t.align==='right')?(t.x+wCells)*cellPx:(t.x+wCells/2)*cellPx;

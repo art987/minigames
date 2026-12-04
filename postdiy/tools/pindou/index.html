@@ -2616,7 +2616,66 @@ $('addColorOk').onclick=()=>{
 let textSel=-1; // 当前选中的文字下标
 let textDrag=null; // {idx,sx,sy,ox,oy}
 let textEditIdx=-1; // 弹窗当前编辑的文字（-1=新建）
-function textW(t){return Math.max.apply(null,t.chars.split('\n').map(s=>s.length))*t.cells} // 等宽方块像素字体：宽=最长行字符数×字号格
+/* ===== 文字墨迹布局核心 =====
+ * 像素字体每字符步进固定 12 设计px，但拉丁字符墨迹只有 4~10px——按「字符数×字号」定宽
+ * 会产生两侧大片空白（框宽≈墨迹2倍），按字符数换行会在墨迹仍放得下时把英文拆行。
+ * 改为按「墨迹宽」布局：自适应框贴合墨迹（无空白）；手动宽度按墨迹换行，词边界优先（英文不拆词）。 */
+const _inkC={};let _inkCv=null;
+function _inkMeasure(ch){ // 单字符：真实步进 adv（拉丁≈7px 半宽、汉字 12px，必须用 measureText 实测）+ 墨迹左右边距
+ if(ch in _inkC)return _inkC[ch];
+ _inkCv=_inkCv||document.createElement('canvas');
+ const c=_inkCv;c.width=28;c.height=20;
+ const x=c.getContext('2d',{willReadFrequently:true});
+ x.clearRect(0,0,28,20);
+ x.font="12px 'Fusion Pixel',monospace";x.textBaseline='alphabetic';x.fillStyle='#000';
+ const adv=x.measureText(ch).width||12;
+ x.fillText(ch,4,14);
+ const d=x.getImageData(0,0,28,20).data;
+ let lo=28,hi=-1;
+ for(let yy=0;yy<20;yy++)for(let xx=0;xx<28;xx++)if(d[(yy*28+xx)*4+3]>40){if(xx<lo)lo=xx;if(xx>hi)hi=xx}
+ if(hi<0)return _inkC[ch]={ink:0,bl:0,br:0,adv:adv}; // 空格等无墨迹
+ return _inkC[ch]={ink:hi-lo+1,bl:lo-4,br:4+adv-1-hi,adv:adv}; // em 起点 x=4、宽=adv
+}
+function _rowExtentPx(row){ // 一行文字按字体原生步进排版后的实际墨迹跨度（设计px）
+ const s=row.replace(/^\s+|\s+$/g,'');
+ if(!s.length)return 0;
+ let w=0;for(const ch of s)w+=_inkMeasure(ch).adv;
+ const f=_inkMeasure(s[0]),l=_inkMeasure(s[s.length-1]);
+ return w-f.bl-l.br;
+}
+function _tokRows(s){return s.match(/[A-Za-z0-9]+|\s|./g)||[]} // 英文单词成组、CJK/符号逐字
+// 贪婪换行：词边界优先，单词/整行超宽才逐字硬拆；maxRowCells=每行最大格数
+function textWrapRows(t,maxRowCells){
+ const capPx=maxRowCells*12/t.cells;
+ const rows=[];
+ String(t.chars).split('\n').forEach(line=>{
+  let cur='';
+  const flush=()=>{rows.push(cur);cur=''};
+  _tokRows(line).forEach(tk=>{
+   if(/^\s+$/.test(tk)){if(cur)cur+=' ';return} // 行首空格丢弃、行尾去重
+   if(_rowExtentPx(tk)>capPx){ // 单词超宽：硬拆
+    flush();
+    let s='';
+    for(const ch of tk){
+     const cand=s+ch;
+     if(s&&_rowExtentPx(cand)>capPx){rows.push(s);s=ch}else s=cand;
+    }
+    if(s)cur=s; // 拆余部分继续与后续词拼行
+    return;
+   }
+   const cand=cur?cur+tk:tk;
+   if(cur&&_rowExtentPx(cand)>capPx){flush();cur=tk}
+   else cur=cand;
+  });
+  flush();
+ });
+ return rows;
+}
+function textBoxW(t,cols){ // 框宽（格）：手动宽度优先；自适应=最长行墨迹跨度向上取整
+ const rows=textWrapRows(t,Math.min(t.w||Math.max(t.cells,Math.floor(cols*.8)),Math.max(t.cells,Math.floor(cols*.8))));
+ const maxPx=Math.max.apply(null,rows.map(_rowExtentPx));
+ return t.w||Math.max(1,Math.ceil(maxPx*t.cells/12));
+}
 
 /* 一键描边：拼豆图重建后外圈黑边常有缺失——把与空位相邻的非黑像素补涂为黑色（约 1 格宽轮廓），可撤销 */
 function paletteRGB(id){const p=result.palette.find(p=>p.id===id);return p?(p.rgb||[]):null}
@@ -2684,10 +2743,8 @@ function bakeRasterMask(t,cols,rows){
  const x=c.getContext('2d',{willReadFrequently:true});
  x.font=(12*M)+"px 'Fusion Pixel',monospace";
  x.textBaseline='middle';x.textAlign=t.align||'center';
- const wCells=Math.min(t.w||textW(t),Math.max(cells,Math.floor(cols*.8)));
- const perLine=Math.max(1,Math.floor(wCells/cells));
- const lines=[];
- String(t.chars).split('\n').forEach(seg=>{for(let i=0;i<seg.length;i+=perLine)lines.push(seg.slice(i,i+perLine))});
+ const wCells=Math.min(t.w||textBoxW(t,cols),Math.max(cells,Math.floor(cols*.8))); // 框宽（格）
+ const lines=textWrapRows(t,Math.min(t.w||wCells,wCells)); // 墨迹换行：词边界优先，自适应时不换行
  lines.forEach((ln,n)=>{
   const cy=(t.y+n*1.2*cells+cells*.6)*cellPx; // 行盒垂直中心，行高 1.2 与 DOM 浮层一致
   const cx=(t.align==='left')?t.x*cellPx:(t.align==='right')?(t.x+wCells)*cellPx:(t.x+wCells/2)*cellPx;
@@ -2741,7 +2798,7 @@ function bakeMap(){
  });
  return _bakeMap=m;
 }
-if(document.fonts&&document.fonts.load)document.fonts.load("16px 'Fusion Pixel'").then(()=>{invalidateBake();if(result)drawChart()}).catch(()=>{}); // 字体就绪后重烘焙（首帧可能用回退字体）
+if(document.fonts&&document.fonts.load)document.fonts.load("16px 'Fusion Pixel'").then(()=>{for(const k in _inkC)delete _inkC[k];invalidateBake();if(result){drawChart();renderTexts()}}).catch(()=>{}); // 字体就绪后清墨迹测量缓存并重烘焙（首帧可能用回退字体）
 function renderTexts(){
  invalidateBake(); // 文字内容/位置/字号变化 → 烘焙层失效
  const layer=$('textLayer');layer.textContent='';
@@ -2749,19 +2806,14 @@ function renderTexts(){
  const scale=vstate.scale;
  edit.texts.forEach((t,i)=>{
   const maxCells=Math.max(t.cells,Math.floor(result.cols*.8)); // 最宽不超过画布 80%
-  const w=Math.min(t.w||textW(t),maxCells);
+  const rows=textWrapRows(t,Math.min(t.w||maxCells,maxCells));
+  const w=Math.min(t.w||Math.max(1,Math.ceil(Math.max.apply(null,rows.map(_rowExtentPx))*t.cells/12)),maxCells); // 框宽：手动宽度或贴合墨迹（消除两侧空白）
+  const h=rows.length*1.2*t.cells; // 框高=行数×行高 1.2×字号
   const el=document.createElement('div');
   el.className='txt'+(i===textSel?' sel':'');
   el.dataset.idx=i;
-  el.dataset.t=t.chars; // ::before 外描边层取同文案
-  el.textContent=t.chars;
-  el.style.fontSize=(t.cells*scale)+'px';
-  el.style.color='transparent'; // 字形已烘焙为网格色块，浮层仅作交互热区（悬停/选中显示虚线框）
-  el.style.width=(w*scale)+'px';
-  el.style.textAlign=t.align||'center';
-  if(t.stroke!==false){ // 外描边：双层法——::before 同文案粗描边垫底，上层纯色填充盖住内侧，外露 strokeW 格像素
-   el.style.setProperty('--sc','transparent');
-  }
+  el.style.width=(w*scale)+'px'; // 浮层仅作交互热区（虚线框贴墨迹），字形由烘焙层绘制
+  el.style.height=(h*scale)+'px';
   el.style.transform='translate('+(edit.margin+t.x*scale)+'px,'+(edit.top+t.y*scale)+'px)';
   layer.appendChild(el);
   if(i===textSel){
@@ -2792,7 +2844,7 @@ function renderTexts(){
  }
 }
 function clampText(t){
- const w=Math.min(t.w||textW(t),result.cols); // 用实际渲染宽度（受80%上限/换行影响），单行总宽会大于画布导致左右锁死
+ const w=Math.min(t.w||textBoxW(t,result.cols),result.cols); // 用实际墨迹框宽（自适应贴墨迹），单行总宽会大于画布导致左右锁死
  t.x=Math.max(0,Math.min(t.x,result.cols-Math.min(w,result.cols)));
  t.y=Math.max(0,Math.min(t.y,result.rows-Math.min(t.cells,result.rows)));
 }
@@ -2824,7 +2876,7 @@ $('textLayer').addEventListener('pointerdown',e=>{
   const idx=+an.dataset.idx;const t=edit.texts[idx];if(!t)return;
   textSel=idx;renderTexts();
   const t2=edit.texts[idx];
-  textResize={idx,side:an.dataset.side,sx:e.clientX,sw:t2.w||textW(t2),sx0:t2.x};
+  textResize={idx,side:an.dataset.side,sx:e.clientX,sw:t2.w||textBoxW(t2,result.cols),sx0:t2.x};
   return;
  }
  const mini=e.target.closest('.mini');
@@ -2966,14 +3018,13 @@ $('txtOk').onclick=()=>{
   pushUndo();
   const oldChars=edit.texts[textEditIdx].chars; // 先存旧内容（Object.assign 是同引用修改，之后再读 old.chars 会变成新值）
   Object.assign(edit.texts[textEditIdx],t);
-  if(oldChars!==chars)edit.texts[textEditIdx].w=Math.min(textW(t),maxCells); // 内容变了才重算宽度，颜色/描边微调保留手动拉伸宽度
+  if(oldChars!==chars)delete edit.texts[textEditIdx].w; // 内容变了改回自适应宽（贴墨迹，无空白；颜色/描边微调保留手动拉伸宽度）
   textSel=textEditIdx;
  }
  else{
   pushUndo();
-  t.w=Math.min(textW(t),maxCells); // 默认单行宽度，超画布 80% 则换行
   clampText(t);
-  t.x=Math.max(0,Math.round((result.cols-textW(t))/2));
+  t.x=Math.max(0,Math.round((result.cols-textBoxW(t,result.cols))/2));
   t.y=Math.max(0,Math.round((result.rows-t.cells)/2));
   edit.texts.push(t);textSel=edit.texts.length-1;
  }
