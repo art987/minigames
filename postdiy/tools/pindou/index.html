@@ -205,8 +205,7 @@
  <div class="cm-body">
   <div class="trow"><label>内容</label><div style="position:relative;flex:1;min-width:0"><textarea id="txtChars" rows="3" maxlength="100" placeholder="输入文字，可多行"></textarea><button type="button" id="txtClear" title="清空内容（不关闭弹窗）">✕</button></div></div>
   <div class="trow"><label>对齐</label><div class="tseg" id="txtAlign"><button type="button" data-v="left">左对齐</button><button type="button" data-v="center" class="active">居中</button><button type="button" data-v="right">右对齐</button></div></div>
-  <div class="trow"><label>颜色</label><button type="button" id="txtColor" class="tswatch" title="点击选择文字颜色"></button><span style="flex:1"></span><label>描边</label><button type="button" id="txtStrokeColor" class="tswatch" title="点击选择描边颜色"></button></div>
-  <div class="trow"><label>描宽</label><div class="tseg" id="txtStrokeW"><button type="button" data-v="1" class="active">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="5">5</button></div><span class="hint" style="margin:0">像素</span></div>
+  <div class="trow"><label>颜色</label><button type="button" id="txtColor" class="tswatch" title="点击选择文字颜色"></button><span style="flex:1"></span><label>描边</label><button type="button" id="txtStrokeColor" class="tswatch" title="点击选择描边颜色"></button><div class="tseg sw" id="txtStrokeW"><button type="button" data-v="1" class="active" title="描边宽度 1 像素">1</button><button type="button" data-v="2" title="描边宽度 2 像素">2</button><button type="button" data-v="3" title="描边宽度 3 像素">3</button><button type="button" data-v="4" title="描边宽度 4 像素">4</button><button type="button" data-v="5" title="描边宽度 5 像素">5</button></div></div>
  </div>
  <div class="actions">
   <button type="button" id="txtCancel">取消</button>
@@ -2790,7 +2789,7 @@ $('txtOk').onclick=()=>{
   chars,
   cells:textEditIdx>=0?edit.texts[textEditIdx].cells:12, // 新置入用最小字号，之后右上角 ＋/− 调整
   align:alB?alB.dataset.v:'center',
-  strokeW:textEditIdx>=0?(swB?+swB.dataset.v:edit.texts[textEditIdx].strokeW||1):1,
+  strokeW:swB?+swB.dataset.v:1, // 面板按钮激活值（openTextModal 已同步为原文字的描宽）
   color:$('txtColor').dataset.hex||'#080605',
   stroke:textEditIdx>=0?edit.texts[textEditIdx].stroke!==false:true, // 默认黑字白描边；编辑时保留原状态
   strokeColor:$('txtStrokeColor').dataset.hex||'#FFFFFF'
