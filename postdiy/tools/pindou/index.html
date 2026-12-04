@@ -1095,14 +1095,14 @@ function drawChart(){
   let p=map.get(result.grid[y][xx]),px=ox+xx*size,py=oy+y*size;
   if(p){
    x.fillStyle=p.hex;x.fillRect(px,py,size,size);
-  }else{ // 已删除的空位：浅灰底 + 中心灰点
-   x.fillStyle='#eef1f3';x.fillRect(px,py,size,size);
-   x.fillStyle='#c3cad1';x.beginPath();
+  }else{ // 已删除的空位：纯白底 + 中心淡点
+   x.fillStyle='#ffffff';x.fillRect(px,py,size,size);
+   x.fillStyle='#dfe5ea';x.beginPath();
    x.arc(px+size/2,py+size/2,Math.max(1.5,size*.08),0,7);x.fill();
   }
  }
  if($('showGrid').checked){
-  x.strokeStyle='#343b423d';x.lineWidth=.7;x.beginPath();
+  x.strokeStyle='#b9c3cb33';x.lineWidth=.7;x.beginPath();
   for(let i=i0;i<=i1;i++){x.moveTo(ox+i*size,oy);x.lineTo(ox+i*size,oy+result.rows*size)}
   for(let j=j0;j<=j1;j++){x.moveTo(ox,oy+j*size);x.lineTo(ox+result.cols*size,oy+j*size)}
   x.stroke();
