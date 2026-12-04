@@ -199,15 +199,13 @@
   <input type="range" id="hueRange" min="0" max="360" step="1" value="30" title="色相">
  </div>
 </div>
-<!-- 文字工具弹窗：输入内容/选字号/颜色描边，置入画布网格（置入后可拖动吸附网格） -->
+<!-- 文字工具弹窗：输入内容/颜色描边（字号置入为最小 12，之后用文字右上角按钮增减）；标题栏可拖动弹窗 -->
 <div id="textMask"></div>
 <div id="textModal">
  <div class="cm-head"><b id="textTitle">添加文字</b><button type="button" id="txtClose" title="取消">✕</button></div>
  <div class="cm-body">
   <div class="trow"><label>内容</label><input id="txtChars" type="text" maxlength="30" placeholder="输入文字，如：拼豆"></div>
-  <div class="trow"><label>字号</label><div id="txtSize"><button type="button" data-v="12">12</button><button type="button" data-v="16">16</button><button type="button" data-v="20">20</button><button type="button" data-v="24">24</button><button type="button" data-v="32">32</button><button type="button" data-v="48">48</button></div></div>
-  <div class="trow"><label>颜色</label><input id="txtColor" type="color" value="#080605"><span class="hint" style="margin:0;flex:1">像素字体，随网格缩放对齐</span></div>
-  <div class="trow"><label>描边</label><input id="txtStroke" type="checkbox"><input id="txtStrokeColor" type="color" value="#FFFFFF"></div>
+  <div class="trow"><label>颜色</label><button type="button" id="txtColor" class="tswatch" title="点击选择文字颜色"></button><span style="flex:1"></span><label>描边</label><button type="button" id="txtStrokeColor" class="tswatch" title="点击选择描边颜色"></button></div>
  </div>
  <div class="actions">
   <button type="button" id="txtDel" style="display:none">删除文字</button>
@@ -2509,6 +2507,14 @@ function openColorModal(){
 }
 function closeColorModal(){
  $('colorMask').classList.remove('show');$('colorModal').classList.remove('show');$('svPop').style.display='none';
+ colorPickCb=null;$('addColorOk').textContent='添加该色'; // 恢复默认「加入调色板」模式
+}
+// 选色模式：文字工具等场景借用颜色弹窗选色，选完回调给调用方（不加入调色板）
+let colorPickCb=null;
+function openColorPicker(cb){
+ colorPickCb=cb;
+ openColorModal();
+ $('addColorOk').textContent='使用该色';
 }
 $('palAddBtn').onclick=openColorModal;
 $('colorClose').onclick=closeColorModal;
@@ -2559,8 +2565,9 @@ function svApply(){
  $('svOk').onclick=()=>{$('svPop').style.display='none'};
 })();
 $('addColorOk').onclick=()=>{
- if(!result)return;
  const hex=pickCur.hex;
+ if(colorPickCb){const cb=colorPickCb,code=pickCur.code;colorPickCb=null;$('addColorOk').textContent='添加该色';closeColorModal();cb(hex,code);return} // 选色模式：回调后关闭
+ if(!result)return;
  const exist=result.palette.find(p=>p.hex===hex);
  if(exist){setBrush(exist.id);$('status').textContent='该颜色已在色卡中（'+exist.id+'），已设为画笔。';closeColorModal();return}
  const rgb=[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)];
@@ -2639,19 +2646,20 @@ document.addEventListener('pointermove',e=>{
  renderTexts();
 },{passive:true});
 document.addEventListener('pointerup',()=>{textDrag=null});
-// 文字设置弹窗
+// 文字设置弹窗：字号置入为最小 12（后续用文字右上角 ＋/− 调）；颜色/描边色复用「添加颜色」弹窗选色
+function setSwatch(el,hex){el.dataset.hex=hex;el.style.background=hex}
 function openTextModal(idx){
  if(!result){$('status').textContent='请先上传图片重建或载入方案。';return}
  textEditIdx=idx;
  const t=idx>=0?edit.texts[idx]:null;
  $('textTitle').textContent=t?'设置文字':'添加文字';
  $('txtChars').value=t?t.chars:'';
- $('txtColor').value=t?t.color:'#080605';
- $('txtStroke').checked=!!(t&&t.stroke);
- $('txtStrokeColor').value=t&&t.strokeColor?t.strokeColor:'#FFFFFF';
- [].forEach.call($('txtSize').children,b=>b.classList.toggle('active',t?b.dataset.v==t.cells:b.dataset.v=='24'));
+ setSwatch($('txtColor'),t?t.color:'#080605');
+ setSwatch($('txtStrokeColor'),t&&t.strokeColor?t.strokeColor:'#FFFFFF');
  $('txtDel').style.display=t?'':'none';
  $('txtOk').textContent=t?'应用':'置入';
+ // 重新打开时恢复弹窗居中（拖动位置只在本次打开期间有效）
+ const m=$('textModal');m.style.transform='';m.style.left='';m.style.top='';
  $('textMask').classList.add('show');$('textModal').classList.add('show');
 }
 function closeTextModal(){$('textMask').classList.remove('show');$('textModal').classList.remove('show')}
@@ -2659,11 +2667,24 @@ $('textBtn').onclick=()=>{closeDockPop();openTextModal(-1)};
 $('txtClose').onclick=closeTextModal;
 $('txtCancel').onclick=closeTextModal;
 $('textMask').onclick=closeTextModal;
-$('txtSize').addEventListener('click',e=>{
- const b=e.target.closest('button');if(!b)return;
- [].forEach.call($('txtSize').children,x=>x.classList.toggle('active',x===b));
-});
-$('txtStroke').onchange=e=>{$('txtStrokeColor').style.opacity=e.target.checked?1:.35};
+// 标题栏拖动整个弹窗（✕ 按钮除外）
+(function(){
+ const modal=$('textModal'),head=modal.querySelector('.cm-head');
+ let d=null;
+ head.addEventListener('pointerdown',e=>{
+  if(e.target.closest('button'))return;
+  e.preventDefault();
+  const r=modal.getBoundingClientRect();
+  modal.style.transform='none';
+  modal.style.left=r.left+'px';modal.style.top=r.top+'px';
+  d={sx:e.clientX,sy:e.clientY,l:r.left,t:r.top};
+ });
+ document.addEventListener('pointermove',e=>{if(!d)return;modal.style.left=(d.l+e.clientX-d.sx)+'px';modal.style.top=(d.t+e.clientY-d.sy)+'px'},{passive:true});
+ document.addEventListener('pointerup',()=>d=null);
+})();
+// 字色/描边色块：点击弹出「添加颜色」弹窗（选色模式：只取色不加入调色板）
+$('txtColor').onclick=()=>openColorPicker(h=>setSwatch($('txtColor'),h));
+$('txtStrokeColor').onclick=()=>openColorPicker(h=>setSwatch($('txtStrokeColor'),h));
 $('txtDel').onclick=()=>{
  if(textEditIdx<0)return;
  edit.texts.splice(textEditIdx,1);
@@ -2673,13 +2694,12 @@ $('txtDel').onclick=()=>{
 $('txtOk').onclick=()=>{
  const chars=$('txtChars').value.trim();
  if(!chars){$('status').textContent='请输入文字内容。';return}
- const sizeB=$('txtSize').querySelector('.active');
  const t={
   chars,
-  cells:sizeB?+sizeB.dataset.v:(textEditIdx>=0?edit.texts[textEditIdx].cells:24), // ±2 调出的非预设字号：编辑时保留原值
-  color:$('txtColor').value,
-  stroke:$('txtStroke').checked,
-  strokeColor:$('txtStrokeColor').value
+  cells:textEditIdx>=0?edit.texts[textEditIdx].cells:12, // 新置入用最小字号，之后右上角 ＋/− 调整
+  color:$('txtColor').dataset.hex||'#080605',
+  stroke:textEditIdx>=0?edit.texts[textEditIdx].stroke!==false:true, // 默认黑字白描边；编辑时保留原状态
+  strokeColor:$('txtStrokeColor').dataset.hex||'#FFFFFF'
  };
  if(textEditIdx>=0){Object.assign(edit.texts[textEditIdx],t);textSel=textEditIdx}
  else{
