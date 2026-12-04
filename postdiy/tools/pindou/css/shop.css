@@ -9,44 +9,11 @@ body {
     font: 14px Arial,"Microsoft YaHei",sans-serif
 }
 
-/* 方案文字层：与编辑器同款像素字体，商城前台展示最终拼豆像素效果 */
+/* 方案文字烘焙用像素字体（文字→拼豆色块栅格化） */
 @font-face {
     font-family: 'Fusion Pixel';
     src: url('https://fontpixel.com/downloads/fusion-pixel-monospaced-zh-Hans-12px-square.woff2') format('woff2');
     font-display: fallback
-}
-
-#shopTextLayer {
-    position: absolute;
-    left: 0;
-    top: 0;
-    pointer-events: none;
-    z-index: 2
-}
-
-#shopTextLayer .txt {
-    position: absolute;
-    left: 0;
-    top: 0;
-    line-height: 1.2;
-    white-space: pre-wrap;
-    word-break: break-all;
-    font-family: 'Fusion Pixel',monospace;
-    user-select: none;
-    -webkit-user-select: none;
-    pointer-events: none
-}
-
-/* 外描边垫底层：::before 同文案粗描边垫底，上层纯色填充盖住内侧，外露描边格数像素 */
-#shopTextLayer .txt::before {
-    content: attr(data-t);
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    z-index: -1;
-    color: var(--sc,#fff);
-    -webkit-text-stroke: var(--sw,2px) var(--sc,#fff)
 }
 
 header {

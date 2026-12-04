@@ -81,10 +81,17 @@ function pumpProj(){
  while(projLoading<3&&projQueue.length){
   const t=projQueue.shift();projLoading++;
   fetchProjectData(t.projUrl,t.id)
+   .then(p=>ensurePixelFont().then(()=>bakeTexts(p))) // 先等像素字体就绪再烘焙，保证字形正确
    .then(p=>{projCache[t.id]=p;t.res(p)})
    .catch(e=>t.rej(e))
    .finally(()=>{projLoading--;pumpProj()});
  }
+}
+// 像素字体加载（烘焙依赖；失败时用回退等宽字体继续，不阻塞展示）
+let _pixFontOk=false;
+function ensurePixelFont(){
+ if(_pixFontOk)return Promise.resolve();
+ return document.fonts.load("16px 'Fusion Pixel'").then(()=>{_pixFontOk=true}).catch(()=>{_pixFontOk=true});
 }
 // 由方案 JSON 实时渲染带网格的图纸缩略图。
 // 关键：canvas 内部尺寸=显示尺寸×devicePixelRatio，canvas.style.width 设为精确显示宽度——
@@ -138,44 +145,56 @@ function effectCanvas(proj,maxW,maxH){
    if(id)x.fillText(id,(px(i)+px(i+1))/2,(px(j)+px(j+1))/2);
   }));
  }
- drawProjTextsCanvas(x,proj,k*dpr,dpr); // 方案文字画进效果图（网格原点为画布左上角）
  return c;
 }
-// 像素字体加载状态：缩略图是 canvas 绘制，必须等字体就绪再画，否则回退字体画错样
-let _pixFontOk=false;
-function ensurePixelFont(){
- if(_pixFontOk)return Promise.resolve();
- return document.fonts.load("16px 'Fusion Pixel'").then(()=>{_pixFontOk=true}).catch(()=>{_pixFontOk=true});
-}
-// 把方案 texts 画进 canvas（物理像素级 kp=每格物理像素，dpr=设备像素比；网格原点为画布 0,0）
-// 坐标语义与编辑器一致：t.x/t.y 为格数，fontSize=t.cells 格，宽=t.w 格，行高 1.2，外描边双层法
-function drawProjTextsCanvas(x,proj,kp,dpr){
- const texts=proj.texts||[];if(!texts.length)return;
- const cols=proj.gridInfo.cols;
+// ===== 方案文字烘焙：把 texts 栅格化进网格副本，每个字体像素=一颗拼豆色块 =====
+// 不改原始方案数据（编辑器里文字仍可编辑），商城缩略图/详情图纸/配色清单用的都是烘焙结果
+function hexRGB(hex){const n=parseInt(hex.slice(1),16);return[(n>>16&255),(n>>8&255),n&255]}
+function bakeTexts(p){
+ const texts=p.texts||[];if(!texts.length)return p;
+ const cols=p.gridInfo.cols,rows=p.gridInfo.rows;
+ const grid=p.grid.map(r=>r.slice());
+ const palette=p.palette.map(q=>({id:q.id,rgb:q.rgb,hex:q.hex,count:0}));
+ const palId=hex=>{ // 文字颜色→最近调色板色；距离过远才新增自定义色
+  const rgb=hexRGB(hex);let best=null,bd=1e9;
+  for(const pp of palette){const d=(pp.rgb[0]-rgb[0])**2+(pp.rgb[1]-rgb[1])**2+(pp.rgb[2]-rgb[2])**2;if(d<bd){bd=d;best=pp}}
+  if(bd>3000){const np={id:'T'+(palette.length+1),rgb,hex:hex,count:0};palette.push(np);return np.id}
+  return best.id;
+ };
+ // 离屏画布 1 像素 = 1 网格：字体尺寸=t.cells px 时字体像素恰好=1 格
+ const fill=document.createElement('canvas'),st=document.createElement('canvas');
+ fill.width=st.width=cols;fill.height=st.height=rows;
+ const fx=fill.getContext('2d',{willReadFrequently:true}),sx=st.getContext('2d',{willReadFrequently:true});
  texts.forEach(t=>{
-  const fs=t.cells*kp;
-  const maxCells=Math.max(t.cells,Math.floor(cols*.8));
-  const wCells=Math.min(t.w||Math.max.apply(null,t.chars.split('\n').map(s=>s.length))*t.cells,maxCells);
-  const w=wCells*kp,x0=t.x*kp,y0=t.y*kp;
-  const align=t.align||'center';
-  // 按容器宽逐行硬换行（等宽像素字体：每行字符数=floor(宽/字号)），行高 1.2
+  const fs=t.cells;
+  const wCells=Math.min(t.w||Math.max.apply(null,String(t.chars).split('\n').map(s=>s.length))*t.cells,Math.max(t.cells,Math.floor(cols*.8)));
   const perLine=Math.max(1,Math.floor(wCells/t.cells));
-  const lines=[];
-  String(t.chars).split('\n').forEach(seg=>{
-   for(let i=0;i<seg.length;i+=perLine)lines.push(seg.slice(i,i+perLine));
-  });
-  x.font=fs+"px 'Fusion Pixel',monospace";
-  x.textBaseline='middle';x.lineJoin='round';x.miterLimit=2;
-  const sw=(t.stroke!==false)?(t.strokeW||1)*Math.max(.5,kp/dpr)*2*dpr:0; // 外描边宽：与编辑器 DOM 公式同源
+  const lines=[];String(t.chars).split('\n').forEach(seg=>{for(let i=0;i<seg.length;i+=perLine)lines.push(seg.slice(i,i+perLine))});
+  const align=t.align||'center',x0=t.x;
+  fx.clearRect(0,0,cols,rows);sx.clearRect(0,0,cols,rows);
+  const font=fs+"px 'Fusion Pixel',monospace";
+  fx.font=font;sx.font=font;fx.textBaseline='middle';sx.textBaseline='middle';
+  fx.textAlign=align;sx.textAlign=align;
+  if(t.stroke!==false){ // 外描边：线宽 2×描边格数，居中于字形边缘 → 外扩描边格数格
+   sx.strokeStyle=t.strokeColor||'#FFFFFF';sx.lineWidth=2*(t.strokeW||1);sx.lineJoin='round';
+  }
   lines.forEach((ln,n)=>{
-   const cy=y0+n*1.2*fs+fs*.6; // 行盒垂直中心
-   const cx=align==='left'?x0:align==='right'?x0+w:x0+w/2;
-   x.textAlign=align==='left'?'left':align==='right'?'right':'center';
-   if(sw>0){x.strokeStyle=t.strokeColor||'#FFFFFF';x.lineWidth=sw;x.strokeText(ln,cx,cy)}
-   x.fillStyle=t.color||'#000';
-   x.fillText(ln,cx,cy);
+   const cy=t.y+n*1.2*fs+fs*.6; // 行盒垂直中心，与编辑器行高 1.2 完全一致
+   const cx=align==='left'?x0:align==='right'?x0+wCells:x0+wCells/2;
+   if(t.stroke!==false)sx.strokeText(ln,cx,cy);
+   fx.fillStyle=t.color||'#000';fx.fillText(ln,cx,cy);
   });
+  const fd=fx.getImageData(0,0,cols,rows).data;
+  const sd=t.stroke!==false?sx.getImageData(0,0,cols,rows).data:null;
+  const cid=palId(t.color||'#000');
+  const sid=t.stroke!==false?palId(t.strokeColor||'#FFFFFF'):null;
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){ // 填充优先、描边垫外圈，覆盖原格颜色（空格也落豆）
+   const k=(y*cols+x)*4;
+   if(fd[k+3]>=128)grid[y][x]=cid;
+   else if(sd&&sd[k+3]>=128)grid[y][x]=sid;
+  }
  });
+ return Object.assign({},p,{grid,palette});
 }
 async function renderThumb(thumb){
  if(thumb.dataset.done)return;thumb.dataset.done='1';
@@ -185,7 +204,6 @@ async function renderThumb(thumb){
   if(!thumb.isConnected)return;
   if(!thumb.style.height)layoutMasonry(); // 首次布局尚未完成（缓存秒回时 IO 先触发）→ 先同步排布，保证按真实容器尺寸渲染
   const card=thumb.closest('.pcard');
-  await ensurePixelFont(); // 像素字体就绪后再画，保证文字是拼豆像素效果
   // 5% 边距：canvas 占容器 90%，四周留白居中
   const w=thumb.clientWidth*.9,h=thumb.clientHeight*.9;
   thumb.innerHTML='';
@@ -355,6 +373,7 @@ $('detailClose').onclick=closeDetail;
 $('mask').onclick=closeDetail;
 
 // 渲染主视图：完整图纸（网格线+色号+行列坐标+配色图例），整图适配
+// proj 已烘焙文字：文字即网格色块，随图纸/缩放/高亮自然呈现
 function renderStage(){
  if(!curDetail)return;
  const stage=$('stage');
@@ -362,40 +381,7 @@ function renderStage(){
  const proj=curDetail.proj;
  stage.innerHTML='';
  const c=drawChartCanvas(proj,cellSize);
- c.style.display='block';
- // 画布与文字浮层放进同一个 relative 容器，保证文字坐标与网格原点严格对齐
- const wrap=document.createElement('div');
- wrap.style.cssText='position:relative;margin:auto;width:'+c.width+'px;height:'+c.height+'px';
- wrap.append(c);
- renderDetailTexts(wrap,proj,cellSize);
- stage.append(wrap);
-}
-// 详情图纸的文字浮层：与编辑器同款像素字体 DOM 渲染（外描边双层法），
-// 坐标 = drawChartCanvas 的网格原点(35,28) + 格数×cellSize，随缩放重绘自动联动
-function renderDetailTexts(wrap,proj,size){
- const texts=proj.texts||[];if(!texts.length)return;
- const layer=document.createElement('div');
- layer.id='shopTextLayer';
- const cols=proj.gridInfo.cols,margin=35,top=28;
- texts.forEach(t=>{
-  const maxCells=Math.max(t.cells,Math.floor(cols*.8));
-  const w=Math.min(t.w||Math.max.apply(null,t.chars.split('\n').map(s=>s.length))*t.cells,maxCells);
-  const el=document.createElement('div');
-  el.className='txt';
-  el.dataset.t=t.chars; // ::before 外描边层取同文案
-  el.textContent=t.chars;
-  el.style.fontSize=(t.cells*size)+'px';
-  el.style.color=t.color;
-  el.style.width=(w*size)+'px';
-  el.style.textAlign=t.align||'center';
-  if(t.stroke!==false){
-   el.style.setProperty('--sc',t.strokeColor||'#FFFFFF');
-   el.style.setProperty('--sw',((t.strokeW||1)*Math.max(.5,size)*2)+'px');
-  }
-  el.style.transform='translate('+(margin+t.x*size)+'px,'+(top+t.y*size)+'px)';
-  layer.appendChild(el);
- });
- wrap.appendChild(layer);
+ c.style.margin='auto';stage.append(c);
 }
 // 按当前高亮状态画色块网格（offset 为画布上的网格原点，效果图与图纸共用）
 function drawCells(proj,x,ox,oy,size){
