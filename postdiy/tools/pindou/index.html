@@ -2601,11 +2601,16 @@ function renderTexts(){
   if(t.stroke)el.style.webkitTextStroke=Math.max(1,Math.round(scale*.5))+'px '+t.strokeColor;
   el.style.transform='translate('+(edit.margin+t.x*scale)+'px,'+(edit.top+t.y*scale)+'px)';
   layer.appendChild(el);
-  if(i===textSel){ // 选中态：右上角 +/−/设置 操作钮
+  if(i===textSel){ // 选中态：文字正中上方 ＋/−/设置 操作钮（水平居中并夹在画布内，长文字时不再飘出视野）
    const m=document.createElement('div');m.className='mini';m.dataset.idx=i;
    m.innerHTML='<button type="button" data-op="plus" title="加大字号">＋</button><button type="button" data-op="minus" title="减小字号">−</button><button type="button" data-op="edit" title="设置：内容/颜色/描边">⚙</button>';
-   m.style.transform='translate('+(edit.margin+(t.x+textW(t))*scale)+'px,'+(edit.top+t.y*scale)+'px)';
    layer.appendChild(m);
+   const half=m.offsetWidth/2||45;
+   const cw=edit.chartCanvas?edit.chartCanvas.clientWidth:layer.clientWidth;
+   let mx=edit.margin+(t.x+textW(t)/2)*scale-half;
+   mx=Math.max(4,Math.min(mx,cw-m.offsetWidth-4));
+   const my=Math.max(2,edit.top+t.y*scale-m.offsetHeight-4); // 完全位于文字上方，留 4px 间距
+   m.style.transform='translate('+Math.round(mx)+'px,'+Math.round(my)+'px)';
   }
  });
 }
