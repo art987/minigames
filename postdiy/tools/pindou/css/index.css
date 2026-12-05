@@ -1237,6 +1237,20 @@ canvas {
     margin: 2px 0 0
 }
 
+/* 导入方案弹窗两个入口按钮：图标 + 文字居中 */
+.pm-body > button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 11px
+}
+
+.pm-body > button svg {
+    flex: none;
+    opacity: .75
+}
+
 /* ===== 保留组件 ===== */
 .field {
     display: flex;
