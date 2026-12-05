@@ -638,11 +638,11 @@ $('dlChart').onclick=async()=>{
   const x=c.getContext('2d');
   {x.font=titleFont;let cur='';for(const ch of (meta.name||'未命名方案')){if(x.measureText(cur+ch).width>LEFT&&cur){titleLines.push(cur);cur=ch}else cur+=ch}if(cur)titleLines.push(cur)}
   subY=titleY+(titleLines.length-1)*44+30;
-  timeY=subY+44;                            // 预计耗时基线（无底框，右对齐块）
-  rowsStart=timeY+36;                       // 指标首行基线
-  listTitleY=rowsStart+cardRows.length*26+40;
+  timeY=subY+46;                            // 预计耗时基线（左对齐、黑色、普通字体）
+  rowsStart=timeY+40;                       // 指标首行基线
+  listTitleY=rowsStart+cardRows.length*26+44;
   listY=listTitleY+18;
-  infoBottom=listY+list.length*31;
+  infoBottom=listY+list.length*40;          // 行距加大
   contentBottom=Math.max(PAD+chart.height,infoBottom);
   H=contentBottom+FOOT;
   c.width=W;c.height=H;
@@ -654,33 +654,27 @@ $('dlChart').onclick=async()=>{
   titleLines.forEach((t,i)=>x.fillText(t,PAD,titleY+i*44));
   x.font='13px Arial';x.fillStyle='#5b6670';
   x.fillText([cat,`${cols}×${rows} 格`,`${st.colors} 色`,fmtDate(meta.time).slice(0,10)].filter(Boolean).join('  ·  '),PAD,subY);
-  // ===== 左栏：统计（无底无框，全部右对齐） =====
-  x.textAlign='right';
-  x.font="bold 26px 'Fusion Pixel', sans-serif";
-  const tW=x.measureText(buildTimeText(st)).width;
-  x.fillStyle='#111820';x.fillText(buildTimeText(st),edge,timeY+8);
-  x.fillStyle='#5b6670';x.font="bold 20px 'Fusion Pixel', sans-serif";
-  x.fillText('预计耗时',edge-tW-14,timeY+6);
-  x.font='13px Arial';
+  // ===== 左栏：统计（左对齐、全部黑色、普通字体） =====
+  x.fillStyle='#111820';x.font='bold 22px Arial';
+  x.fillText('预计耗时  '+buildTimeText(st),PAD,timeY);
+  x.font='14px Arial';
   cardRows.forEach((r2,i)=>{
-   const ry=rowsStart+i*26;
-   x.fillStyle='#111820';x.fillText(r2[1],edge,ry);
-   x.fillStyle='#5b6670';x.fillText(r2[0],edge-x.measureText(r2[1]).width-12,ry);
+   x.fillText(r2[0],PAD,rowsStart+i*26);
+   x.fillText(r2[1],PAD+96,rowsStart+i*26);
   });
-  x.textAlign='left';
-  // ===== 左栏：配色清单（按颜色排序；色块+色号+HEX，右对齐备豆量 >N，每行下划线） =====
+  // ===== 左栏：配色清单（按颜色排序；色块+色号+HEX，右对齐备豆量 >N，每行下划线，行距加大） =====
   x.fillStyle='#111820';x.font="bold 17px 'Fusion Pixel', sans-serif";
   x.fillText(`配色清单（${list.length} 色 · 按颜色）`,PAD,listTitleY);
   x.font='13px Arial';
   list.forEach((p,i)=>{
-   const ry=listY+i*31;
-   x.fillStyle=p.hex;x.fillRect(PAD+2,ry,18,18);
-   x.strokeStyle='#c3cad1';x.strokeRect(PAD+2.5,ry+.5,18,18);
-   x.fillStyle='#111820';x.fillText(p.id+'  '+p.hex,PAD+30,ry+14);
+   const ry=listY+i*40;
+   x.fillStyle=p.hex;x.fillRect(PAD+2,ry+4,18,18);
+   x.strokeStyle='#c3cad1';x.strokeRect(PAD+2.5,ry+4.5,18,18);
+   x.fillStyle='#111820';x.fillText(p.id+'  '+p.hex,PAD+30,ry+18);
    x.fillStyle='#5b6670';x.textAlign='right';
-   x.fillText('>'+(total[p.id]||0),PAD+LEFT-16,ry+14);x.textAlign='left';
+   x.fillText('>'+(total[p.id]||0),PAD+LEFT-16,ry+18);x.textAlign='left';
    x.strokeStyle='#dfe5ea';x.lineWidth=1;                 // 每行下划线
-   x.beginPath();x.moveTo(PAD,ry+26);x.lineTo(PAD+LEFT,ry+26);x.stroke();
+   x.beginPath();x.moveTo(PAD,ry+34);x.lineTo(PAD+LEFT,ry+34);x.stroke();
   });
   // ===== 右侧：图纸（白卡衬底） =====
   const CX=PAD+LEFT+GAP;
