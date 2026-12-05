@@ -38,7 +38,7 @@ main{max-width:1200px;margin:18px auto;padding:0 14px}
 .cat-filter .cf-btn.on i{color:rgba(255,255,255,.8)}
 .bar input[type=text]{padding:8px;border:1px solid #ddd;border-radius:7px}
 .projrow{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #eee}
-.projrow .thumbbox{width:110px;height:82px;object-fit:contain;background:#fafbfc;border:1px solid #e3e8ed;border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
+.projrow .thumbbox{width:110px;height:142px;object-fit:contain;background:#fafbfc;border:1px solid #e3e8ed;border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
 /* 叠加在缩略图上：左上角上架状态角标，底部半透明 meta 信息条 */
 .projrow .t-tags{position:absolute;left:3px;top:3px;display:flex;gap:3px;flex-wrap:wrap;z-index:2}
 .projrow .t-tags .online-tag{font-size:10px;padding:1px 6px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
