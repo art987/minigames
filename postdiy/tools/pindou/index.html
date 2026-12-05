@@ -1640,6 +1640,13 @@ $('cloudList').addEventListener('click',e=>{
  const cp=cloudProjs.find(x=>x.id===b.dataset.id);
  edit.cloudOnline=!!(cp&&cp.online);
  $('pushShop').checked=edit.cloudOnline; // 记住原方案上架状态：后续保存/覆盖不会误下架
+ if(cp&&cp.categoryId){ // 记住原分类：分类下拉尚未加载到该分类时补建选项，保存时不会被清空
+  if(!$('catSel').querySelector(`option[value="${cp.categoryId}"]`)){
+   const c=cloudCats.find(c=>(c.id||c._id)===cp.categoryId);
+   $('catSel').insertAdjacentHTML('beforeend',`<option value="${esc(cp.categoryId)}">${esc(c?c.name:cp.categoryId)}</option>`);
+  }
+  $('catSel').value=cp.categoryId;
+ }else $('catSel').value='';
  $('status').textContent='正在从云端载入方案…';
  fetchProjectData(b.dataset.url,b.dataset.id).then(data=>{
   loadProject(data,b.dataset.id);
