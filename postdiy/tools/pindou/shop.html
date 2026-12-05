@@ -38,6 +38,7 @@
     <button class="small" id="zoomOut" title="缩小">－</button>
     <button class="small" id="zoomIn" title="放大">＋</button>
     <button class="small" id="zoomFit" title="缩放适应窗口，整图可见">适应</button>
+    <button class="small" id="dlChart" title="下载完整拼豆图纸 PNG（含标题、统计、配色清单、数量与预估耗时）">下载图纸</button>
    </div>
   </div>
   <div class="dright">
@@ -599,6 +600,89 @@ function zoomChart(d){
 $('zoomIn').onclick=()=>zoomChart(4);
 $('zoomOut').onclick=()=>zoomChart(-4);
 $('zoomFit').onclick=()=>{cellSize=fitChartSize();if(curDetail&&curDetail.proj)renderStage()};
+
+// ===== 下载图纸 PNG：完整拼豆图纸海报（标题 + 统计卡 + 配色清单 + 图纸 + 预估耗时） =====
+function rr(x,px,py,w,h,r){ // 圆角矩形（旧浏览器回退直角）
+ if(x.roundRect){x.beginPath();x.roundRect(px,py,w,h,r);return}
+ x.beginPath();x.rect(px,py,w,h);
+}
+$('dlChart').onclick=async()=>{
+ if(!curDetail||!curDetail.proj)return;
+ const meta=curDetail.meta,proj=curDetail.proj;
+ const oldHi=highlightId;highlightId=null; // 导出统一不带单色高亮
+ try{await document.fonts.load("20px 'Fusion Pixel'")}catch(e){}
+ try{
+  const cols=proj.gridInfo.cols,rows=proj.gridInfo.rows;
+  const st=proj._stats||(proj._stats=projStats(proj));
+  const total={};for(const r of proj.grid)for(const v of r)if(v!=null)total[v]=(total[v]||0)+1;
+  const list=[...proj.palette].sort((a,b)=>(total[b.id]||0)-(total[a.id]||0));
+  const cat=(catalog.categories.find(c=>c.id===meta.categoryId)||{}).name||'';
+  // 图纸区：宽约 1420，单格尺寸按列数收缩（超大图自动缩小但仍清晰）
+  const chart=drawChartCanvas(proj,Math.max(3,Math.min(26,Math.floor(1420/cols))));
+  const PAD=44,RIGHT=396,HEAD=158,FOOT=64,ROW=31;
+  // 右栏：统计卡(固定176px) + 清单（一列放不下自动两列）
+  const chartH=chart.height;
+  let listCols=1;
+  if(210+list.length*ROW>chartH)listCols=2;
+  const listRows=Math.ceil(list.length/listCols);
+  const bodyH=Math.max(chartH,210+listRows*ROW+16);
+  const W=PAD+chart.width+PAD+RIGHT+PAD;
+  const H=HEAD+bodyH+FOOT;
+  const c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d');
+  // 背景与头部
+  x.fillStyle='#f4f6f8';x.fillRect(0,0,W,H);
+  x.fillStyle='#267c75';x.fillRect(0,0,W,8);
+  x.fillStyle='#111820';x.font="bold 38px 'Fusion Pixel', sans-serif";x.textBaseline='alphabetic';
+  x.fillText(meta.name||'未命名方案',PAD,66);
+  x.font='15px Arial';x.fillStyle='#5b6670';
+  x.fillText([cat,`${cols}×${rows} 格`,`${st.colors} 色`,(fmtDate(meta.time).slice(0,10))].filter(Boolean).join('   ·   '),PAD,94);
+  // 图纸（白底卡片衬底 + 细边）
+  x.fillStyle='#fff';rr(x,PAD-10,HEAD-10,chart.width+20,chart.height+20,10);x.fill();
+  x.strokeStyle='#dfe5ea';x.lineWidth=1;x.stroke();
+  x.drawImage(chart,PAD,HEAD);
+  // 右栏起点
+  const RX=PAD+chart.width+PAD;
+  // 统计卡
+  x.fillStyle='#fff';rr(x,RX,HEAD,RIGHT,176,10);x.fill();
+  x.strokeStyle='#dfe5ea';x.stroke();
+  x.fillStyle='#111820';x.font="bold 30px 'Fusion Pixel', sans-serif";
+  x.fillText('预计耗时 '+buildTimeText(st),RX+22,HEAD+44);
+  x.font='15px Arial';x.fillStyle='#5b6670';
+  x.fillText('拼豆数量   '+st.beads.toLocaleString('zh-Hans-CN')+' 颗',RX+22,HEAD+80);
+  x.fillText('颜色数量   '+st.colors+' 色',RX+22,HEAD+106);
+  x.fillText('画布规格   '+cols+' × '+rows+' 格',RX+22,HEAD+132);
+  x.fillText('空格数量   '+(st.cells-st.beads)+' 格（底板留空）',RX+22,HEAD+158);
+  // 配色清单（按数量降序；色块+色号+HEX+数量）
+  const listY=HEAD+176+24, colW=(RIGHT-14)/listCols;
+  x.fillStyle='#111820';x.font="bold 18px 'Fusion Pixel', sans-serif";
+  x.fillText('配色清单（'+list.length+' 色 · 按数量）',RX,listY+8);
+  x.font='13px Arial';
+  for(let i=0;i<list.length;i++){
+   const p=list[i],cx=RX+(i>=listRows?colW:0),cy=listY+22+(i%listRows)*ROW;
+   if(p.custom&&i===0){} // 自定义色同样按序展示
+   x.fillStyle=p.hex;x.fillRect(cx,cy,20,20);
+   x.strokeStyle='#c3cad1';x.strokeRect(cx+.5,cy+.5,20,20);
+   x.fillStyle='#111820';
+   x.fillText(p.id+'  '+p.hex,cx+28,cy+15);
+   x.fillStyle='#5b6670';
+   x.fillText('×'+(total[p.id]||0),cx+colW-46,cy+15);
+  }
+  // 底部信息
+  x.font='13px Arial';x.fillStyle='#8a939c';x.textAlign='center';
+  x.fillText('PIXEL BEAD 拼豆图纸 · '+proj.palette.length+' 色 · 共 '+st.beads.toLocaleString('zh-Hans-CN')+' 颗 · 生成于 '+new Date().toLocaleString('zh-CN',{hour12:false}),W/2,H-24);
+  x.textAlign='left';
+  // 下载
+  const a=document.createElement('a');
+  a.download=(meta.name||'拼豆图纸').replace(/[\\/:*?"<>|]/g,'_')+'-拼豆图纸.png';
+  a.href=c.toDataURL('image/png');
+  a.click();
+ }catch(err){
+  alert('图纸导出失败：'+err.message);
+ }finally{
+  highlightId=oldHi;
+ }
+};
 
 // 手机端双指捏合缩放图纸：调整单格尺寸重绘，与 ± 按钮完全同一套缩放逻辑（内容级缩放，非页面缩放）
 (function(){
