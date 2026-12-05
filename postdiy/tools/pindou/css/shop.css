@@ -105,8 +105,20 @@ main {
 }
 
 @media (max-width: 640px) {
+    /* 窄屏顶栏换行：logo 一行，搜索框独占一行铺满，不再被挤出右边缘 */
+    header {
+        height: auto;
+        flex-wrap: wrap;
+        padding: 10px 14px;
+        gap: 6px 10px
+    }
+    .search-wrap {
+        margin: 0;
+        width: 100%
+    }
     #searchBox {
-        width: 140px
+        width: 100%;
+        flex: 1
     }
 }
 
