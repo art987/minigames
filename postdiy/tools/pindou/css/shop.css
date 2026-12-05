@@ -65,18 +65,12 @@ main {
     padding: 0 14px
 }
 
-a.backlink {
-    text-decoration: none;
-    color: #267c75;
-    font-weight: bold;
-    font-size: 13px
-}
-
-/* 顶栏搜索（header 已有 space-between：logo | 搜索框 | 返回链接） */
+/* 顶栏搜索（header space-between：logo | 搜索框居中，搜索框 margin auto 占据中段） */
 .search-wrap {
     position: relative;
     display: flex;
-    align-items: center
+    align-items: center;
+    margin: 0 auto
 }
 
 #searchBox {
