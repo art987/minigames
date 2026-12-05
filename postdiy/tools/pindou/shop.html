@@ -4,11 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>拼豆商城 - PIXEL BEAD</title>
-<link rel="stylesheet" href="css/shop.css?v=2">
+<link rel="stylesheet" href="css/shop.css?v=3">
 </head>
 <body>
 <header>
  <div class="logo">拼豆 <span>商城</span> <small style="font-size:11px;color:#89939c">PIXEL BEAD 图纸库</small></div>
+ <div class="search-wrap">
+  <input id="searchBox" type="search" placeholder="搜索方案名 / 介绍 / 分类…" autocomplete="off">
+  <button id="searchClear" type="button" title="清空" style="display:none">✕</button>
+ </div>
  <a class="backlink" href="index.html">→ 返回拼豆工具</a>
 </header>
 
@@ -413,6 +417,25 @@ async function loadCatalog(){
  }
 }
 
+/* ================= 搜索 ================= */
+let searchQ='';
+const catNameOf=id=>{const c=catalog.categories.find(c=>c.id===id);return c?c.name:''};
+function normS(s){return String(s||'').toLowerCase().trim()}
+function renderSearchUI(){
+ const has=!!searchQ;
+ $('searchClear').style.display=has?'':'none';
+ $('searchBox').value=searchQ;
+}
+$('searchBox').addEventListener('input',e=>{
+ searchQ=e.target.value;
+ renderSearchUI();clearTimeout(window.__sqT);
+ window.__sqT=setTimeout(()=>{renderGrid()},200); // 轻防抖
+});
+$('searchClear').addEventListener('click',()=>{
+ searchQ='';renderSearchUI();renderGrid();$('searchBox').focus();
+});
+$('searchBox').addEventListener('keydown',e=>{if(e.key==='Escape'){searchQ='';renderSearchUI();renderGrid()}});
+
 /* ================= 渲染 ================= */
 function renderCats(){
  const bar=$('catBar');
@@ -422,7 +445,15 @@ function renderCats(){
    `<button data-cat="${esc(c.id)}" class="${curCat===c.id?'active':''}" ${used.has(c.id)?'':'style="opacity:.55"'}>${esc(c.name)}</button>`).join('');
 }
 function renderGrid(){
- const list=catalog.projects.filter(p=>!curCat||p.categoryId===curCat);
+ let list=catalog.projects.filter(p=>!curCat||p.categoryId===curCat);
+ // 搜索：匹配 方案名 / 介绍 / 所属分类名（不区分大小写；与分类筛选叠加）
+ if(searchQ){
+  const q=normS(searchQ);
+  list=list.filter(p=>{
+   const hay=normS(p.name)+' '+normS(p.intro)+' '+normS(catNameOf(p.categoryId));
+   return hay.includes(q);
+  });
+ }
  $('grid').innerHTML=list.length?list.map(p=>{
   const t=p.time?new Date(p.time).toLocaleDateString():'';
   // 付费字段预留：price 后续接入支付时由后台下发；当前全部免费可看
@@ -435,7 +466,7 @@ function renderGrid(){
     <div class="pmeta"><span>${p.cols}×${p.rows} · ${p.colorCount} 色 · ${t}</span>${priceHtml}</div>
    </div>
   </div>`;
- }).join(''):'<div class="empty">该分类下暂无上架方案</div>';
+ }).join(''):'<div class="empty">'+(searchQ?'未找到与「'+esc(searchQ)+'」匹配的方案':'该分类下暂无上架方案')+'</div>';
  layoutMasonry();  // 先同步排布定尺寸（图高按目录元数据计算），避免懒渲染拿到未布局尺寸
  observeThumbs(); // 图纸懒加载（进入视口才渲染）
 }

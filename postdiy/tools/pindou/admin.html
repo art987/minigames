@@ -52,6 +52,7 @@
    <button class="small" id="importBtn">导入 .pbproj.json 文件</button>
    <input id="importFile" type="file" accept=".json,application/json" style="display:none">
    <span class="hint" id="projSummary"></span>
+   <input id="projSearch" type="search" placeholder="搜索方案名 / 介绍 / 分类…" autocomplete="off" style="margin-left:auto;width:220px">
   </div>
   <div id="catFilter" class="cat-filter"></div>
   <div id="projList"><div class="hint">加载中…</div></div>
@@ -434,13 +435,27 @@ $('catFilter').addEventListener('click',e=>{
  catFilterId=b.dataset.cf;
  renderCatFilter();renderProjs();
 });
+let projQ='';
+$('projSearch').addEventListener('input',e=>{
+ projQ=e.target.value;clearTimeout(window.__pqT);
+ window.__pqT=setTimeout(renderProjs,200); // 轻防抖
+});
+const normQ=s=>String(s||'').toLowerCase().trim();
 function renderProjs(){
- const shown=catFilterId===''?projs:(catFilterId==='none'?projs.filter(p=>!p.categoryId||!cats.some(c=>c._id===p.categoryId)):projs.filter(p=>p.categoryId===catFilterId));
+ let shown=catFilterId===''?projs:(catFilterId==='none'?projs.filter(p=>!p.categoryId||!cats.some(c=>c._id===p.categoryId)):projs.filter(p=>p.categoryId===catFilterId));
+ // 搜索：匹配 方案名 / 简介 / 所属分类名（不区分大小写；与分类筛选叠加）
+ if(projQ){
+  const q=normQ(projQ);
+  shown=shown.filter(p=>{
+   const hay=normQ(p.name)+' '+normQ(p.intro)+' '+normQ(catName(p.categoryId));
+   return hay.includes(q);
+  });
+ }
  renderCatFilter();
  const onN=shown.filter(p=>p.online).length;
- $('projSummary').textContent=catFilterId===''?`共 ${projs.length} 个，已上架 ${projs.filter(p=>p.online).length} 个`:`${catName(catFilterId)}：${shown.length} 个，已上架 ${onN} 个（全部 ${projs.length} 个）`;
+ $('projSummary').textContent=catFilterId===''&&!projQ?`共 ${projs.length} 个，已上架 ${projs.filter(p=>p.online).length} 个`:`当前筛选 ${shown.length} 个，已上架 ${onN} 个（全部 ${projs.length} 个）`;
  if(!projs.length){$('projList').innerHTML='<div class="hint">暂无方案（在工具页保存后会出现在这里）</div>';return}
- if(!shown.length){$('projList').innerHTML='<div class="hint">该分类下暂无方案</div>';return}
+ if(!shown.length){$('projList').innerHTML='<div class="hint">'+(projQ?'未找到与「'+esc(projQ)+'」匹配的方案':'该分类下暂无方案')+'</div>';return}
  const catOpts=cid=>'<option value="">未分类</option>'+cats.map(c=>
   `<option value="${esc(c._id)}" ${c._id===cid?'selected':''}>${esc(c.name)}</option>`).join('');
  $('projList').innerHTML=shown.map(p=>`

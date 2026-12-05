@@ -72,6 +72,50 @@ a.backlink {
     font-size: 13px
 }
 
+/* 顶栏搜索（header 已有 space-between：logo | 搜索框 | 返回链接） */
+.search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center
+}
+
+#searchBox {
+    width: 230px;
+    padding: 8px 30px 8px 14px;
+    border: 1px solid #dce3e8;
+    border-radius: 18px;
+    font-size: 13px;
+    outline: none;
+    background: white;
+    color: #26313b;
+    transition: border-color .15s ease
+}
+
+#searchBox:focus {
+    border-color: #267c75
+}
+
+#searchClear {
+    position: absolute;
+    right: 8px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: #78838d;
+    font-size: 12px;
+    padding: 2px 6px
+}
+
+#searchClear:hover {
+    color: #267c75
+}
+
+@media (max-width: 640px) {
+    #searchBox {
+        width: 140px
+    }
+}
+
 /* 分类 tab */
 #catBar {
     display: flex;
