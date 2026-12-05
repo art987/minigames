@@ -360,7 +360,7 @@ let image=null,sourceCanvas=null,sourceData=null,result=null,candidates=[],gridD
 let sourceName='原图';
 // 方案编辑器状态：tool 工具 / brush 画笔颜色id / cropStart·cropRect 裁剪选区 / cropDrag 裁剪拖拽状态 /
 // undo·redo 网格快照栈 / replaceSrc 待替换颜色id / cell·margin·top·chartCanvas 供坐标换算
-let edit={tool:'browse',brush:null,brushSizes:{brush:1,eraser:1},cropStart:null,cropRect:null,cropDrag:null,selStart:null,selectRect:null,undo:[],redo:[],replaceSrc:null,cell:0,margin:0,top:0,chartCanvas:null,highlight:null,texts:[]};
+let edit={tool:'browse',brush:null,brushSizes:{brush:1,eraser:1},cropStart:null,cropRect:null,cropDrag:null,selStart:null,selectRect:null,undo:[],redo:[],replaceSrc:null,cell:0,margin:0,top:0,chartCanvas:null,highlight:null,texts:[],projKey:null,cloudOnline:false};
 // 调色板排序：color=按色环/饱和度/明暗（相近色相邻，便于合并替换）；count=按数量
 let paletteSort='color';
 
@@ -431,7 +431,7 @@ $('impSaveBtn').onclick=()=>{
  $('impSaveBtn').disabled=true;$('impDiscardBtn').disabled=true;
  uploadProjectFiles(key)
   .then(saved=>{
-   edit.projKey=saved.id;$('saveChanges').disabled=false;updateSaveBtn();
+   edit.projKey=saved.id;edit.cloudOnline=$('pushShop').checked;$('saveChanges').disabled=false;updateSaveBtn();
    markSaved(); // 建立无改动基线：此后未编辑就点新建方案不再弹提醒
    $('status').textContent='已保存。';
    closeImp();
@@ -1024,6 +1024,7 @@ function rebuild(){
    edit.brush=result.palette[0]?result.palette[0].id:null;
    chartAutoFit=true; // 新内容进入，下次进入图纸视图重新自动适配整图
    edit.projKey=null; // 新图是新方案：解除与旧云端方案的关联，避免误覆盖
+   edit.cloudOnline=false;$('pushShop').checked=false; // 新图无原方案状态：推送勾选复位
    updateSaveBtn(); // 「下一步」从置灰变为可点（新建流程可进入图纸/返回参数）
    $('saveProj').disabled=false;
    render();
@@ -1401,6 +1402,7 @@ $('saveProj').onclick=async()=>{
   const saved=await uploadProjectFiles(null);
   $('projMask').classList.remove('show');$('saveModal').classList.remove('show');
   edit.projKey=saved.id;
+  edit.cloudOnline=$('pushShop').checked; // 新方案的推送状态即保存时勾选值
   markSaved(); // 新建保存成功：建立无改动基线
   $('saveChanges').disabled=false;updateSaveBtn(); // 保存后可继续「保存方案修改」覆盖
   $('status').textContent=$('pushShop').checked?'已保存到云端并推送到商城。':'已保存到云端（私有，勾选「推送到商城」后对所有人可见）。';
@@ -1417,6 +1419,7 @@ $('saveChanges').onclick=async()=>{
  $('saveChanges').disabled=true;$('status').textContent='正在保存修改到云端…';
  try{
   await uploadProjectFiles(edit.projKey);
+  edit.cloudOnline=$('pushShop').checked; // 同步原方案上架状态（用户可能勾选/取消了推送）
   markSaved(); // 覆盖保存成功：建立无改动基线
   $('status').textContent='已把当前修改保存到方案「'+projName()+'」（原版本已覆盖，商城已同步）。';
  }catch(e){
@@ -1439,6 +1442,7 @@ function loadProject(data,key){
  if(!data||data.type!=='pixel-bead-project'||!Array.isArray(data.grid)||!Array.isArray(data.palette))
   throw new Error('不是有效的拼豆方案文件');
  edit.projKey=key||null;
+ if(!key){edit.cloudOnline=false;$('pushShop').checked=false} // 非云端载入（本地文件）：无原方案上架状态，复位推送勾选
  edit.texts=Array.isArray(data.texts)?data.texts.slice():[]; // 恢复文字工具内容
  result={cols:data.gridInfo.cols,rows:data.gridInfo.rows,grid:data.grid,
   palette:data.palette,meanDeltaE:data.meanDeltaE||0,mode:data.mode||'balanced',
@@ -1633,6 +1637,9 @@ $('cloudList').addEventListener('click',e=>{
  if(more){cloudPage++;renderCloudList();return}
  const b=e.target.closest('button[data-act="load"]');if(!b)return;
  if(!b.dataset.url){$('status').textContent='该方案的文件还没上传完成，无法载入。';return}
+ const cp=cloudProjs.find(x=>x.id===b.dataset.id);
+ edit.cloudOnline=!!(cp&&cp.online);
+ $('pushShop').checked=edit.cloudOnline; // 记住原方案上架状态：后续保存/覆盖不会误下架
  $('status').textContent='正在从云端载入方案…';
  fetchProjectData(b.dataset.url,b.dataset.id).then(data=>{
   loadProject(data,b.dataset.id);
