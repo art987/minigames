@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>拼豆商城 - PIXEL BEAD</title>
-<link rel="stylesheet" href="css/shop.css?v=3">
+<link rel="stylesheet" href="css/shop.css?v=4">
 </head>
 <body>
 <header>
@@ -19,6 +19,8 @@
 <main>
  <div id="catBar"><button class="active" data-cat="">全部</button></div>
  <div id="grid"><div class="empty">加载中…</div></div>
+ <div id="moreHint"></div>
+ <div id="moreSentinel"></div>
 </main>
 
 <!-- 详情弹窗 -->
@@ -359,21 +361,27 @@ if(window.ResizeObserver){
 }else{
  window.addEventListener('resize',queueLayout);
 }
-// 懒加载：图纸进入视口附近才开始拉取 JSON 并渲染（虚拟渲染，已渲染的保留避免回滚闪烁）
+// 懒加载：图纸进入视口附近才开始拉取 JSON 并渲染（分批追加场景下只观察未渲染的，已渲染/渲染中的不重复处理）
 let thumbIO=null;
+function ensureThumbIO(){
+ if(!('IntersectionObserver' in window))return null;
+ if(!thumbIO){
+  thumbIO=new IntersectionObserver(entries=>{
+   for(const en of entries){
+    if(!en.isIntersecting)continue;
+    thumbIO.unobserve(en.target);
+    renderThumb(en.target);
+   }
+  },{rootMargin:'320px'});
+ }
+ return thumbIO;
+}
 function observeThumbs(){
- if(thumbIO)thumbIO.disconnect();
- const thumbs=[...document.querySelectorAll('.pcard .thumb')];
- thumbs.forEach(t=>{delete t.dataset.done});
- if(!('IntersectionObserver' in window)){thumbs.forEach(renderThumb);return}
- thumbIO=new IntersectionObserver(entries=>{
-  for(const en of entries){
-   if(!en.isIntersecting)continue;
-   thumbIO.unobserve(en.target);
-   renderThumb(en.target);
-  }
- },{rootMargin:'320px'});
- thumbs.forEach(t=>thumbIO.observe(t));
+ const pend=[...document.querySelectorAll('.pcard .thumb:not([data-done])')];
+ if(!pend.length)return;
+ if(!('IntersectionObserver' in window)){pend.forEach(renderThumb);return}
+ const io=ensureThumbIO();
+ pend.forEach(t=>io.observe(t));
 }
 let statusTimer=null;
 function showStatus(msg){
@@ -445,6 +453,46 @@ function renderCats(){
   catalog.categories.map(c=>
    `<button data-cat="${esc(c.id)}" class="${curCat===c.id?'active':''}" ${used.has(c.id)?'':'style="opacity:.55"'}>${esc(c.name)}</button>`).join('');
 }
+
+/* ================= 分批渲染：手机 6 / 电脑 10 一批，滚动按需追加，加载完即显示 ================= */
+let filteredList=[],shownCount=0;
+const batchSize=()=>window.innerWidth<760?6:10;
+function cardHtml(p){
+ const t=p.time?new Date(p.time).toLocaleDateString():'';
+ // 付费字段预留：price 后续接入支付时由后台下发；当前全部免费可看
+ const priceHtml=p.price!=null?`<span class="price-tag">￥${esc(p.price)}</span>`:'<span class="price-tag">免费</span>';
+ return `<div class="pcard" data-id="${esc(p.id)}">
+  <div class="thumb"><span class="ph">渲染中…</span></div>
+  <div class="pbody">
+   <b title="${esc(p.name)}">${esc(p.name)}</b>
+   <div class="intro">${esc(p.intro)||'暂无介绍'}</div>
+   <div class="pmeta"><span>${p.cols}×${p.rows} · ${p.colorCount} 色 · ${t}</span>${priceHtml}</div>
+  </div>
+ </div>`;
+}
+function appendBatch(){
+ const slice=filteredList.slice(shownCount,shownCount+batchSize());
+ shownCount+=slice.length;
+ if(slice.length)$('grid').insertAdjacentHTML('beforeend',slice.map(cardHtml).join(''));
+ layoutMasonry();  // 同步排布（图高按目录元数据计算），新卡片立即进入懒渲染观察
+ observeThumbs();
+ updateMoreHint();
+}
+// 连续追加直到加载哨兵离开视口下方 600px（保证首屏可见范围填充完整），单次最多 30 批防失控
+function appendBatchUntil(){
+ let guard=0;
+ while(shownCount<filteredList.length&&guard++<30){
+  appendBatch();
+  if($('moreSentinel').getBoundingClientRect().top>window.innerHeight+600)break;
+ }
+}
+function updateMoreHint(){
+ const h=$('moreHint');
+ if(!filteredList.length){h.textContent='';return}
+ h.textContent=shownCount<filteredList.length
+  ?`已显示 ${shownCount} / ${filteredList.length} 个 · 继续下滑加载`
+  :(filteredList.length>batchSize()?'— 共 '+filteredList.length+' 个方案 —':'');
+}
 function renderGrid(){
  let list=catalog.projects.filter(p=>!curCat||p.categoryId===curCat);
  // 搜索：匹配 方案名 / 介绍 / 所属分类名（不区分大小写；与分类筛选叠加）
@@ -455,22 +503,33 @@ function renderGrid(){
    return hay.includes(q);
   });
  }
- $('grid').innerHTML=list.length?list.map(p=>{
-  const t=p.time?new Date(p.time).toLocaleDateString():'';
-  // 付费字段预留：price 后续接入支付时由后台下发；当前全部免费可看
-  const priceHtml=p.price!=null?`<span class="price-tag">￥${esc(p.price)}</span>`:'<span class="price-tag">免费</span>';
-  return `<div class="pcard" data-id="${esc(p.id)}">
-   <div class="thumb"><span class="ph">渲染中…</span></div>
-   <div class="pbody">
-    <b title="${esc(p.name)}">${esc(p.name)}</b>
-    <div class="intro">${esc(p.intro)||'暂无介绍'}</div>
-    <div class="pmeta"><span>${p.cols}×${p.rows} · ${p.colorCount} 色 · ${t}</span>${priceHtml}</div>
-   </div>
-  </div>`;
- }).join(''):'<div class="empty">'+(searchQ?'未找到与「'+esc(searchQ)+'」匹配的方案':'该分类下暂无上架方案')+'</div>';
- layoutMasonry();  // 先同步排布定尺寸（图高按目录元数据计算），避免懒渲染拿到未布局尺寸
- observeThumbs(); // 图纸懒加载（进入视口才渲染）
+ filteredList=list;shownCount=0;
+ if(thumbIO){thumbIO.disconnect();thumbIO=null} // 网格整体重建，旧观察全部作废
+ $('grid').innerHTML=list.length?'':'<div class="empty">'+(searchQ?'未找到与「'+esc(searchQ)+'」匹配的方案':'该分类下暂无上架方案')+'</div>';
+ layoutMasonry();
+ if(list.length)appendBatchUntil();else updateMoreHint();
 }
+// 底部哨兵：滚动接近底部（提前 600px）时追加下一批
+let moreIO=null;
+(function ensureMoreIO(){
+ if(!('IntersectionObserver' in window))return;
+ moreIO=new IntersectionObserver(es=>{
+  for(const en of es){
+   if(!en.isIntersecting)continue;
+   if(shownCount<filteredList.length)appendBatchUntil();
+  }
+ },{rootMargin:'600px 0px'});
+ moreIO.observe($('moreSentinel'));
+})();
+// 兜底：滚动节流检测（IO 偶发漏报时也能及时追加；无 IO 的老浏览器仅靠这里）
+let moreScrollT=null;
+window.addEventListener('scroll',()=>{
+ if(shownCount>=filteredList.length)return;
+ clearTimeout(moreScrollT);
+ moreScrollT=setTimeout(()=>{
+  if(shownCount<filteredList.length&&$('moreSentinel').getBoundingClientRect().top<innerHeight+600)appendBatchUntil();
+ },150);
+},{passive:true});
 $('catBar').addEventListener('click',e=>{
  const b=e.target.closest('button[data-cat]');if(!b)return;
  curCat=b.dataset.cat;renderCats();renderGrid();

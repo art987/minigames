@@ -248,6 +248,20 @@ a.backlink {
     color: #98a1a9
 }
 
+/* 分批加载：底部提示与滚动哨兵 */
+#moreHint {
+    text-align: center;
+    color: #89939c;
+    font-size: 12.5px;
+    padding: 16px 0 6px;
+    min-height: 18px
+}
+
+#moreSentinel {
+    width: 100%;
+    height: 1px
+}
+
 /* 详情弹窗 */
 #mask {
     position: fixed;
