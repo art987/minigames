@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>拼豆商城 - PIXEL BEAD</title>
 <link rel="stylesheet" href="css/shop.css?v=5">
+<link rel="preload" href="https://fontpixel.com/downloads/fusion-pixel-monospaced-zh-Hans-12px-square.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
 <header>
@@ -88,7 +89,7 @@ function pumpProj(){
  while(projLoading<3&&projQueue.length){
   const t=projQueue.shift();projLoading++;
   fetchProjectData(t.projUrl,t.id)
-   .then(p=>ensurePixelFont().then(()=>bakeTexts(p))) // 先等像素字体就绪再烘焙，保证字形正确
+   .then(p=>(p.texts&&p.texts.length)?ensurePixelFont().then(()=>bakeTexts(p)):p) // 只有带文字的方案需要等像素字体；无文字方案立即渲染，首屏不被 1.2MB 字体阻塞
    .then(p=>{projCache[t.id]=p;t.res(p)})
    .catch(e=>t.rej(e))
    .finally(()=>{projLoading--;pumpProj()});
@@ -100,6 +101,7 @@ function ensurePixelFont(){
  if(_pixFontOk)return Promise.resolve();
  return document.fonts.load("16px 'Fusion Pixel'").then(()=>{_pixFontOk=true}).catch(()=>{_pixFontOk=true});
 }
+ensurePixelFont(); // 打开页面即预取像素字体（约 1.2MB），与方案 JSON 下载并行，避免首屏渲染前才开始拉字体
 // 由方案 JSON 实时渲染带网格的图纸缩略图。
 // 关键：canvas 内部尺寸=显示尺寸×devicePixelRatio，canvas.style.width 设为精确显示宽度——
 // 网格线恒为 1 物理像素，不因 CSS 缩放被稀释变细；每格线 alpha .4，每 5 格加重线 alpha .8。
