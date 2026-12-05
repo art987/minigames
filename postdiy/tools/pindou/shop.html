@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>拼豆商城 - PIXEL BEAD</title>
-<link rel="stylesheet" href="css/shop.css?v=4">
+<link rel="stylesheet" href="css/shop.css?v=5">
 </head>
 <body>
 <header>
@@ -462,7 +462,7 @@ function cardHtml(p){
  // 付费字段预留：price 后续接入支付时由后台下发；当前全部免费可看
  const priceHtml=p.price!=null?`<span class="price-tag">￥${esc(p.price)}</span>`:'<span class="price-tag">免费</span>';
  return `<div class="pcard" data-id="${esc(p.id)}">
-  <div class="thumb"><span class="ph">渲染中…</span></div>
+  <div class="thumb"><span class="loading"><i class="loading-square"></i><i class="loading-square"></i><i class="loading-square"></i><i class="loading-square"></i></span></div>
   <div class="pbody">
    <b title="${esc(p.name)}">${esc(p.name)}</b>
    <div class="intro">${esc(p.intro)||'暂无介绍'}</div>
