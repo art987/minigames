@@ -29,6 +29,13 @@ main{max-width:1200px;margin:18px auto;padding:0 14px}
 .arrow{width:32px;padding:6px 0;text-align:center;font-weight:bold}
 /* 方案表 */
 .bar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+/* 方案列表分类筛选按钮条 */
+.cat-filter{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.cat-filter .cf-btn{padding:5px 13px;font-size:12.5px;border-radius:15px;border:1px solid #dce3e8;background:white;color:#26313b;cursor:pointer;transition:all .15s ease}
+.cat-filter .cf-btn i{font-style:normal;font-size:11px;color:#78838d;margin-left:2px}
+.cat-filter .cf-btn:hover{border-color:#267c75;color:#267c75}
+.cat-filter .cf-btn.on{background:#267c75;border-color:#267c75;color:white;font-weight:bold}
+.cat-filter .cf-btn.on i{color:rgba(255,255,255,.8)}
 .bar input[type=text]{padding:8px;border:1px solid #ddd;border-radius:7px}
 .projrow{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #eee}
 .projrow .thumbbox{width:110px;height:82px;object-fit:contain;background:#fafbfc;border:1px solid #e3e8ed;border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}

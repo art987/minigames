@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>拼豆商城后台管理</title>
-<link rel="stylesheet" href="css/admin.css">
+<link rel="stylesheet" href="css/admin.css?v=2">
 </head>
 <body>
 <header>
@@ -53,6 +53,7 @@
    <input id="importFile" type="file" accept=".json,application/json" style="display:none">
    <span class="hint" id="projSummary"></span>
   </div>
+  <div id="catFilter" class="cat-filter"></div>
   <div id="projList"><div class="hint">加载中…</div></div>
  </div>
 </main>
@@ -419,13 +420,30 @@ async function loadProjs(kw){
   renderProjs();
  }catch(e){$('projList').innerHTML='<div class="hint">加载失败：'+esc(e.message)+'</div>'}
 }
+let catFilterId=''; // 方案列表分类筛选：''=全部，'none'=未分类，其他=分类 _id
+function catName(cid){const c=cats.find(x=>x._id===cid);return c?c.name:'未分类'}
+function renderCatFilter(){
+ const cntNone=projs.filter(p=>!p.categoryId||!cats.some(c=>c._id===p.categoryId)).length;
+ const btn=(id,label,n)=>`<button class="cf-btn ${catFilterId===id?'on':''}" data-cf="${esc(id)}">${esc(label)} <i>${n}</i></button>`;
+ $('catFilter').innerHTML=btn('','全部',projs.length)
+  +cats.map(c=>btn(c._id,c.name,projs.filter(p=>p.categoryId===c._id).length)).join('')
+  +btn('none','未分类',cntNone);
+}
+$('catFilter').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-cf]');if(!b)return;
+ catFilterId=b.dataset.cf;
+ renderCatFilter();renderProjs();
+});
 function renderProjs(){
- const onN=projs.filter(p=>p.online).length;
- $('projSummary').textContent=`共 ${projs.length} 个，已上架 ${onN} 个`;
+ const shown=catFilterId===''?projs:(catFilterId==='none'?projs.filter(p=>!p.categoryId||!cats.some(c=>c._id===p.categoryId)):projs.filter(p=>p.categoryId===catFilterId));
+ renderCatFilter();
+ const onN=shown.filter(p=>p.online).length;
+ $('projSummary').textContent=catFilterId===''?`共 ${projs.length} 个，已上架 ${projs.filter(p=>p.online).length} 个`:`${catName(catFilterId)}：${shown.length} 个，已上架 ${onN} 个（全部 ${projs.length} 个）`;
  if(!projs.length){$('projList').innerHTML='<div class="hint">暂无方案（在工具页保存后会出现在这里）</div>';return}
+ if(!shown.length){$('projList').innerHTML='<div class="hint">该分类下暂无方案</div>';return}
  const catOpts=cid=>'<option value="">未分类</option>'+cats.map(c=>
   `<option value="${esc(c._id)}" ${c._id===cid?'selected':''}>${esc(c.name)}</option>`).join('');
- $('projList').innerHTML=projs.map(p=>`
+ $('projList').innerHTML=shown.map(p=>`
   <div class="projrow" data-id="${esc(p._id)}">
    <div class="thumbbox" data-url="${esc(p.fileUrl)}"><span class="ph">渲染中…</span>
     <div class="t-tags"><span class="online-tag ${p.online?'on':'off'}">${p.online?'已上架':'私有'}</span>${p.uploaded?'':'<span class="online-tag off" title="方案文件还没上传完成">未上传</span>'}</div>
@@ -459,7 +477,9 @@ $('projList').addEventListener('click',async e=>{
  try{
   if(b.dataset.act==='save'){
    await manage('updateProject',Object.assign({_id},pick()));
-   showStatus('方案「'+pick().name+'」已保存');
+   Object.assign(p,pick()); // 同步本地（分类筛选计数即时更新）
+   showStatus('方案「'+p.name+'」已保存');
+   renderProjs();
   }else if(b.dataset.act==='toggle'){
    await manage('updateProject',{_id,online:!p.online});
    showStatus(p.online?'已下架（前台不再展示）':'已上架（商城前台可见）');
