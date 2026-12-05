@@ -405,7 +405,7 @@ a.backlink {
 /* 有单色高亮时转为弱化态，提示可点击恢复全部 */
 .palerow {
     display: flex;
-    gap: 8px;
+    gap: 2px;
     align-items: center;
     padding: 6px 0;
     border-bottom: 1px solid #f0f2f4;
@@ -423,16 +423,16 @@ a.backlink {
 }
 
 .palerow .sw {
-    width: 24px;
-    height: 24px;
-    border-radius: 5px;
+    width: 20px;
+    height: 20px;
+    border-radius: 7px;
     border: 1px solid #ddd;
     flex: none
 }
 
 .palerow .cd {
     font-weight: bold;
-    width: 34px
+    width: 11px;
 }
 
 .palerow .hx {
@@ -661,7 +661,7 @@ a.backlink {
     .palerow {
         flex: none;
         border-bottom: none;
-        padding: 4px 8px;
+        padding: 4px 7px;
         border: 1px solid #f0f2f4;
         border-radius: 7px
     }
