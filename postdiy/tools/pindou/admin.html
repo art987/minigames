@@ -55,6 +55,7 @@
    <input id="projSearch" type="search" placeholder="搜索方案名 / 介绍 / 分类…" autocomplete="off" style="margin-left:auto;width:220px">
   </div>
   <div id="catFilter" class="cat-filter"></div>
+  <div id="onFilter" class="cat-filter"></div>
   <div id="projList"><div class="hint">加载中…</div></div>
  </div>
 </main>
@@ -435,6 +436,17 @@ $('catFilter').addEventListener('click',e=>{
  catFilterId=b.dataset.cf;
  renderCatFilter();renderProjs();
 });
+let onFilterId=''; // 上架状态筛选：''=全部，'on'=已上架，'off'=未上架
+function renderOnFilter(){
+ const onN=projs.filter(p=>p.online).length;
+ const btn=(id,label,n)=>`<button class="cf-btn ${onFilterId===id?'on':''}" data-of="${esc(id)}">${esc(label)} <i>${n}</i></button>`;
+ $('onFilter').innerHTML=btn('','全部',projs.length)+btn('on','已上架',onN)+btn('off','未上架',projs.length-onN);
+}
+$('onFilter').addEventListener('click',e=>{
+ const b=e.target.closest('button[data-of]');if(!b)return;
+ onFilterId=b.dataset.of;
+ renderOnFilter();renderProjs();
+});
 let projQ='';
 $('projSearch').addEventListener('input',e=>{
  projQ=e.target.value;clearTimeout(window.__pqT);
@@ -443,6 +455,9 @@ $('projSearch').addEventListener('input',e=>{
 const normQ=s=>String(s||'').toLowerCase().trim();
 function renderProjs(){
  let shown=catFilterId===''?projs:(catFilterId==='none'?projs.filter(p=>!p.categoryId||!cats.some(c=>c._id===p.categoryId)):projs.filter(p=>p.categoryId===catFilterId));
+ // 上架状态筛选（与分类/搜索叠加）
+ if(onFilterId==='on')shown=shown.filter(p=>p.online);
+ else if(onFilterId==='off')shown=shown.filter(p=>!p.online);
  // 搜索：匹配 方案名 / 简介 / 所属分类名（不区分大小写；与分类筛选叠加）
  if(projQ){
   const q=normQ(projQ);
@@ -452,6 +467,7 @@ function renderProjs(){
   });
  }
  renderCatFilter();
+ renderOnFilter();
  const onN=shown.filter(p=>p.online).length;
  $('projSummary').textContent=catFilterId===''&&!projQ?`共 ${projs.length} 个，已上架 ${projs.filter(p=>p.online).length} 个`:`当前筛选 ${shown.length} 个，已上架 ${onN} 个（全部 ${projs.length} 个）`;
  if(!projs.length){$('projList').innerHTML='<div class="hint">暂无方案（在工具页保存后会出现在这里）</div>';return}
