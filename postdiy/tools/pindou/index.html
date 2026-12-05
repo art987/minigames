@@ -1512,7 +1512,7 @@ async function loadCloudList(){
   ]);
   cloudCats=cats;cloudProjs=projs;
   $('cloudCat').innerHTML='<option value="">全部分类</option><option value="__none">未分类</option>'
-   +cloudCats.map(c=>`<option value="${esc(c._id)}">${esc(c.name)}</option>`).join('');
+   +cloudCats.map(c=>`<option value="${esc(c.id||c._id)}">${esc(c.name)}</option>`).join(''); // pindou-catalog 返回 {id,name}（无 _id），取 id 匹配
   renderCloudList();
   $('cloudLoading').classList.add('hide'); // 数据渲染完成后隐藏加载动画
  }catch(e){$('cloudList').innerHTML='<div class="hint">加载失败：'+esc(e.message)+'</div>';$('cloudLoading').classList.add('hide')}
@@ -1527,7 +1527,7 @@ function renderCloudList(){
  const list=cloudProjs.filter(p=>sel===''?true:sel==='__none'?!p.categoryId:p.categoryId===sel);
  const shown=list.slice(0,cloudPage*CLOUD_PAGE_SIZE);
  $('cloudList').innerHTML=shown.length?shown.map(p=>{
-  const c=cloudCats.find(c=>c._id===p.categoryId);
+  const c=cloudCats.find(c=>(c.id||c._id)===p.categoryId);
   return `<div class="cm-row">
    <span class="cm-thumb" data-thumb="${esc(p.id)}"><i class="hint">…</i></span>
    <b title="${esc(p.name)}">${esc(p.name)}</b>
