@@ -1503,24 +1503,39 @@ $('cloudLoginBtn').onclick=async()=>{
  }catch(e){$('cloudMsg').textContent='验证失败：'+e.message}
  $('cloudLoginBtn').disabled=false;
 };
+// 列表 localStorage 缓存（按账号隔离）：弹窗秒开，后台刷新纠正上架状态/增删
+const CLOUD_LIST_KEY='pb-cloud-list';
+function fillCloudCatSelect(){
+ $('cloudCat').innerHTML='<option value="">全部分类</option><option value="__none">未分类</option>'
+  +cloudCats.map(c=>`<option value="${esc(c.id||c._id)}">${esc(c.name)}</option>`).join(''); // pindou-catalog 返回 {id,name}（无 _id），取 id 匹配
+}
 async function loadCloudList(){
- $('cloudLoading').classList.remove('hide'); // 弹窗打开/刷新瞬间同步显示加载动画，不等任何异步操作
+ const a=cloudAuth();
+ const ck=CLOUD_LIST_KEY+'-'+a.u;
+ let cached=null;
+ try{cached=JSON.parse(localStorage.getItem(ck))}catch(e){}
+ if(cached&&Array.isArray(cached.projs)&&cached.projs.length){ // 缓存秒开：列表/缩略图占位立即出现，不等 API
+  cloudCats=cached.cats||[];cloudProjs=cached.projs;
+  fillCloudCatSelect();renderCloudList();
+ }else{
+  $('cloudLoading').classList.remove('hide'); // 无缓存才显示全屏加载动画
+ }
  try{
-  const a=cloudAuth();
   const [cats,projs]=await Promise.all([
    callFn('pindou-catalog',{action:'catalog'}).then(d=>d.categories||[]).catch(()=>[]),
    callFn('pindou-manage',{adminUserId:a.u,adminPassword:a.p,action:'listProjects'})
   ]);
   cloudCats=cats;cloudProjs=projs;
-  $('cloudCat').innerHTML='<option value="">全部分类</option><option value="__none">未分类</option>'
-   +cloudCats.map(c=>`<option value="${esc(c.id||c._id)}">${esc(c.name)}</option>`).join(''); // pindou-catalog 返回 {id,name}（无 _id），取 id 匹配
-  renderCloudList();
-  $('cloudLoading').classList.add('hide'); // 数据渲染完成后隐藏加载动画
- }catch(e){$('cloudList').innerHTML='<div class="hint">加载失败：'+esc(e.message)+'</div>';$('cloudLoading').classList.add('hide')}
+  try{localStorage.setItem(ck,JSON.stringify({cats,projs,time:Date.now()}))}catch(e){}
+  fillCloudCatSelect();renderCloudList();
+ }catch(e){
+  if(!cached)$('cloudList').innerHTML='<div class="hint">加载失败：'+esc(e.message)+'</div>'; // 有缓存时静默保留旧列表
+ }
+ $('cloudLoading').classList.add('hide');
 }
 $('cloudRefresh').onclick=()=>{cloudPage=1;loadCloudList()};
 $('cloudCat').onchange=()=>{cloudPage=1;renderCloudList()};
-// 云端列表分页：每次只渲染/下载 10 个方案（缩略图需拉取方案 JSON 本地渲染），点「加载更多」再取 10 个
+// 云端列表分页：每批 10 个（同商城首页节奏），滚到「加载更多」附近自动翻页，也可手点
 const CLOUD_PAGE_SIZE=10;
 let cloudPage=1;
 function renderCloudList(){
@@ -1530,7 +1545,7 @@ function renderCloudList(){
  $('cloudList').innerHTML=shown.length?shown.map(p=>{
   const c=cloudCats.find(c=>(c.id||c._id)===p.categoryId);
   return `<div class="cm-row">
-   <span class="cm-thumb" data-thumb="${esc(p.id)}"><i class="hint">…</i></span>
+   <span class="cm-thumb" data-thumb="${esc(p.id)}" data-url="${esc(p.fileUrl||'')}"><i class="hint">…</i></span>
    <b title="${esc(p.name)}">${esc(p.name)}</b>
    <span class="meta">${p.cols}×${p.rows}</span>
    ${c?`<span class="cm-tag cat">${esc(c.name)}</span>`:''}
@@ -1539,19 +1554,62 @@ function renderCloudList(){
   </div>`}).join('')
  +(list.length>shown.length?`<button class="cm-more" data-act="more">加载更多（已显示 ${shown.length} / ${list.length}）</button>`:'')
  :'<div class="hint">该筛选下暂无方案</div>';
- loadCloudThumbs(shown);
+ observeCloudThumbs();
+ observeCloudMore();
 }
-// 并行拉取已显示方案的 JSON，本地渲染缩略图（失败显示占位）
-function loadCloudThumbs(shown){
- shown.forEach(p=>{
-  if(!p.fileUrl){const h=$('cloudList').querySelector(`[data-thumb="${p.id}"]`);if(h)h.innerHTML='<i class="hint">无</i>';return}
-  fetchProjectData(p.fileUrl,p.id).then(data=>{
-   const h=$('cloudList').querySelector(`[data-thumb="${p.id}"]`);
-   if(!h)return;
-   const cv=cloudThumbCanvas(data);
-   if(cv)h.replaceChildren(cv);else h.innerHTML='<i class="hint">—</i>';
-  }).catch(()=>{const h=$('cloudList').querySelector(`[data-thumb="${p.id}"]`);if(h)h.innerHTML='<i class="hint">—</i>'});
- });
+// 缩略图懒加载：行进入弹窗可视区附近（root=列表容器，提前 260px）才开始拉取 JSON，
+// 3 并发队列逐个渲染，加载完一个显示一个；内存缓存避免重开弹窗/翻页后重复拉取
+const _ctQ=[];let _ctN=0;const _ctData={};
+let cloudThumbIO=null,cloudMoreIO=null;
+function paintThumb(id,cv){
+ const h=document.querySelector(`#cloudList .cm-thumb[data-thumb="${id}"]`);
+ if(!h)return;
+ if(cv)h.replaceChildren(cv);else h.innerHTML='<i class="hint">—</i>';
+}
+function pumpCtQ(){
+ while(_ctN<3&&_ctQ.length){
+  const {id,url}=_ctQ.shift();_ctN++;
+  Promise.resolve(_ctData[id]||fetchProjectData(url,id))
+   .then(data=>{_ctData[id]=data;paintThumb(id,cloudThumbCanvas(data))})
+   .catch(()=>paintThumb(id,null))
+   .finally(()=>{_ctN--;pumpCtQ()});
+ }
+}
+function enqueueCloudThumb(el){
+ el.dataset.done='1';
+ const id=el.dataset.thumb,url=el.dataset.url;
+ if(!url){el.innerHTML='<i class="hint">无</i>';return}
+ _ctQ.push({id,url});pumpCtQ();
+}
+function observeCloudThumbs(){
+ if(cloudThumbIO){cloudThumbIO.disconnect();cloudThumbIO=null}
+ const pend=[...document.querySelectorAll('#cloudList .cm-thumb[data-thumb]:not([data-done])')];
+ if(!pend.length)return;
+ if(!('IntersectionObserver' in window)){pend.forEach(enqueueCloudThumb);return}
+ cloudThumbIO=new IntersectionObserver(es=>{
+  for(const en of es){
+   if(!en.isIntersecting)continue;
+   cloudThumbIO.unobserve(en.target);
+   enqueueCloudThumb(en.target);
+  }
+ },{root:$('cloudList'),rootMargin:'260px 0px'});
+ pend.forEach(t=>cloudThumbIO.observe(t));
+}
+// 「加载更多」按钮兼作滚动哨兵：滚到附近自动翻页（无需手点），按钮本身仍可点
+function observeCloudMore(){
+ if(cloudMoreIO){cloudMoreIO.disconnect();cloudMoreIO=null}
+ if(!('IntersectionObserver' in window))return;
+ const more=$('cloudList').querySelector('[data-act="more"]');
+ if(!more)return;
+ cloudMoreIO=new IntersectionObserver(es=>{
+  for(const en of es){
+   if(!en.isIntersecting)continue;
+   cloudMoreIO.disconnect();cloudMoreIO=null;
+   cloudPage++;renderCloudList();
+   break;
+  }
+ },{root:$('cloudList'),rootMargin:'200px 0px'});
+ cloudMoreIO.observe(more);
 }
 // 缩略图：色块直接填色，无标尺色号，高度归一到 48px
 function cloudThumbCanvas(data){
