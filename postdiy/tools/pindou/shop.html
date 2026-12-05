@@ -616,50 +616,61 @@ $('dlChart').onclick=async()=>{
   const st=proj._stats||(proj._stats=projStats(proj));
   const total={};for(const r of proj.grid)for(const v of r)if(v!=null)total[v]=(total[v]||0)+1;
   const list=[...proj.palette].sort((a,b)=>(total[b.id]||0)-(total[a.id]||0));
+  // 清单按颜色排序（色相→饱和→亮度→色号）
+  list.sort((a,b)=>{const A=hexHsl(a.hex),B=hexHsl(b.hex);return A[0]-B[0]||A[1]-B[1]||A[2]-B[2]||a.id.localeCompare(b.id)});
   const cat=(catalog.categories.find(c=>c.id===meta.categoryId)||{}).name||'';
-  // 排版（参考设计稿）：左侧信息栏（标题/统计卡/配色清单）+ 右侧图纸 + 底部版权行
+  // 排版（参考设计稿）：左侧信息栏（标题/统计/配色清单）+ 右侧图纸 + 底部版权行
   const PAD=44,LEFT=300,GAP=24,FOOT=58;
   const chart=drawChartCanvas(proj,Math.max(3,Math.min(26,Math.floor(1150/cols))));
   const W=PAD+LEFT+GAP+chart.width+PAD;
-  const titleY=PAD+42,subY=titleY+28;
-  const cardY=subY+22,cardH=206;             // 统计卡
-  const listTitleY=cardY+cardH+36;           // 清单标题基线
-  const listY=listTitleY+16;                 // 清单首行顶
-  const infoBottom=listY+list.length*31;
-  const contentBottom=Math.max(PAD+chart.height,infoBottom);
-  const H=contentBottom+FOOT;
-  const c=document.createElement('canvas');c.width=W;c.height=H;
-  const x=c.getContext('2d');
-  x.fillStyle='#f4f6f8';x.fillRect(0,0,W,H);
-  x.fillStyle='#267c75';x.fillRect(0,0,W,8);
-  x.textBaseline='alphabetic';
-  // ===== 左栏：标题 =====
-  x.fillStyle='#111820';x.font="bold 36px 'Fusion Pixel', sans-serif";
-  x.fillText(meta.name||'未命名方案',PAD,titleY);
-  x.font='13px Arial';x.fillStyle='#5b6670';
-  x.fillText([cat,`${cols}×${rows} 格`,`${st.colors} 色`,fmtDate(meta.time).slice(0,10)].filter(Boolean).join('  ·  '),PAD,subY);
-  // ===== 左栏：统计卡 =====
-  x.fillStyle='#fff';rr(x,PAD,cardY,LEFT,cardH,10);x.fill();
-  x.strokeStyle='#dfe5ea';x.lineWidth=1;x.stroke();
-  x.fillStyle='#111820';x.font="bold 20px 'Fusion Pixel', sans-serif";
-  x.fillText('预计耗时',PAD+20,cardY+40);
-  x.font="bold 26px 'Fusion Pixel', sans-serif";
-  x.fillText(buildTimeText(st),PAD+112,cardY+42);
+  const titleY=PAD+42;
+  const titleFont="bold 36px 'Fusion Pixel', sans-serif";
+  const edge=PAD+LEFT;                 // 统计块右对齐基准线
+  // 标题过长自动换行（逐字符测量，LEFT 宽度内；需在拿到画布上下文后测量）
+  let titleLines=[],subY=0,timeY=0,rowsStart=0,listTitleY=0,listY=0,infoBottom=0,contentBottom=0,H=0;
   const cardRows=[
    ['拼豆数量',st.beads.toLocaleString('zh-Hans-CN')+' 颗'],
    ['颜色数量',st.colors+' 色'],
    ['画布规格',cols+'×'+rows+' 格'],
    ['空格数量',(st.cells-st.beads)+' 格（底板留空）'],
   ];
+  const c=document.createElement('canvas');
+  const x=c.getContext('2d');
+  {x.font=titleFont;let cur='';for(const ch of (meta.name||'未命名方案')){if(x.measureText(cur+ch).width>LEFT&&cur){titleLines.push(cur);cur=ch}else cur+=ch}if(cur)titleLines.push(cur)}
+  subY=titleY+(titleLines.length-1)*44+30;
+  timeY=subY+44;                            // 预计耗时基线（无底框，右对齐块）
+  rowsStart=timeY+36;                       // 指标首行基线
+  listTitleY=rowsStart+cardRows.length*26+40;
+  listY=listTitleY+18;
+  infoBottom=listY+list.length*31;
+  contentBottom=Math.max(PAD+chart.height,infoBottom);
+  H=contentBottom+FOOT;
+  c.width=W;c.height=H;
+  x.fillStyle='#f4f6f8';x.fillRect(0,0,W,H);
+  x.fillStyle='#267c75';x.fillRect(0,0,W,8);
+  x.textBaseline='alphabetic';
+  // ===== 左栏：标题（自动换行）+ 副标题 =====
+  x.fillStyle='#111820';x.font=titleFont;
+  titleLines.forEach((t,i)=>x.fillText(t,PAD,titleY+i*44));
+  x.font='13px Arial';x.fillStyle='#5b6670';
+  x.fillText([cat,`${cols}×${rows} 格`,`${st.colors} 色`,fmtDate(meta.time).slice(0,10)].filter(Boolean).join('  ·  '),PAD,subY);
+  // ===== 左栏：统计（无底无框，全部右对齐） =====
+  x.textAlign='right';
+  x.font="bold 26px 'Fusion Pixel', sans-serif";
+  const tW=x.measureText(buildTimeText(st)).width;
+  x.fillStyle='#111820';x.fillText(buildTimeText(st),edge,timeY+8);
+  x.fillStyle='#5b6670';x.font="bold 20px 'Fusion Pixel', sans-serif";
+  x.fillText('预计耗时',edge-tW-14,timeY+6);
   x.font='13px Arial';
   cardRows.forEach((r2,i)=>{
-   const ry=cardY+76+i*26;
-   x.fillStyle='#5b6670';x.fillText(r2[0],PAD+20,ry);
-   x.fillStyle='#111820';x.textAlign='right';x.fillText(r2[1],PAD+LEFT-20,ry);x.textAlign='left';
+   const ry=rowsStart+i*26;
+   x.fillStyle='#111820';x.fillText(r2[1],edge,ry);
+   x.fillStyle='#5b6670';x.fillText(r2[0],edge-x.measureText(r2[1]).width-12,ry);
   });
-  // ===== 左栏：配色清单（色块+色号+HEX，右对齐备豆量 >N） =====
+  x.textAlign='left';
+  // ===== 左栏：配色清单（按颜色排序；色块+色号+HEX，右对齐备豆量 >N，每行下划线） =====
   x.fillStyle='#111820';x.font="bold 17px 'Fusion Pixel', sans-serif";
-  x.fillText(`配色清单（${list.length} 色 · 按数量）`,PAD,listTitleY);
+  x.fillText(`配色清单（${list.length} 色 · 按颜色）`,PAD,listTitleY);
   x.font='13px Arial';
   list.forEach((p,i)=>{
    const ry=listY+i*31;
@@ -668,6 +679,8 @@ $('dlChart').onclick=async()=>{
    x.fillStyle='#111820';x.fillText(p.id+'  '+p.hex,PAD+30,ry+14);
    x.fillStyle='#5b6670';x.textAlign='right';
    x.fillText('>'+(total[p.id]||0),PAD+LEFT-16,ry+14);x.textAlign='left';
+   x.strokeStyle='#dfe5ea';x.lineWidth=1;                 // 每行下划线
+   x.beginPath();x.moveTo(PAD,ry+26);x.lineTo(PAD+LEFT,ry+26);x.stroke();
   });
   // ===== 右侧：图纸（白卡衬底） =====
   const CX=PAD+LEFT+GAP;
