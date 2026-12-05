@@ -396,9 +396,26 @@ function hex(rgb){
 
 // ===== 导入新图流程：正在编辑时先弹自定义弹窗决定保存与否，之后才打开本地图片选择 =====
 // guard(then)：无方案直接继续；有方案弹「保存修改 / 不保存修改」，用户选择后才执行 then()
+// 未保存改动检测：与最近一次保存/载入的内容快照比对——刚保存过或没做任何修改时不打扰，直接继续
+let savedSnap=null;
+function editSnap(){
+ if(!result)return null;
+ try{
+  const o=JSON.parse(projectJSON());
+  delete o.time; // 时间戳每次生成都会变，不参与比对
+  if(o.source)delete o.source.dataUrl; // 图源缩略很大；重导入必然连带网格变化，网格才是比对依据
+  return JSON.stringify({p:o,n:projName(),
+   i:(($('introVal')&&$('introVal').value)||'').trim().slice(0,500),
+   c:(($('catSel')&&$('catSel').value)||''),
+   online:!!($('pushShop')&&$('pushShop').checked)});
+ }catch(e){return null}
+}
+function markSaved(){savedSnap=editSnap()} // 保存/载入成功后调用：建立"无改动"基线
+function editDirty(){return !!result&&savedSnap!==editSnap()}
 let impThen=null;
 function impGuard(then){
  if(!result){then();return}
+ if(!editDirty()){then();return} // 与最近保存内容一致（刚保存/未做修改）→ 不弹提醒直接继续
  impThen=then;
  $('impMsg').textContent='';
  $('impMask').classList.add('show');$('impModal').classList.add('show');
@@ -414,6 +431,7 @@ $('impSaveBtn').onclick=()=>{
  uploadProjectFiles(key)
   .then(saved=>{
    edit.projKey=saved.id;$('saveChanges').disabled=false;updateSaveBtn();
+   markSaved(); // 建立无改动基线：此后未编辑就点新建方案不再弹提醒
    $('status').textContent='已保存。';
    closeImp();
    if(t)t();
@@ -1382,6 +1400,7 @@ $('saveProj').onclick=async()=>{
   const saved=await uploadProjectFiles(null);
   $('projMask').classList.remove('show');$('saveModal').classList.remove('show');
   edit.projKey=saved.id;
+  markSaved(); // 新建保存成功：建立无改动基线
   $('saveChanges').disabled=false;updateSaveBtn(); // 保存后可继续「保存方案修改」覆盖
   $('status').textContent=$('pushShop').checked?'已保存到云端并推送到商城。':'已保存到云端（私有，勾选「推送到商城」后对所有人可见）。';
   closeSave();
@@ -1397,6 +1416,7 @@ $('saveChanges').onclick=async()=>{
  $('saveChanges').disabled=true;$('status').textContent='正在保存修改到云端…';
  try{
   await uploadProjectFiles(edit.projKey);
+  markSaved(); // 覆盖保存成功：建立无改动基线
   $('status').textContent='已把当前修改保存到方案「'+projName()+'」（原版本已覆盖，商城已同步）。';
  }catch(e){
   $('status').textContent=e.message&&e.message.includes('不存在')
@@ -1439,6 +1459,7 @@ function loadProject(data,key){
  render();
  chartAutoFit=true; // 载入新方案：进入图纸视图时重新自动适配整图
  showView('chart');
+ markSaved(); // 载入即视为已保存基线：无改动时新建方案不弹保存提醒
  $('status').textContent='方案已载入，可直接编辑。';
  if(data.source&&data.source.dataUrl){
   const im=new Image();
