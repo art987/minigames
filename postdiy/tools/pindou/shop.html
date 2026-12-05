@@ -617,61 +617,66 @@ $('dlChart').onclick=async()=>{
   const total={};for(const r of proj.grid)for(const v of r)if(v!=null)total[v]=(total[v]||0)+1;
   const list=[...proj.palette].sort((a,b)=>(total[b.id]||0)-(total[a.id]||0));
   const cat=(catalog.categories.find(c=>c.id===meta.categoryId)||{}).name||'';
-  // 图纸区：宽约 1420，单格尺寸按列数收缩（超大图自动缩小但仍清晰）
-  const chart=drawChartCanvas(proj,Math.max(3,Math.min(26,Math.floor(1420/cols))));
-  const PAD=44,RIGHT=396,HEAD=158,FOOT=64,ROW=31;
-  // 右栏：统计卡(固定176px) + 清单（一列放不下自动两列）
-  const chartH=chart.height;
-  let listCols=1;
-  if(210+list.length*ROW>chartH)listCols=2;
-  const listRows=Math.ceil(list.length/listCols);
-  const bodyH=Math.max(chartH,210+listRows*ROW+16);
-  const W=PAD+chart.width+PAD+RIGHT+PAD;
-  const H=HEAD+bodyH+FOOT;
+  // 排版（参考设计稿）：左侧信息栏（标题/统计卡/配色清单）+ 右侧图纸 + 底部版权行
+  const PAD=44,LEFT=300,GAP=24,FOOT=58;
+  const chart=drawChartCanvas(proj,Math.max(3,Math.min(26,Math.floor(1150/cols))));
+  const W=PAD+LEFT+GAP+chart.width+PAD;
+  const titleY=PAD+42,subY=titleY+28;
+  const cardY=subY+22,cardH=206;             // 统计卡
+  const listTitleY=cardY+cardH+36;           // 清单标题基线
+  const listY=listTitleY+16;                 // 清单首行顶
+  const infoBottom=listY+list.length*31;
+  const contentBottom=Math.max(PAD+chart.height,infoBottom);
+  const H=contentBottom+FOOT;
   const c=document.createElement('canvas');c.width=W;c.height=H;
   const x=c.getContext('2d');
-  // 背景与头部
   x.fillStyle='#f4f6f8';x.fillRect(0,0,W,H);
   x.fillStyle='#267c75';x.fillRect(0,0,W,8);
-  x.fillStyle='#111820';x.font="bold 38px 'Fusion Pixel', sans-serif";x.textBaseline='alphabetic';
-  x.fillText(meta.name||'未命名方案',PAD,66);
-  x.font='15px Arial';x.fillStyle='#5b6670';
-  x.fillText([cat,`${cols}×${rows} 格`,`${st.colors} 色`,(fmtDate(meta.time).slice(0,10))].filter(Boolean).join('   ·   '),PAD,94);
-  // 图纸（白底卡片衬底 + 细边）
-  x.fillStyle='#fff';rr(x,PAD-10,HEAD-10,chart.width+20,chart.height+20,10);x.fill();
+  x.textBaseline='alphabetic';
+  // ===== 左栏：标题 =====
+  x.fillStyle='#111820';x.font="bold 36px 'Fusion Pixel', sans-serif";
+  x.fillText(meta.name||'未命名方案',PAD,titleY);
+  x.font='13px Arial';x.fillStyle='#5b6670';
+  x.fillText([cat,`${cols}×${rows} 格`,`${st.colors} 色`,fmtDate(meta.time).slice(0,10)].filter(Boolean).join('  ·  '),PAD,subY);
+  // ===== 左栏：统计卡 =====
+  x.fillStyle='#fff';rr(x,PAD,cardY,LEFT,cardH,10);x.fill();
   x.strokeStyle='#dfe5ea';x.lineWidth=1;x.stroke();
-  x.drawImage(chart,PAD,HEAD);
-  // 右栏起点
-  const RX=PAD+chart.width+PAD;
-  // 统计卡
-  x.fillStyle='#fff';rr(x,RX,HEAD,RIGHT,176,10);x.fill();
-  x.strokeStyle='#dfe5ea';x.stroke();
-  x.fillStyle='#111820';x.font="bold 30px 'Fusion Pixel', sans-serif";
-  x.fillText('预计耗时 '+buildTimeText(st),RX+22,HEAD+44);
-  x.font='15px Arial';x.fillStyle='#5b6670';
-  x.fillText('拼豆数量   '+st.beads.toLocaleString('zh-Hans-CN')+' 颗',RX+22,HEAD+80);
-  x.fillText('颜色数量   '+st.colors+' 色',RX+22,HEAD+106);
-  x.fillText('画布规格   '+cols+' × '+rows+' 格',RX+22,HEAD+132);
-  x.fillText('空格数量   '+(st.cells-st.beads)+' 格（底板留空）',RX+22,HEAD+158);
-  // 配色清单（按数量降序；色块+色号+HEX+数量）
-  const listY=HEAD+176+24, colW=(RIGHT-14)/listCols;
-  x.fillStyle='#111820';x.font="bold 18px 'Fusion Pixel', sans-serif";
-  x.fillText('配色清单（'+list.length+' 色 · 按数量）',RX,listY+8);
+  x.fillStyle='#111820';x.font="bold 20px 'Fusion Pixel', sans-serif";
+  x.fillText('预计耗时',PAD+20,cardY+40);
+  x.font="bold 26px 'Fusion Pixel', sans-serif";
+  x.fillText(buildTimeText(st),PAD+112,cardY+42);
+  const cardRows=[
+   ['拼豆数量',st.beads.toLocaleString('zh-Hans-CN')+' 颗'],
+   ['颜色数量',st.colors+' 色'],
+   ['画布规格',cols+'×'+rows+' 格'],
+   ['空格数量',(st.cells-st.beads)+' 格（底板留空）'],
+  ];
   x.font='13px Arial';
-  for(let i=0;i<list.length;i++){
-   const p=list[i],cx=RX+(i>=listRows?colW:0),cy=listY+22+(i%listRows)*ROW;
-   if(p.custom&&i===0){} // 自定义色同样按序展示
-   x.fillStyle=p.hex;x.fillRect(cx,cy,20,20);
-   x.strokeStyle='#c3cad1';x.strokeRect(cx+.5,cy+.5,20,20);
-   x.fillStyle='#111820';
-   x.fillText(p.id+'  '+p.hex,cx+28,cy+15);
-   x.fillStyle='#5b6670';
-   x.fillText('×'+(total[p.id]||0),cx+colW-46,cy+15);
-  }
-  // 底部信息
-  x.font='13px Arial';x.fillStyle='#8a939c';x.textAlign='center';
-  x.fillText('PIXEL BEAD 拼豆图纸 · '+proj.palette.length+' 色 · 共 '+st.beads.toLocaleString('zh-Hans-CN')+' 颗 · 生成于 '+new Date().toLocaleString('zh-CN',{hour12:false}),W/2,H-24);
-  x.textAlign='left';
+  cardRows.forEach((r2,i)=>{
+   const ry=cardY+76+i*26;
+   x.fillStyle='#5b6670';x.fillText(r2[0],PAD+20,ry);
+   x.fillStyle='#111820';x.textAlign='right';x.fillText(r2[1],PAD+LEFT-20,ry);x.textAlign='left';
+  });
+  // ===== 左栏：配色清单（色块+色号+HEX，右对齐备豆量 >N） =====
+  x.fillStyle='#111820';x.font="bold 17px 'Fusion Pixel', sans-serif";
+  x.fillText(`配色清单（${list.length} 色 · 按数量）`,PAD,listTitleY);
+  x.font='13px Arial';
+  list.forEach((p,i)=>{
+   const ry=listY+i*31;
+   x.fillStyle=p.hex;x.fillRect(PAD+2,ry,18,18);
+   x.strokeStyle='#c3cad1';x.strokeRect(PAD+2.5,ry+.5,18,18);
+   x.fillStyle='#111820';x.fillText(p.id+'  '+p.hex,PAD+30,ry+14);
+   x.fillStyle='#5b6670';x.textAlign='right';
+   x.fillText('>'+(total[p.id]||0),PAD+LEFT-16,ry+14);x.textAlign='left';
+  });
+  // ===== 右侧：图纸（白卡衬底） =====
+  const CX=PAD+LEFT+GAP;
+  x.fillStyle='#fff';rr(x,CX-10,PAD-10,chart.width+20,chart.height+20,10);x.fill();
+  x.strokeStyle='#dfe5ea';x.stroke();
+  x.drawImage(chart,CX,PAD);
+  // ===== 底部：版权行 =====
+  x.font='12px Arial';x.fillStyle='#6b757e';
+  x.fillText('版权声明：图案版权乃平台保护艺术家辛苦创作所有，下载仅供拼豆爱好者使用，如需商用或商用空间使用请联系购买授权书后使用。刘先生（15160045849）',PAD,contentBottom+34);
   // 下载
   const a=document.createElement('a');
   a.download=(meta.name||'拼豆图纸').replace(/[\\/:*?"<>|]/g,'_')+'-拼豆图纸.png';
