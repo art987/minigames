@@ -1204,21 +1204,35 @@
   // ---------- 站点加载优化：按需加载 ----------
   // 模板 CSS 按需加载：HTML 不再引入全部 202 个模板样式表（首屏少 200 个请求），
   // 用到哪个（当前模板 / 打开模板库时的当前行业）才动态插入 <link>
-  const tplCssReady = {};   // tplId -> true 样式表已就绪
-  const tplCssWaiter = {};  // tplId -> Promise 防止重复插入
+  // 模式隔离：价格模式用 <模板号>.css，二维码模式用 <模板号>.qr.css（独立文件互不影响）；
+  // 二维码样式表不存在时回退加载价格模板的默认样式（写回后生成 .qr.css，此后完全独立）
+  const tplCssReady = {};   // 'mode:tplId' -> true 样式表已就绪
+  const tplCssWaiter = {};  // 'mode:tplId' -> Promise 防止重复插入
+  function tplCssUrl(tplId, qr) {
+    return 'assets/css/templates/' + tplId + (qr ? '.qr' : '') + '.css?v=' + (window.TMPL_CSS_V || 1);
+  }
   function ensureTemplateCss(tplId) {
-    if (tplCssReady[tplId]) return Promise.resolve();
-    if (!tplCssWaiter[tplId]) {
-      tplCssWaiter[tplId] = new Promise(function (resolve) {
+    const key = currentMode + ':' + tplId;
+    if (tplCssReady[key]) return Promise.resolve();
+    if (!tplCssWaiter[key]) {
+      tplCssWaiter[key] = new Promise(function (resolve) {
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = 'assets/css/templates/' + tplId + '.css?v=' + (window.TMPL_CSS_V || 1);
-        link.onload = function () { tplCssReady[tplId] = true; resolve(); };
-        link.onerror = function () { resolve(); }; // 失败也放行，不卡流程
+        link.href = tplCssUrl(tplId, currentMode === 'qr');
+        if (currentMode === 'qr') {
+          // 二维码独立样式表 404 → 回退到价格模板默认样式；仍 404 也放行不卡流程
+          link.onerror = function () {
+            link.onerror = function () { resolve(); };
+            link.href = tplCssUrl(tplId, false);
+          };
+        } else {
+          link.onerror = function () { resolve(); }; // 失败也放行，不卡流程
+        }
+        link.onload = function () { tplCssReady[key] = true; resolve(); };
         document.head.appendChild(link);
       });
     }
-    return tplCssWaiter[tplId];
+    return tplCssWaiter[key];
   }
   function ensureTemplateCssAll(ids) {
     return Promise.all(ids.map(ensureTemplateCss));
@@ -1928,7 +1942,7 @@
         showToast('CSS 为空，拒绝写回（请先在面板调整参数生成 CSS，再写回文件）');
         return;
       }
-      const tpl = dbgTag.dataset.tpl;
+      const tpl = dbgTag.dataset.tpl + (currentMode === 'qr' ? '.qr' : ''); // 二维码模式写 .qr.css，与价格模板互不影响
       fetch(dbgApiUrl(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1936,7 +1950,7 @@
       }).then(function (r) { return r.json(); }).then(function (res) {
         if (res.ok) {
           // 覆盖成功后清掉该模板的 localStorage 调试覆盖，保证屏幕显示与 CSS 文件一致
-          delete window.TMPL_DEBUG_OVERRIDES[tpl];
+          delete window.TMPL_DEBUG_OVERRIDES[dbgTag.dataset.tpl];
           saveDebugOverrides();
           showToast('已覆盖 ' + res.file + '，页面自动刷新…');
           // dev-server 已同步 bump 该模板 CSS 的 ?v= 版本号；
@@ -2052,7 +2066,7 @@
         fetch(dbgApiUrl(), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ tpl: id, css: cssFor })
+          body: JSON.stringify({ tpl: id + (currentMode === 'qr' ? '.qr' : ''), css: cssFor }) // 同模式内同步（.qr 后缀与写回一致）
         }).then(function (r) { return r.json(); }).then(function (res) {
           res.ok ? done++ : fail++;
           check();

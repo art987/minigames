@@ -127,7 +127,8 @@ const server = http.createServer(function (req, res) {
       try {
         const data = JSON.parse(body);
         const tpl = String(data.tpl || '');
-        if (!/^[A-Za-z]{1,3}\d{1,3}$/.test(tpl)) throw new Error('非法模板号: ' + tpl);
+        // 价格模板：<模板号>.css；二维码独立模板：<模板号>.qr.css（与价格互不影响）
+        if (!/^[A-Za-z]{1,3}\d{1,3}(\.qr)?$/.test(tpl)) throw new Error('非法模板号: ' + tpl);
         if (!data.css || typeof data.css !== 'string') throw new Error('css 内容为空');
         const file = path.join(TPL_DIR, tpl + '.css');
         if (path.dirname(file) !== TPL_DIR) throw new Error('路径非法');
