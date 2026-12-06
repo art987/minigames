@@ -640,22 +640,31 @@
       return card;
     }
 
-    // 价格输入框：只读，点击弹数字键盘（确认才写回）
+    // 价格输入框：手机端（触屏）用系统键盘直接输入；桌面端只读 + 点击弹数字键盘
     const priceInput = document.createElement('input');
     priceInput.type = 'text';
     priceInput.inputMode = 'decimal';
     priceInput.placeholder = '价格';
     priceInput.value = p.price;
-    priceInput.readOnly = true;
     priceInput.className = 'p-price';
-    priceInput.addEventListener('click', function () {
-      openNumKey(priceInput, function (v) {
-        p.price = v;
-        priceInput.value = v;
+    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
+      priceInput.addEventListener('input', function () {
+        p.price = priceInput.value.replace(/[^\d.]/g, '');
+        priceInput.value = p.price;
         if (productSavable(p)) saveState();
         schedulePreview();
       });
-    });
+    } else {
+      priceInput.readOnly = true;
+      priceInput.addEventListener('click', function () {
+        openNumKey(priceInput, function (v) {
+          p.price = v;
+          priceInput.value = v;
+          if (productSavable(p)) saveState();
+          schedulePreview();
+        });
+      });
+    }
 
     // 计量单位：点击弹九宫格（替代原生下拉）
     const unitWrap = buildUnitField(p);
@@ -1157,18 +1166,29 @@
     $('editOneName').placeholder = isQr ? '例如：张记水果店' : '例如：新鲜蔬菜';
     // 价格行/单位槽为 price 页节点，qr 页已删除，存在才操作
     const priceRow = $('editOnePriceRow');
-    if (priceRow) priceRow.classList.toggle('hidden', isQr);
     $('editOneQrRow').classList.toggle('hidden', !isQr);
     $('editOneSloganRow').classList.toggle('hidden', !isQr);
-    // 单字段模式：只显示对应区域，标题也跟着变
-    if (isQr && focus) {
+    // 单字段模式：只显示对应区域，标题也跟着变（qr：名称/二维码/口号；price：名称/价格/口号）
+    if (focus && (isQr || focus === 'name' || focus === 'price' || focus === 'slogan')) {
+      const titles = isQr
+        ? { name: '编辑店铺名称', qr: '上传二维码', slogan: '编辑宣传口号' }
+        : { name: '编辑商品名称', price: '编辑价格', slogan: '编辑宣传口号' };
       $('editOneNameField').classList.toggle('hidden', focus !== 'name');
+      if (priceRow) priceRow.classList.toggle('hidden', focus !== 'price');
       $('editOneQrRow').classList.toggle('hidden', focus !== 'qr');
       $('editOneSloganRow').classList.toggle('hidden', focus !== 'slogan');
-      $('editOneTitle').textContent = { name: '编辑店铺名称', qr: '上传二维码', slogan: '编辑宣传口号' }[focus];
+      $('editOneTitle').textContent = titles[focus] || (isQr ? m.editTitle : '编辑商品');
+      // 价格模式口号编辑：显示"应用到所有展示牌"勾选（qr 单牌无需）
+      const applyAllRow = $('editOneApplyAllRow');
+      if (applyAllRow) applyAllRow.classList.toggle('hidden', isQr);
+      const applyAllChk = $('editOneApplyAll');
+      if (applyAllChk) applyAllChk.checked = false;
     } else {
       $('editOneNameField').classList.remove('hidden');
+      if (priceRow) priceRow.classList.toggle('hidden', isQr);
       $('editOneTitle').textContent = isQr ? m.editTitle : '编辑商品';
+      const applyAllRow = $('editOneApplyAllRow');
+      if (applyAllRow) applyAllRow.classList.add('hidden');
     }
     $('editOneName').value = editOneDraft.name;
     const priceInputEl = $('editOnePrice');
@@ -1178,7 +1198,7 @@
       slot.innerHTML = '';
       slot.appendChild(buildUnitField(editOneDraft));
     }
-    if (isQr) {
+    if (isQr || focus === 'slogan') {
       renderEditOneSloganList();
       refreshEditOneQr();
       refreshEditOneSlogan();
@@ -1188,6 +1208,12 @@
     openModal($('modalEditOne'));
     requestAnimationFrame(function () {
       if (focus === 'name') $('editOneName').focus();
+      else if (focus === 'price') {
+        const pe = $('editOnePrice');
+        if (!pe) return;
+        if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) pe.focus(); // 手机端：系统键盘
+        else pe.click(); // 桌面端：自动弹数字键盘
+      }
     });
   }
 
@@ -1218,16 +1244,17 @@
 
   function isSloganPreset(v) {
     if (!v) return false;
-    const pool = currentMode === 'qr'
-      ? ((window.TMPL_QR_SLOGAN_POOLS || {})[(state.industry || 'common')]
-        || (window.TMPL_QR_SLOGAN_POOLS || {}).common || [])
-      : [];
-    return pool.indexOf(v) >= 0;
+    return getSloganPool().indexOf(v) >= 0;
   }
 
   function getSloganPool() {
-    const p = (window.TMPL_QR_SLOGAN_POOLS || {});
-    return p[state.industry] || p.common || [];
+    if (currentMode === 'qr') {
+      const p = (window.TMPL_QR_SLOGAN_POOLS || {});
+      return p[state.industry] || p.common || [];
+    }
+    // 价格模式：用当前模板自带的口号池
+    const tpl = window.TMPLRender.tplById(state.templateId);
+    return (tpl && tpl.slogans) || [];
   }
 
   function renderEditOneSloganList() {
@@ -2383,13 +2410,22 @@
     // 顶栏模式徽标：重新打开模式选择层（拆分后的独立页已移除该按钮）
     const modeSwitchBtn = $('btnModeSwitch');
     if (modeSwitchBtn) modeSwitchBtn.addEventListener('click', showModeSelect);
-    // 弹窗内新增一条空白商品行（填全名称+价格后自动保存；qr 页无添加商品弹窗）
+    // 弹窗内新增一条空白商品行：入场动画 + 自动滚动到底部（填全名称+价格后自动保存；qr 页无添加商品弹窗）
     const bAddDraft = $('btnAddDraft');
     if (bAddDraft) bAddDraft.addEventListener('click', function () {
       appendNewProduct();
       renderDraftList();
-      const inputs = $('draftList').querySelectorAll('.p-card:last-child input[type="text"]');
-      if (inputs[0]) inputs[0].focus();
+      const cards = $('draftList').querySelectorAll('.p-card');
+      const last = cards[cards.length - 1];
+      if (!last) return;
+      last.classList.add('card-enter');
+      requestAnimationFrame(function () {
+        last.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        setTimeout(function () {
+          const inputs = last.querySelectorAll('input[type="text"]');
+          if (inputs[0]) inputs[0].focus();
+        }, 380);
+      });
     });
     // 商品管理：关闭添加弹窗（残缺行自动清理）并打开商品管理弹窗
     const qaConfirmBtn = $('qaConfirm');
@@ -2451,12 +2487,23 @@
     // ==================== 单条编辑弹窗接线（价格/单位相关仅 price 页存在） ====================
     const unitSlot = $('editOneUnitSlot');
     if (priceInput) {
-      priceInput.addEventListener('click', function () {
-        openNumKey(priceInput, function (v) {
-          if (editOneDraft) { editOneDraft.price = v; priceInput.value = v; }
+      // 手机端（触屏）用系统键盘直接输入；桌面端只读 + 点击弹数字键盘
+      if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
+        priceInput.readOnly = false;
+        priceInput.addEventListener('input', function () {
+          if (editOneDraft) {
+            editOneDraft.price = priceInput.value.replace(/[^\d.]/g, '');
+            priceInput.value = editOneDraft.price;
+          }
         });
-      });
-      priceInput.addEventListener('keydown', function (e) { e.preventDefault(); }); // 只允许键盘按钮输入
+      } else {
+        priceInput.addEventListener('click', function () {
+          openNumKey(priceInput, function (v) {
+            if (editOneDraft) { editOneDraft.price = v; priceInput.value = v; }
+          });
+        });
+        priceInput.addEventListener('keydown', function (e) { e.preventDefault(); }); // 只允许键盘按钮输入
+      }
     }
     if (unitSlot) {
       unitSlot.addEventListener('click', function () {
@@ -2481,9 +2528,16 @@
         p.unit = editOneDraft.unit;
         p.qr = editOneDraft.qr || '';
         p.slogan = editOneDraft.slogan || '';
+        // 勾选"应用到所有展示牌"（价格模式）：所有商品同步新口号
+        const applyAll = $('editOneApplyAll');
+        if (applyAll && applyAll.checked && currentMode !== 'qr') {
+          state.products.forEach(function (q) { q.slogan = p.slogan; });
+          showToast('已保存并同步到所有展示牌');
+        } else {
+          showToast('已保存');
+        }
         saveState();
         schedulePreview();
-        showToast('已保存');
       }
       editOneDraft = null;
       hideNumKey();
@@ -2601,20 +2655,22 @@
       window.addEventListener('resize', sizeStage);
     }
 
-    // QR 模式：点卡片上的名称/二维码/口号 → 弹编辑弹窗
-    // 注意：debug 模式（?css=admin）下 initDebug 会绑定自己的 slides click handler 优先拦截
+    // 点卡片文字/图片 → 弹对应编辑弹窗（qr：名称/二维码/口号；price：名称/价格）
+    // debug 模式（?css=admin）下 initDebug 会绑定自己的 slides click handler 优先拦截
     slides.addEventListener('click', function (e) {
-      if (currentMode !== 'qr' || DEBUG_MODE) return;
+      if (DEBUG_MODE) return;
       const tag = e.target.closest('.ptag');
       if (!tag || !stage.contains(tag)) return;
       // 避免点击右上角编辑按钮触发
       if (e.target.closest('.ptag-edit')) return;
-      // 按点击区域分发：点名字只编辑名字，点二维码只传图，点口号只改口号
+      // 按点击区域分发：点名字只编辑名字，点价格只改价格，点二维码只传图，点口号只改口号
       let focus = null;
       if (e.target.closest('.ptag-name')) focus = 'name';
       else if (e.target.closest('.ptag-qr')) focus = 'qr';
       else if (e.target.closest('.ptag-slogan')) focus = 'slogan';
-      if (focus) openEditOne(0, focus);
+      else if (e.target.closest('.ptag-price')) focus = 'price';
+      if (!focus) return;
+      openEditOne(currentMode === 'qr' ? 0 : state.index, focus);
     });
   }
 

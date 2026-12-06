@@ -223,7 +223,7 @@
       // 字段元素映射：渲染/管理弹窗/调试面板按此构造
       fields: ['name', 'price', 'slogan'],
       addBtn: '添加商品', manageBtn: '商品管理',
-      addModalTitle: '快速添加商品',
+      addModalTitle: '添加商品',
       editTitle: '编辑商品',
       exportPrefix: '价签'
     },

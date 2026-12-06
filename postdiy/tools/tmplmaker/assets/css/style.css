@@ -354,7 +354,7 @@ body {
   background: #2e9e5b;
   border-color: #2e9e5b;
   color: #fff;
-  margin-right: 80px; /* 与模板相关按钮保持间隔 */
+  margin-right: 120px; /* 与右侧模板按钮组保持间隔 */
 }
 .tpl-switch .ts-manage:hover { background: #278c4f; border-color: #278c4f; color: #fff; }
 
@@ -892,6 +892,43 @@ body {
   color: var(--text-main);
   font-size: 15px;
 }
+/* 新增商品卡片入场动画（点"增加一项"变出来） */
+@keyframes pCardIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.p-card.card-enter { animation: pCardIn 0.35s ease both; }
+/* 宣传口号编辑：应用到所有展示牌（勾选项）
+   注意：勾选框在 #editOneSloganRow.eo-field 内，会被 .eo-field input 的 width:100%/padding 命中，
+   因此这里必须用 .eo-field .eo-applyall 双类提高优先级并锁定尺寸 */
+.eo-field .eo-applyall {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  font-size: 13px;
+  color: #6b7263;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+.eo-field .eo-applyall input[type="checkbox"] {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px;
+  max-width: 16px;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  accent-color: var(--primary);
+}
 
 /* ---------- è¡¨å• ---------- */
 .field { margin-bottom: 14px; }
@@ -1373,7 +1410,7 @@ body.debug-on .ptag-slogan:hover {
     min-height: 40px;
     box-shadow: none;
   }
-  .tpl-switch .ts-manage { margin-right: 0; } /* 去掉桌面端的间隔 hack */
+  .tpl-switch .ts-manage { margin-right: 18px; } /* 窄屏也保持与模板按钮组的间隔 */
 
   /* 空模板按钮 —— 手机上更大 */
   .empty-btn {width: 119px;padding: 14px 5px;font-size: 15px;}
