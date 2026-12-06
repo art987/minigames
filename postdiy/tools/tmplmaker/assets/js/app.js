@@ -232,7 +232,9 @@
   function renderTemplateModal() {
     // 站点加载优化：先把当前行业全部模板 CSS 按需加载完，再渲染缩略图
     const list0 = window.TMPL_TEMPLATES.filter(function (t) { return t.industry === state.industry; });
+    if (window.TLOG) TLOG('[模板库] 行业=' + state.industry + ' 模板数=' + list0.length + ' 总模板表=' + (window.TMPL_TEMPLATES || []).length);
     return ensureTemplateCssAll(list0.map(function (t) { return t.id; })).then(function () {
+      if (window.TLOG) TLOG('[模板库] CSS 全部就绪，开始渲染 ' + list0.length + ' 张卡片');
       const grid = $('templateGrid');
       grid.innerHTML = '';
       $('curIndustry').textContent = industryLabel(state.industry);
@@ -274,6 +276,7 @@
         grid.appendChild(card);
       });
       sizeModalTags();
+      if (window.TLOG) TLOG('[模板库] 卡片渲染完成 ' + list0.length + ' 张');
     });
   }
 
@@ -1219,16 +1222,24 @@
         const link = document.createElement('link');
         link.rel = 'stylesheet';
         link.href = tplCssUrl(tplId, currentMode === 'qr');
+        if (window.TLOG) TLOG('[CSS] 请求 ' + link.href.split('?')[0] + ' (' + currentMode + ':' + tplId + ')');
         if (currentMode === 'qr') {
           // 二维码独立样式表 404 → 回退到价格模板默认样式；仍 404 也放行不卡流程
           link.onerror = function () {
-            link.onerror = function () { resolve(); };
+            if (window.TLOG) TLOG('[CSS] ' + link.href.split('?')[0] + ' 不存在，回退默认样式');
+            link.onerror = function () {
+              if (window.TLOG) TLOG('[CSS] 回退也失败(放行): ' + link.href.split('?')[0]);
+              resolve();
+            };
             link.href = tplCssUrl(tplId, false);
           };
         } else {
           link.onerror = function () { resolve(); }; // 失败也放行，不卡流程
         }
-        link.onload = function () { tplCssReady[key] = true; resolve(); };
+        link.onload = function () {
+          if (window.TLOG) TLOG('[CSS] 就绪 ' + link.href.split('?')[0]);
+          tplCssReady[key] = true; resolve();
+        };
         document.head.appendChild(link);
       });
     }
@@ -2460,6 +2471,7 @@
 
   // ---------- 启动 ----------
   function init() {
+    if (window.TLOG) TLOG('[init] 开始 fixed=' + (FIXED_MODE || '(无)') + ' UA=' + navigator.userAgent.slice(0, 60));
     bindEvents();
     if (DEBUG_MODE) initDebug();
     // 模式：入口页拆分后带 ?mode= 参数进入固定模式；无参数时按旧逻辑（记忆/弹选择层）
@@ -2470,17 +2482,21 @@
       if (savedMode) applyMode(savedMode, false);
       else showModeSelect();
     }
+    if (window.TLOG) TLOG('[init] 模式=' + currentMode + ' 模板表=' + (window.TMPL_TEMPLATES || []).length + ' 渲染引擎=' + (window.TMPLRender ? 'ok' : '缺失'));
     applyModeText();
     const restored = loadState();
     if (!state.products.length) state.products = [defaultProduct()];
     booted = true;
     if (!state.products.length) state.products = [defaultProduct()];
     rebuildSlides(true);
+    if (window.TLOG) TLOG('[init] 状态' + (restored ? '已载入' : '为默认') + ' 模板=' + state.templateId + ' 商品数=' + state.products.length);
     renderProductList();
     window.TMPLRender.ensureFonts().then(function () {
+      if (window.TLOG) TLOG('[init] 字体就绪');
       sizeStage();
       sizeModalTags(); // 字体就绪后刷新模板库缩略图的字号自适应
     });
+    if (window.TLOG) TLOG('[init] 完成');
 
     if (!restored) {
       // 首次访问：弹窗引导 选行业 → 选模板
