@@ -177,6 +177,35 @@ body {
   position: relative;
   overflow: visible;
 }
+/* 模板图加载占位：白底完全遮住 stage 网格背景，底部居中"模板图加载中"，加载完成淡出 */
+.slide-frame::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  background: #fff;
+  border-radius: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  z-index: 5;
+}
+.slide-frame::after {
+  content: '模板图加载中';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 16px;
+  text-align: center;
+  font-size: 13px;
+  letter-spacing: 2px;
+  color: #8a9484;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  z-index: 6;
+}
+.slide-frame.tpl-loading::before,
+.slide-frame.tpl-loading::after { opacity: 1; }
 .slides {
   position: relative;
   width: 100%;
@@ -767,7 +796,7 @@ body {
 }
 .p-grid {
   display: grid;
-  grid-template-columns: 1fr 64px 92px;
+  grid-template-columns: 1fr; /* 名称独占一整行；价格/单位移入下方 .p-row */
   gap: 6px;
 }
 /* 名称输入框容器：容纳右侧清空小圆叉 */
@@ -781,9 +810,12 @@ body {
 .p-row {
   display: flex;
   gap: 6px;
-  justify-content: flex-end;
+  align-items: center; /* 价格/单位靠左，复制/删除靠右（两端对齐） */
 }
-.p-row .p-ops { margin-left: auto; }
+/* 用 .p-card 前缀提高优先级，压过 .p-card input[type="text"] 的 width:100% */
+.p-card .p-row .p-price { width: 76px; flex: none; }
+.p-card .p-row .p-unit { flex: 1; min-width: 0; }
+.p-card .p-row .p-ops { margin-left: auto; flex-shrink: 0; }
 .pc-field {
   flex: 1;
   display: flex;
@@ -850,6 +882,16 @@ body {
   transition: all 0.15s;
 }
 .p-card-add:hover { border-color: var(--primary); color: var(--primary-dark); background: var(--primary-soft); }
+/* 添加商品弹窗底部：增加一项（次级）+ 保存（主操作），统一样式 */
+.add-foot .p-card-add {
+  flex: 1;
+  margin: 0;
+  border-style: solid;
+  border-color: var(--border);
+  background: #fff;
+  color: var(--text-main);
+  font-size: 15px;
+}
 
 /* ---------- è¡¨å• ---------- */
 .field { margin-bottom: 14px; }
@@ -1367,7 +1409,7 @@ body.debug-on .ptag-slogan:hover {
   }
   .modal-body {max-height: 90vh;}
   .p-card { padding: 10px; }
-  .p-grid { grid-template-columns: 1fr 60px 84px; }
+  .p-grid { grid-template-columns: 1fr; }
 }
 
 /* 小屏手机（<= 420px）进一步压缩 */
@@ -1387,7 +1429,7 @@ body.debug-on .ptag-slogan:hover {
   .tpl-switch {gap: 5px;padding: 0 0 23px;}
   .tpl-switch button {padding: 7px 4px;font-size: 12px;min-height: 36px;}
 
-  .p-grid { grid-template-columns: 1fr 52px 78px; gap: 4px; }
+  .p-grid { grid-template-columns: 1fr; gap: 4px; }
   .p-card input[type="text"], .p-card select { font-size: 14px; } /* 防 iOS 自动缩放 */
 }
 

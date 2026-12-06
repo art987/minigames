@@ -105,7 +105,7 @@
     const m = modeConfig(currentMode);
     if ($('btnAddQuick')) $('btnAddQuick').textContent = m.addBtn;
     if ($('btnManage')) $('btnManage').textContent = m.manageBtn;
-    if ($('btnAddDraft')) $('btnAddDraft').textContent = '＋ ' + m.addBtn;
+    if ($('btnAddDraft')) $('btnAddDraft').textContent = '＋ 增加一项';
     if ($('btnAddProduct')) $('btnAddProduct').textContent = '＋ ' + m.addBtn;
     if ($('modalAddTitle')) $('modalAddTitle').textContent = m.addModalTitle;
     if ($('modalProductsTitle')) $('modalProductsTitle').textContent = m.manageBtn;
@@ -175,7 +175,11 @@
   }
 
   function saveState() {
-    try { localStorage.setItem(stateKey(), JSON.stringify(state)); } catch (e) { /* 忽略 */ }
+    try {
+      // 只持久化完整商品（名称+价格齐全），残缺行不写入存储
+      const snap = Object.assign({}, state, { products: state.products.filter(productSavable) });
+      localStorage.setItem(stateKey(), JSON.stringify(snap));
+    } catch (e) { /* 忽略 */ }
   }
 
   // ---------- DOM ----------
@@ -200,7 +204,31 @@
 
   // ---------- 弹窗 ----------
   function openModal(el) { el.classList.add('open'); }
-  function closeModal(el) { el.classList.remove('open'); }
+  function closeModal(el) {
+    if (el) el.classList.remove('open');
+    // 关闭商品管理/快速添加弹窗：名称或价格任一为空的商品一律自动删除
+    if (el && (el.id === 'modalProducts' || el.id === 'modalAdd')) cleanupInvalidProducts();
+  }
+
+  /** 清理残缺商品：名称或价格为空 → 直接删除，不再保留在列表里 */
+  function cleanupInvalidProducts() {
+    const kept = state.products.filter(function (p) { return productSavable(p); });
+    if (kept.length === state.products.length) return; // 全部完整，无需处理
+    if (!kept.length) {
+      // 全部无效：保留一条空白供继续编辑（空白不持久化）
+      state.products = [Object.assign(defaultProduct(), { name: '', price: '' })];
+      state.index = 0;
+      renderProductList();
+      rebuildSlides(true);
+      return;
+    }
+    state.products = kept;
+    if (state.index >= state.products.length) state.index = state.products.length - 1;
+    saveState();
+    renderProductList();
+    rebuildSlides(true);
+    showToast('未填写完整的商品已自动删除');
+  }
 
   function bindModalDismiss(modal) {
     modal.addEventListener('click', function (e) {
@@ -325,15 +353,6 @@
   }
 
   // ---------- 商品弹窗（卡片内联编辑，自动保存） ----------
-  function sanitizePrice(raw) {
-    let v = raw.replace(/[^\d.]/g, '');
-    const parts = v.split('.');
-    if (parts.length > 2) v = parts[0] + '.' + parts.slice(1).join('');
-    if (parts[0] && parts[0].length > 6) v = parts[0].slice(0, 6) + (parts.length > 1 ? '.' + parts.slice(1).join('') : '');
-    if (parts[1] && parts[1].length > 2) v = parts[0] + '.' + parts[1].slice(0, 2);
-    return v;
-  }
-
   let previewTimer = null;
   function schedulePreview() {
     clearTimeout(previewTimer);
@@ -543,12 +562,19 @@
   }
 
   // 单位写回的通用逻辑：更新数据 + 重建单位框显示（自定义值会作为选项展示）
+  /** 商品是否可持久化：名称必填；价格模式下价格也不能为空（缺项则暂不自动保存） */
+  function productSavable(p) {
+    if (!p || !(p.name || '').trim()) return false;
+    if (currentMode !== 'qr' && String(p.price == null ? '' : p.price).trim() === '') return false;
+    return true;
+  }
+
   function applyUnit(wrap, obj, u) {
     if (!obj) return;
     obj.unit = u;
     wrap.innerHTML = '';
     wrap.appendChild(buildUnitField(obj));
-    saveState();
+    if (productSavable(obj)) saveState();
     schedulePreview();
   }
 
@@ -586,70 +612,82 @@
       p.name = '';
       nameInput.value = '';
       nameClear.classList.add('hidden');
-      saveState();
+      if (productSavable(p)) saveState();
       schedulePreview();
       nameInput.focus();
     });
     nameInput.addEventListener('input', function () {
       p.name = nameInput.value;
       nameClear.classList.toggle('hidden', !nameInput.value.length);
-      saveState();
+      if (productSavable(p)) saveState();
       schedulePreview();
     });
     nameWrap.appendChild(nameInput);
     nameWrap.appendChild(nameClear);
 
     if (currentMode === 'qr') {
-      // 二维码展示牌：价格/单位区域替换为二维码上传字段（占 2-3 列）
+      // 二维码展示牌：名称独占一行，下方二维码上传与宣传口号
       grid.appendChild(nameWrap);
       grid.appendChild(buildQrField(p));
       // 店铺宣传口号：可从 6 个预设选择或自定义（独占一行）
       grid.appendChild(buildSloganField(p));
-    } else {
-      // 价格输入框：只读，点击弹数字键盘（确认才写回）
-      const priceInput = document.createElement('input');
-      priceInput.type = 'text';
-      priceInput.inputMode = 'decimal';
-      priceInput.placeholder = '价格';
-      priceInput.value = p.price;
-      priceInput.readOnly = true;
-      priceInput.className = 'p-price';
-      priceInput.addEventListener('click', function () {
-        openNumKey(priceInput, function (v) {
-          p.price = v;
-          priceInput.value = v;
-          saveState();
-          schedulePreview();
-        });
-      });
-
-      // 计量单位：点击弹九宫格（替代原生下拉）
-      const unitWrap = buildUnitField(p);
-      unitWrap.classList.add('p-unit');
-      unitWrap.addEventListener('click', function () {
-        openUnitKey(unitWrap, function (u) {
-          applyUnit(unitWrap, p, u);
-        });
-      });
-
-      grid.appendChild(nameWrap);
-      grid.appendChild(priceInput);
-      grid.appendChild(unitWrap);
+      // 行2：复制 / 删除（靠右）
+      card.appendChild(grid);
+      const qrow = document.createElement('div');
+      qrow.className = 'p-row';
+      qrow.appendChild(buildOps(onCopy, onDelete));
+      card.appendChild(qrow);
+      return card;
     }
 
-    // 行2：复制 / 删除（靠右）
+    // 价格输入框：只读，点击弹数字键盘（确认才写回）
+    const priceInput = document.createElement('input');
+    priceInput.type = 'text';
+    priceInput.inputMode = 'decimal';
+    priceInput.placeholder = '价格';
+    priceInput.value = p.price;
+    priceInput.readOnly = true;
+    priceInput.className = 'p-price';
+    priceInput.addEventListener('click', function () {
+      openNumKey(priceInput, function (v) {
+        p.price = v;
+        priceInput.value = v;
+        if (productSavable(p)) saveState();
+        schedulePreview();
+      });
+    });
+
+    // 计量单位：点击弹九宫格（替代原生下拉）
+    const unitWrap = buildUnitField(p);
+    unitWrap.classList.add('p-unit');
+    unitWrap.addEventListener('click', function () {
+      openUnitKey(unitWrap, function (u) {
+        applyUnit(unitWrap, p, u);
+      });
+    });
+
+    // 名称独占一整行
+    grid.appendChild(nameWrap);
+
+    // 行2：价格+单位靠左，复制/删除靠右（两端对齐）
     const row = document.createElement('div');
     row.className = 'p-row';
+    row.appendChild(priceInput);
+    row.appendChild(unitWrap);
+    row.appendChild(buildOps(onCopy, onDelete));
 
+    card.appendChild(grid);
+    card.appendChild(row);
+    return card;
+  }
+
+  /** 复制/删除按钮组（商品卡片行尾靠右） */
+  function buildOps(onCopy, onDelete) {
     const ops = document.createElement('div');
     ops.className = 'p-ops';
     ops.appendChild(opBtn('复制', '复制这条商品', onCopy));
     ops.appendChild(opBtn('删除', '删除这条商品', onDelete, 'danger'));
-
-    row.appendChild(ops);
-    card.appendChild(grid);
-    card.appendChild(row);
-    return card;
+    return ops;
   }
 
   /** qr 模式商品卡：二维码上传/预览/更换/删除字段（替代价格与单位输入） */
@@ -981,31 +1019,29 @@
     });
   }
 
-  // ---------- 添加商品弹窗（卡片草稿，保存时才写入商品列表） ----------
-  let drafts = [];
-
-  function emptyDraft() {
-    if (currentMode === 'qr') {
-      return { id: uid(), name: '', price: '', unit: '', qr: '', slogan: '' };
-    }
-    return { id: uid(), name: '', price: '', unit: window.TMPL_UNITS[0], qr: '', slogan: '' };
-  }
+  // ---------- 添加商品弹窗：直接编辑商品列表，填全名称+价格即自动保存 ----------
+  let draftStart = 0; // 本次快速添加的新行起始下标（draftList 只渲染这些行）
 
   function renderDraftList() {
     const list = $('draftList');
     if (!list) return; // qr 页无添加商品弹窗
     list.innerHTML = '';
-    drafts.forEach(function (p, i) {
-      list.appendChild(buildProductCard(p, i,
+    state.products.slice(draftStart).forEach(function (p, k) {
+      const i = draftStart + k;
+      list.appendChild(buildProductCard(p, k,
         function () {
-          drafts.splice(i + 1, 0, Object.assign({}, p, { id: uid() }));
+          copyProduct(i); // 复制到下一行（内部已保存并刷新预览）
           renderDraftList();
         },
         function () {
-          confirmDialog('确定删除这条未保存的商品吗？', function (ok) {
+          confirmDialog('确定删除这条商品吗？', function (ok) {
             if (!ok) return;
-            drafts.splice(i, 1);
-            if (!drafts.length) drafts.push(emptyDraft());
+            state.products.splice(i, 1);
+            if (state.index >= state.products.length) state.index = state.products.length - 1;
+            saveState();
+            renderProductList();
+            rebuildSlides(true);
+            if (draftStart >= state.products.length) appendNewProduct(); // 新行删光了，补一条空白继续编辑
             renderDraftList();
           });
         }
@@ -1013,31 +1049,10 @@
     });
   }
 
-  /** 保存全部草稿：返回保存条数（无有效商品返回 0 并提示） */
-  function saveDrafts() {
-    const valid = drafts.filter(function (d) { return d.name.trim(); });
-    if (!valid.length) {
-      showToast('请至少填写一条商品名称');
-      return 0;
-    }
-    valid.forEach(function (d) {
-      state.products.push(Object.assign(defaultProduct(), {
-        name: d.name.trim(),
-        price: sanitizePrice(d.price),
-        unit: d.unit
-      }));
-    });
-    state.index = state.products.length - valid.length; // 定位到第一条新商品
-    saveState();
-    rebuildSlides(true);
-    renderProductList();
-    drafts = [];
-    return valid.length;
-  }
-
   function openQuickAdd() {
     if (!$('modalAdd')) return; // qr 页无添加商品弹窗
-    drafts = [emptyDraft()];
+    draftStart = state.products.length;
+    appendNewProduct(); // 追加一条空白行（空白不持久化，填全名称+价格后自动保存）
     renderDraftList();
     openModal($('modalAdd'));
     const first = $('draftList').querySelector('input[type="text"]');
@@ -1074,7 +1089,7 @@
     const p = Object.assign(defaultProduct(), { name: '', price: '' });
     state.products.push(p);
     state.index = state.products.length - 1;
-    saveState();
+    if (productSavable(p)) saveState(); // 空白商品暂不持久化，填全名称+价格后才写回
     renderProductList();
     rebuildSlides(true);
     const plist = $('productList');
@@ -1343,7 +1358,31 @@
       }, { rootMargin: '300px' })
     : null;
 
+  // 模板背景图预加载（加载占位用）：同一 URL 只请求一次
+  let tplLoadToken = 0;
+  const tplBgCache = {};
+  function preloadTplBg(src) {
+    if (!tplBgCache[src]) {
+      tplBgCache[src] = new Promise(function (resolve) {
+        const img = new Image();
+        img.onload = img.onerror = function () { resolve(); };
+        img.src = src;
+      });
+    }
+    return tplBgCache[src];
+  }
+
   function rebuildSlides(keepIndex) {
+    // 模板图加载占位：白底遮住 stage 网格背景 + 底部"模板图加载中"，加载完成后淡出
+    const frameEl = $('slideFrame');
+    const tplMeta = window.TMPLRender.tplById(state.templateId);
+    if (frameEl && tplMeta && tplMeta.bg) {
+      frameEl.classList.add('tpl-loading');
+      const token = ++tplLoadToken;
+      preloadTplBg(tplMeta.bg).then(function () {
+        if (token === tplLoadToken) frameEl.classList.remove('tpl-loading');
+      });
+    }
     // 当前模板样式表未就绪时，先加载再重建（加载完成缓存住，后续直接同步执行）
     if (!tplCssReady[state.templateId]) {
       ensureTemplateCss(state.templateId).then(function () { rebuildSlides(keepIndex); });
@@ -2344,28 +2383,17 @@
     // 顶栏模式徽标：重新打开模式选择层（拆分后的独立页已移除该按钮）
     const modeSwitchBtn = $('btnModeSwitch');
     if (modeSwitchBtn) modeSwitchBtn.addEventListener('click', showModeSelect);
-    // 弹窗内新增一条草稿卡片（qr 页无添加商品弹窗）
+    // 弹窗内新增一条空白商品行（填全名称+价格后自动保存；qr 页无添加商品弹窗）
     const bAddDraft = $('btnAddDraft');
     if (bAddDraft) bAddDraft.addEventListener('click', function () {
-      drafts.push(emptyDraft());
+      appendNewProduct();
       renderDraftList();
       const inputs = $('draftList').querySelectorAll('.p-card:last-child input[type="text"]');
       if (inputs[0]) inputs[0].focus();
     });
-    // 保存：保存草稿并关闭弹窗
+    // 商品管理：关闭添加弹窗（残缺行自动清理）并打开商品管理弹窗
     const qaConfirmBtn = $('qaConfirm');
     if (qaConfirmBtn) qaConfirmBtn.addEventListener('click', function () {
-      const n = saveDrafts();
-      if (n) {
-        closeModal($('modalAdd'));
-        showToast('已添加 ' + n + ' 条商品');
-      }
-    });
-    // 商品管理：先保存，再打开管理弹窗
-    const qaManageBtn = $('qaManage');
-    if (qaManageBtn) qaManageBtn.addEventListener('click', function () {
-      const n = saveDrafts();
-      if (n) showToast('已添加 ' + n + ' 条商品');
       closeModal($('modalAdd'));
       openManage();
     });
