@@ -1361,10 +1361,11 @@
   let exportLibsPromise = null;
   function ensureExportLibs() {
     if (!exportLibsPromise) {
+      // 三个库全部本地化（assets/vendor/）：不依赖外部 CDN，线上/离线环境都能正常导出
       exportLibsPromise = Promise.all([
         loadScriptOnce('assets/vendor/jszip.min.js'),
-        loadScriptOnce('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'),
-        loadScriptOnce('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js')
+        loadScriptOnce('assets/vendor/html2canvas.min.js'),
+        loadScriptOnce('assets/vendor/jspdf.umd.min.js')
       ]).catch(function (e) { exportLibsPromise = null; throw e; });
     }
     return exportLibsPromise;
