@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>价签工坊 · 选择制作类型</title>
+<link rel="stylesheet" href="assets/css/style.css?v=59">
+</head>
+<body>
+
+<!-- 公用图标库（与设计页同一套 symbol，fill 用 currentColor） -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+  <symbol id="ico-pricetag" viewBox="0 0 1024 1024">
+    <path fill="currentColor" d="M808.277333 55.466667c41.045333 0 74.922667 32.085333 74.922667 72.533333v140.8H938.666667A72.533333 72.533333 0 0 1 1011.2 341.333333v512a72.533333 72.533333 0 0 1-72.533333 72.533334H213.333333A72.533333 72.533333 0 0 1 140.8 853.333333v-140.842666l-53.077333 0.042666C46.677333 712.533333 12.8 680.448 12.8 640V128c0-40.448 33.877333-72.533333 74.922667-72.533333h720.554666zM938.666667 328.533333H213.333333a12.8 12.8 0 0 0-12.8 12.8l0.042667 325.504a29.738667 29.738667 0 0 1 0 31.658667L200.533333 853.333333a12.8 12.8 0 0 0 12.8 12.8h725.333334a12.8 12.8 0 0 0 12.8-12.8V341.333333a12.8 12.8 0 0 0-12.8-12.8z m-124.245334 302.677334a32 32 0 1 1 0 64H598.613333a32 32 0 1 1 0-64h215.765334zM808.277333 115.2H87.722667c-8.746667 0-15.189333 6.101333-15.189334 12.8v512c0 6.698667 6.442667 12.8 15.189334 12.8H140.8V341.333333A72.533333 72.533333 0 0 1 213.333333 268.8h610.133334V128c0-6.698667-6.442667-12.8-15.189334-12.8z m6.144 388.010667a32 32 0 1 1 0 64H598.613333a32 32 0 1 1 0-64h215.765334z"/>
+    <path fill="currentColor" d="M512.981333 467.84a22.186667 22.186667 0 0 1-1.28 34.432l-56.832 45.269333h39.338667c12.928 0 23.893333 8.746667 25.984 20.522667l0.341333 4.053333c0 13.738667-11.946667 24.533333-26.325333 24.533334l-62.464-0.042667-0.042667 20.352 62.506667 0.042667c12.928 0 23.893333 8.746667 25.984 20.48l0.341333 4.053333c0 13.781333-11.946667 24.533333-26.325333 24.533333l-62.549333-0.042666v44.16c0 12.074667-9.813333 21.589333-22.144 23.381333L405.333333 733.866667c-14.293333 0-26.325333-10.325333-26.325333-23.722667l0.042667-44.117333-62.592 0.042666c-12.928 0-23.893333-8.704-25.984-20.48l-0.341334-4.053333c0-13.781333 11.946667-24.533333 26.325334-24.533333l41.685333-0.042667-58.752-44.928a22.186667 22.186667 0 0 1-4.864-31.274667l2.773333-3.114666a28.501333 28.501333 0 0 1 36.181334-1.792l73.344 56.064 69.973333-55.765334a28.501333 28.501333 0 0 1 36.181333 1.109334z"/>
+  </symbol>
+  <symbol id="ico-qrcode" viewBox="0 0 1024 1024">
+    <path fill="currentColor" d="M544 896l64 0 0 64-64 0 0-64Z"/>
+    <path fill="currentColor" d="M416 416 416 64 64 64l0 352 64 0 0 64 64 0 0-64L416 416zM128 352 128 128l224 0 0 224L128 352z"/>
+    <path fill="currentColor" d="M192 192l96 0 0 96-96 0 0-96Z"/>
+    <path fill="currentColor" d="M608 64l0 352 352 0L960 64 608 64zM896 352l-224 0L672 128l224 0L896 352z"/>
+    <path fill="currentColor" d="M736 192l96 0 0 96-96 0 0-96Z"/>
+    <path fill="currentColor" d="M192 736l96 0 0 96-96 0 0-96Z"/>
+    <path fill="currentColor" d="M64 480l64 0 0 64-64 0 0-64Z"/>
+    <path fill="currentColor" d="M192 480l64 0 0 64-64 0 0-64Z"/>
+    <path fill="currentColor" d="M256 608 64 608l0 352 352 0L416 608l-96 0 0-64L256 544 256 608zM352 672l0 224L128 896l0-224L352 672z"/>
+    <path fill="currentColor" d="M480 96l64 0 0 96-64 0 0-96Z"/>
+    <path fill="currentColor" d="M480 256l64 0 0 64-64 0 0-64Z"/>
+    <path fill="currentColor" d="M672 480 608 480 544 480 544 384 480 384 480 480 320 480 320 544 480 544 544 544 608 544 608 608 672 608 672 544Z"/>
+    <path fill="currentColor" d="M672 608l64 0 0 64-64 0 0-64Z"/>
+    <path fill="currentColor" d="M480 608l64 0 0 96-64 0 0-96Z"/>
+    <path fill="currentColor" d="M480 768l64 0 0 128-64 0 0-128Z"/>
+    <path fill="currentColor" d="M608 704l64 0 0 192-64 0 0-192Z"/>
+    <path fill="currentColor" d="M800 608l160 0 0 64-160 0 0-64Z"/>
+    <path fill="currentColor" d="M896 480l64 0 0 64-64 0 0-64Z"/>
+    <path fill="currentColor" d="M736 480l128 0 0 64-128 0 0-64Z"/>
+    <path fill="currentColor" d="M736 704l64 0 0 64-64 0 0-64Z"/>
+    <path fill="currentColor" d="M896 768 864 768 864 832 928 832 928 768 960 768 960 704 896 704Z"/>
+    <path fill="currentColor" d="M736 832l64 0 0 64-64 0 0-64Z"/>
+    <path fill="currentColor" d="M800 896l160 0 0 64-160 0 0-64Z"/>
+  </symbol>
+</svg>
+
+<!-- 入口选择页：两个独立设计页之间无互相跳转，返回需回本页 -->
+<main class="entry-page">
+  <div class="entry-inner">
+    <div class="entry-brand">
+      <span class="entry-logo"><svg class="ico"><use href="#ico-pricetag"/></svg></span>
+      <h1>价签工坊</h1>
+      <p>选择要制作的内容类型</p>
+    </div>
+    <div class="entry-cards">
+      <a class="mode-card entry-card" href="price-maker.html?mode=price">
+        <span class="mc-emoji"><svg class="ico"><use href="#ico-pricetag"/></svg></span>
+        <div class="mc-label">价格展示牌设计</div>
+        <div class="mc-desc">商品标价 · 一物一签<br>多商品轮播预览 · 下载打印</div>
+      </a>
+      <a class="mode-card entry-card" href="qr-maker.html?mode=qr">
+        <span class="mc-emoji"><svg class="ico"><use href="#ico-qrcode"/></svg></span>
+        <div class="mc-label">二维码展示牌设计</div>
+        <div class="mc-desc">店铺二维码展示牌<br>宣传口号 · 下载打印</div>
+      </a>
+    </div>
+  </div>
+</main>
+
+</body>
+</html>

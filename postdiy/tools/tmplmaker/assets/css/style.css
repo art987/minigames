@@ -1890,3 +1890,43 @@ body.debug-on .ptag-slogan:hover {
   object-fit: contain;
   opacity: 0.4;
 }
+
+/* =====================================================
+ * 入口选择页（index.html 独立页面，非覆盖层）
+ * ===================================================== */
+.entry-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    linear-gradient(to right, #7e7e7e24 1px, transparent 1px),
+    linear-gradient(to bottom, #a5a5a514 1px, #00000000 1px);
+  background-size: 6px 6px;
+  background-color: #1e1e1e;
+  padding: 24px;
+}
+.entry-inner { max-width: 760px; width: 100%; text-align: center; }
+.entry-brand { margin-bottom: 40px; }
+.entry-brand .entry-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+.entry-brand .entry-logo .ico { width: 36px; height: 36px; color: var(--primary); }
+.entry-brand h1 { margin-top: 18px; font-size: 30px; font-weight: 700; color: #ffffff; letter-spacing: 2px; }
+.entry-brand p { margin-top: 10px; font-size: 14px; color: #9aa09a; }
+.entry-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+}
+.entry-card {
+  display: block;
+  text-decoration: none;
+}

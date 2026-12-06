@@ -22,6 +22,12 @@
   //   选择结果存 localStorage，记住上次使用模式。
   // ============================================================
   const MODE_KEY = 'tmplmakerMode';
+  // 页面级固定模式：?mode=qr / ?mode=price（拆分后的独立设计页）。
+  // 固定模式下不弹模式选择层、不写模式记忆，两个设计页之间无切换入口。
+  const FIXED_MODE = (function () {
+    const q = new URLSearchParams(location.search).get('mode');
+    return (q === 'qr' || q === 'price') ? q : '';
+  })();
   let currentMode = 'price';
 
   function modeConfig(id) {
@@ -61,7 +67,7 @@
     const switching = booted && id !== currentMode;
     if (switching) saveState(); // 先把当前模式数据写回它自己的 key
     currentMode = (window.TMPL_MODES && window.TMPL_MODES[id]) ? id : 'price';
-    if (remember) {
+    if (remember && !FIXED_MODE) {
       try { localStorage.setItem(MODE_KEY, currentMode); } catch (e) { /* 忽略 */ }
     }
     const m = modeConfig(currentMode);
@@ -2244,8 +2250,9 @@
     // 添加商品 / 商品管理
     $('btnAddQuick').addEventListener('click', openQuickAdd);
     $('btnManage').addEventListener('click', openManage);
-    // 顶栏模式徽标：重新打开模式选择层
-    $('btnModeSwitch').addEventListener('click', showModeSelect);
+    // 顶栏模式徽标：重新打开模式选择层（拆分后的独立页已移除该按钮）
+    const modeSwitchBtn = $('btnModeSwitch');
+    if (modeSwitchBtn) modeSwitchBtn.addEventListener('click', showModeSelect);
     // 弹窗内新增一条草稿卡片
     $('btnAddDraft').addEventListener('click', function () {
       drafts.push(emptyDraft());
@@ -2441,11 +2448,14 @@
   function init() {
     bindEvents();
     if (DEBUG_MODE) initDebug();
-    // 模式：有记录直接应用，没有则弹选择层（选择层浮于引导弹窗之上）
+    // 模式：入口页拆分后带 ?mode= 参数进入固定模式；无参数时按旧逻辑（记忆/弹选择层）
     renderModeCards();
-    const savedMode = loadSavedMode();
-    if (savedMode) applyMode(savedMode, false);
-    else showModeSelect();
+    if (FIXED_MODE) applyMode(FIXED_MODE, false);
+    else {
+      const savedMode = loadSavedMode();
+      if (savedMode) applyMode(savedMode, false);
+      else showModeSelect();
+    }
     applyModeText();
     const restored = loadState();
     if (!state.products.length) state.products = [defaultProduct()];

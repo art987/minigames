@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>价签工坊</title>
-<link rel="stylesheet" href="assets/css/style.css?v=58">
+<title>价格展示牌设计 - 价签工坊</title>
+<link rel="stylesheet" href="assets/css/style.css?v=59">
 
 
 </head>
@@ -43,28 +43,18 @@
   </symbol>
 </svg>
 
-<!-- 模式选择覆盖层：进入时选择制作类型 -->
-<div class="mode-select" id="modeSelect" hidden>
-  <div class="mode-select-inner">
-    <div class="ms-head">
-      <p>选择要制作的内容类型</p>
-    </div>
-    <div class="mode-cards" id="modeCards"><!-- JS 按 TMPL_MODES 渲染 --></div>
-  </div>
-</div>
+<!-- 价格展示牌设计页（独立页，无模式选择层/切换按钮；模式由入口页 ?mode=price 固定） -->
 
 <header class="topbar">
   <div class="topbar-inner">
     <div class="brand">
       <span class="brand-logo"><svg class="ico"><use href="#ico-pricetag"/></svg></span>
       <div>
-        <h1>价签工坊</h1>
+        <h1>价格展示牌设计</h1>
         <p>A4 价格牌 · 多商品轮播预览 · 下载打印</p>
       </div>
     </div>
-    <div class="topbar-actions">
-      <button type="button" id="btnModeSwitch" class="mode-badge" title="切换制作类型">切换为二维码展示牌</button>
-    </div>
+    <div class="topbar-actions"></div>
   </div>
 </header>
 
@@ -399,6 +389,6 @@
 <script src="assets/js/templates.js?v=14"></script>
 <script src="assets/js/render.js?v=54"></script>
 <script>window.TMPL_CSS_V = 551;</script>
-<script src="assets/js/app.js?v=76"></script>
+<script src="assets/js/app.js?v=77"></script>
 </body>
 </html>

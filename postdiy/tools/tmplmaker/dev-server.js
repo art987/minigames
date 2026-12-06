@@ -148,7 +148,7 @@ const server = http.createServer(function (req, res) {
   // 兼容带目录前缀的访问：/tools/tmplmaker/xxx → /xxx
   const PREFIX = '/tools/tmplmaker/';
   if (p.toLowerCase().indexOf(PREFIX) === 0) p = p.slice(PREFIX.length - 1);
-  if (p === '/') p = '/price-maker.html';
+  if (p === '/') p = '/index.html';
   const file = path.normalize(path.join(ROOT, p));
   if (file !== ROOT && file.indexOf(ROOT + path.sep) !== 0) {
     send(res, 403, 'forbidden');
