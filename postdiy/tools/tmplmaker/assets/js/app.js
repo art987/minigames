@@ -1218,30 +1218,32 @@
     const key = currentMode + ':' + tplId;
     if (tplCssReady[key]) return Promise.resolve();
     if (!tplCssWaiter[key]) {
-      tplCssWaiter[key] = new Promise(function (resolve) {
+      // 8 秒兜底：任何情况下都不能让模板库因单个 CSS 请求挂起而永远转圈
+      tplCssWaiter[key] = new Promise(function (resolve) { setTimeout(resolve, 8000); });
+      const core = new Promise(function (resolve) {
         const link = document.createElement('link');
         link.rel = 'stylesheet';
         link.href = tplCssUrl(tplId, currentMode === 'qr');
         if (window.TLOG) TLOG('[CSS] 请求 ' + link.href.split('?')[0] + ' (' + currentMode + ':' + tplId + ')');
+        const done = function (how) {
+          if (window.TLOG) TLOG('[CSS] ' + how + ' ' + link.href.split('?')[0]);
+          tplCssReady[key] = true; resolve();
+        };
         if (currentMode === 'qr') {
-          // 二维码独立样式表 404 → 回退到价格模板默认样式；仍 404 也放行不卡流程
+          // 二维码独立样式表 404 → 回退到价格模板默认样式；仍失败也放行不卡流程
           link.onerror = function () {
             if (window.TLOG) TLOG('[CSS] ' + link.href.split('?')[0] + ' 不存在，回退默认样式');
-            link.onerror = function () {
-              if (window.TLOG) TLOG('[CSS] 回退也失败(放行): ' + link.href.split('?')[0]);
-              resolve();
-            };
+            link.onerror = function () { done('回退也失败(放行)'); };
+            link.onload = function () { done('回退就绪') };
             link.href = tplCssUrl(tplId, false);
           };
         } else {
-          link.onerror = function () { resolve(); }; // 失败也放行，不卡流程
+          link.onerror = function () { done('失败(放行)'); }; // 失败也放行，不卡流程
         }
-        link.onload = function () {
-          if (window.TLOG) TLOG('[CSS] 就绪 ' + link.href.split('?')[0]);
-          tplCssReady[key] = true; resolve();
-        };
+        link.onload = function () { done('就绪'); };
         document.head.appendChild(link);
       });
+      tplCssWaiter[key] = Promise.race([core, tplCssWaiter[key]]);
     }
     return tplCssWaiter[key];
   }
