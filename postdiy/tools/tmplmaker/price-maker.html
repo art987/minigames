@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>价格展示牌设计 - 价签工坊</title>
-<link rel="stylesheet" href="assets/css/style.css?v=59">
+<title>价格展示牌设计</title>
+<script>document.write('<link rel="stylesheet" href="assets/css/style.css?v=' + Date.now() + '">');</script>
 
 
 </head>
@@ -146,13 +146,12 @@
   <div class="modal-card modal-sm">
     <div class="modal-head">
       <div>
-        <h2><span id="editOneTitle">编辑商品</span> <span class="panel-sub" id="editOneBadge"></span></h2>
+        <h2><span id="editOneTitle">编辑商品</span></h2>
       </div>
       <button class="modal-close" data-close type="button">✕</button>
     </div>
     <div class="modal-body eo-body">
-      <div class="eo-field">
-        <label class="eo-label" for="editOneName" id="editOneNameLabel">商品名称</label>
+      <div class="eo-field" id="editOneNameField">
         <div class="eo-inputwrap">
           <input type="text" id="editOneName" maxlength="15" placeholder="例如：新鲜蔬菜">
           <button type="button" class="eo-clear hidden" id="editOneNameClear" title="清空">×</button>
@@ -162,7 +161,10 @@
       <div class="eo-row" id="editOnePriceRow">
         <div class="eo-field eo-grow">
           <label class="eo-label" for="editOnePrice">价格</label>
-          <input type="text" id="editOnePrice" inputmode="decimal" placeholder="0.00" readonly>
+          <div class="eo-inputwrap">
+            <input type="text" id="editOnePrice" inputmode="decimal" placeholder="0.00" readonly>
+            <button type="button" class="eo-clear hidden" id="editOnePriceClear" title="清空">×</button>
+          </div>
         </div>
         <div class="eo-field eo-unit">
           <label class="eo-label">单位</label>
@@ -170,18 +172,25 @@
         </div>
       </div>
       <div class="eo-field hidden" id="editOneQrRow">
-        <label class="eo-label">二维码图片</label>
-        <div class="p-qr-wrap eo-qrwrap">
-          <button type="button" class="p-qr-field" id="editOneQrPick">
-            <img class="p-qr-img hidden" id="editOneQrImg" alt="二维码">
-            <span class="p-qr-txt" id="editOneQrTxt">＋ 上传二维码图片</span>
+        <div class="eo-qr-box">
+          <button type="button" class="eo-qr-pick" id="editOneQrPick">
+            <img class="eo-qr-img hidden" id="editOneQrImg" alt="二维码">
+            <div class="eo-qr-ph">
+              <svg viewBox="0 0 1024 1024" class="eo-qr-ico"><use href="#ico-qrcode"/></svg>
+              <span>点击上传二维码</span>
+            </div>
           </button>
-          <button type="button" class="p-qr-del hidden" id="editOneQrDel">删除</button>
+          <button type="button" class="eo-qr-del hidden" id="editOneQrDel">重新选择</button>
         </div>
       </div>
       <div class="eo-field hidden" id="editOneSloganRow">
-        <label class="eo-label">店铺宣传口号</label>
-        <button type="button" class="p-slogan-field" id="editOneSlogan">＋ 选择宣传口号（默认随机）</button>
+        <div class="eo-slogan-block">
+          <div class="eo-slogan-custom">
+            <input type="text" id="editOneSloganInput" maxlength="14" placeholder="宣传口号（14字内）">
+            <button type="button" class="eo-slogan-random" id="editOneSloganRandom">🎲 随机</button>
+          </div>
+          <div class="eo-slogan-list" id="editOneSloganList"></div>
+        </div>
       </div>
     </div>
     <div class="eo-foot">
@@ -386,10 +395,9 @@
   </div>
 </div>
 
-<script src="assets/js/log-catcher.js?v=1"></script>
-<script src="assets/js/templates.js?v=14"></script>
-<script src="assets/js/render.js?v=54"></script>
-<script>window.TMPL_CSS_V = 554;</script>
-<script src="assets/js/app.js?v=80"></script>
+<script>document.write('<script src="assets/js/templates.js?v=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="assets/js/render.js?v=' + Date.now() + '"><\/script>');</script>
+<script>window.TMPL_CSS_V = 577;</script>
+<script>document.write('<script src="assets/js/app.js?v=' + Date.now() + '"><\/script>');</script>
 </body>
 </html>

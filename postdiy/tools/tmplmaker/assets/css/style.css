@@ -70,6 +70,10 @@
 button { font-family: inherit; cursor: pointer; }
 .hidden { display: none !important; }
 
+html, body {
+  overflow-x: hidden; /* 页面只允许上下滚动：侧卡外露（stage overflow:visible）不再撑出横向滚动条；卡片左右切换由 touch 手势驱动，不受影响 */
+}
+
 body {
   background: var(--bg);
   color: var(--text-main);
@@ -1729,6 +1733,118 @@ body.debug-on .ptag-slogan:hover {
 .p-slogan-field.has-value { border-color: #f00c0c66; color: #2f3a2e; }
 /* 编辑弹窗内不参与网格跨列 */
 .eo-field .p-slogan-field { grid-column: auto; width: 100%; }
+
+/* ---------- 编辑弹窗 · 二维码方形上传区 ---------- */
+.eo-qr-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.eo-qr-pick {
+  width: 110px;
+  height: 110px;
+  border: 2px dashed #dcdcdc;
+  border-radius: 14px;
+  background: #fafafa;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 0;
+  transition: border-color .15s, background .15s;
+}
+.eo-qr-pick:hover { border-color: #f00c0c66; background: #fff7f7; }
+.eo-qr-ph {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: #b0b0b0;
+}
+.eo-qr-ico {
+  width: 46px;
+  height: 46px;
+  fill: currentColor;
+}
+.eo-qr-ph span {
+  font-size: 12px;
+  color: #8a9484;
+}
+.eo-qr-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #fff;
+}
+.eo-qr-box.has-img .eo-qr-pick { border-style: solid; border-color: #f00c0c; border-width: 2px; background: #fff; }
+.eo-qr-box.has-img .eo-qr-ph { display: none; }
+.eo-qr-del {
+  font-size: 13px;
+  color: #8a9484;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+.eo-qr-del:hover { color: #e03131; }
+
+/* ---------- 编辑弹窗 · 宣传口号（输入框在上 + 预设列表可滚动） ---------- */
+.eo-slogan-block { display: flex; flex-direction: column; gap: 8px; }
+.eo-slogan-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 8px;
+  border: 1.5px solid #e8e8e8;
+  border-radius: 10px;
+  background: #fafafa;
+}
+.eo-slogan-list button {
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 12px;
+  color: #333;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: border-color .12s, background .12s;
+}
+.eo-slogan-list button:hover { border-color: #f00c0c66; background: #fff7f7; }
+.eo-slogan-list button.active { border-color: #f00c0c; background: #fff0f0; color: #e03131; font-weight: 600; }
+.eo-slogan-custom {
+  display: flex;
+  gap: 6px;
+}
+.eo-slogan-custom input {
+  flex: 1;
+  height: 36px;
+  padding: 0 10px;
+  border: 1.5px solid #dcdcdc;
+  border-radius: 8px;
+  font-size: 13px;
+  outline: none;
+}
+.eo-slogan-custom input:focus { border-color: #f00c0c66; }
+.eo-slogan-random {
+  height: 36px;
+  padding: 0 12px;
+  border: 1.5px solid #dcdcdc;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 12px;
+  color: #666;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.eo-slogan-random:hover { background: #f9f9f9; }
 
 /* ---------- 口号选择弹窗（与九宫格同风格） ---------- */
 .slogankey {

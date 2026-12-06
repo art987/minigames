@@ -11,7 +11,14 @@
   //   true  = 开启（点价签文字可调字体/字号/粗细/颜色/位置，生成 CSS）
   //   false = 关闭（调完模板后改这里即可彻底关闭）
   // ============================================================
-  const DEBUG_MODE = true;
+  // 样式调试模式：?css=admin 开启并记忆（刷新无需再带参数）；?css=off 关闭并清除记忆
+  const cssParam = new URLSearchParams(location.search).get('css');
+  if (cssParam === 'admin') { try { localStorage.setItem('tmplmaker_css_admin', '1'); } catch (e) {} }
+  if (cssParam === 'off') { try { localStorage.removeItem('tmplmaker_css_admin'); } catch (e) {} }
+  let DEBUG_MODE = cssParam === 'admin';
+  if (!DEBUG_MODE) {
+    try { DEBUG_MODE = localStorage.getItem('tmplmaker_css_admin') === '1'; } catch (e) {}
+  }
 
   const STORAGE_KEY = 'priceMakerStateV2';
 
@@ -232,9 +239,7 @@
   function renderTemplateModal() {
     // 站点加载优化：先把当前行业全部模板 CSS 按需加载完，再渲染缩略图
     const list0 = window.TMPL_TEMPLATES.filter(function (t) { return t.industry === state.industry; });
-    if (window.TLOG) TLOG('[模板库] 行业=' + state.industry + ' 模板数=' + list0.length + ' 总模板表=' + (window.TMPL_TEMPLATES || []).length);
     return ensureTemplateCssAll(list0.map(function (t) { return t.id; })).then(function () {
-      if (window.TLOG) TLOG('[模板库] CSS 全部就绪，开始渲染 ' + list0.length + ' 张卡片');
       const grid = $('templateGrid');
       grid.innerHTML = '';
       $('curIndustry').textContent = industryLabel(state.industry);
@@ -276,7 +281,6 @@
         grid.appendChild(card);
       });
       sizeModalTags();
-      if (window.TLOG) TLOG('[模板库] 卡片渲染完成 ' + list0.length + ' 张');
     });
   }
 
@@ -421,17 +425,19 @@
     return wrap;
   }
 
-  // ==================== 通用数字键盘（所有价格输入框共用） ====================
+  // ==================== 通用数字键盘（所有价格输入框共用；qr 页无价格输入，不引入该节点） ====================
   // 输入先落在键盘顶部的小显示屏里，按"确定"才通过 applyFn 写回
   const numKey = $('numKey');
   let nkBuf = '';
   let nkAnchor = null;   // 当前触发的输入框
   let nkApply = null;    // function(v) 确定时的写回逻辑
   function nkRender() {
-    $('nkDisplay').textContent = nkBuf === '' ? '0' : nkBuf;
+    const d = $('nkDisplay');
+    if (d) d.textContent = nkBuf === '' ? '0' : nkBuf;
   }
-  function hideNumKey() { numKey.classList.add('hidden'); }
+  function hideNumKey() { if (numKey) numKey.classList.add('hidden'); }
   function openNumKey(anchorEl, applyFn) {
+    if (!numKey) return;
     // 每次打开键盘都从空开始，用户直接输入新数值，不用先删旧的
     nkBuf = '';
     nkApply = applyFn;
@@ -447,45 +453,48 @@
     numKey.style.left = left + 'px';
     numKey.style.top = top + 'px';
   }
-  numKey.querySelectorAll('.nk-btn').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      const k = btn.getAttribute('data-k');
-      if (k === 'del') {
-        nkBuf = nkBuf.slice(0, -1);
-      } else if (k === '.') {
-        if (nkBuf.indexOf('.') >= 0) return;
-        nkBuf = nkBuf === '' ? '0.' : nkBuf + '.';
-      } else {
-        if (nkBuf.replace('.', '').length >= 6) return; // 最多 6 位数字
-        nkBuf += k;
-      }
+  if (numKey) {
+    numKey.querySelectorAll('.nk-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const k = btn.getAttribute('data-k');
+        if (k === 'del') {
+          nkBuf = nkBuf.slice(0, -1);
+        } else if (k === '.') {
+          if (nkBuf.indexOf('.') >= 0) return;
+          nkBuf = nkBuf === '' ? '0.' : nkBuf + '.';
+        } else {
+          if (nkBuf.replace('.', '').length >= 6) return; // 最多 6 位数字
+          nkBuf += k;
+        }
+        nkRender();
+      });
+    });
+    // "确定"：把显示屏上的最终数字写回
+    $('nkOk').addEventListener('click', function () {
+      if (nkApply) nkApply(nkBuf);
+      hideNumKey();
+    });
+    // "清空"：只清显示屏，按确定才生效
+    $('nkClear').addEventListener('click', function () {
+      nkBuf = '';
       nkRender();
     });
-  });
-  // "确定"：把显示屏上的最终数字写回
-  $('nkOk').addEventListener('click', function () {
-    if (nkApply) nkApply(nkBuf);
-    hideNumKey();
-  });
-  // "清空"：只清显示屏，按确定才生效
-  $('nkClear').addEventListener('click', function () {
-    nkBuf = '';
-    nkRender();
-  });
-  // 点键盘和触发框以外的地方收起键盘
-  document.addEventListener('mousedown', function (e) {
-    if (numKey.classList.contains('hidden')) return;
-    if (numKey.contains(e.target)) return;
-    if (nkAnchor && (e.target === nkAnchor || nkAnchor.contains(e.target))) return;
-    hideNumKey();
-  });
+    // 点键盘和触发框以外的地方收起键盘
+    document.addEventListener('mousedown', function (e) {
+      if (numKey.classList.contains('hidden')) return;
+      if (numKey.contains(e.target)) return;
+      if (nkAnchor && (e.target === nkAnchor || nkAnchor.contains(e.target))) return;
+      hideNumKey();
+    });
+  }
 
-  // ==================== 通用单位九宫格（所有计量单位共用） ====================
+  // ==================== 通用单位九宫格（所有计量单位共用；qr 页无单位，不引入该节点） ====================
   const unitKey = $('unitKey');
   let ukAnchor = null;   // 当前触发的单位框（用于定位 + 判定外点）
   let ukApply = null;    // function(u) 选中后的写回逻辑
-  function hideUnitKey() { unitKey.classList.add('hidden'); }
+  function hideUnitKey() { if (unitKey) unitKey.classList.add('hidden'); }
   function openUnitKey(anchorEl, applyFn) {
+    if (!unitKey) return;
     $('ukCustomRow').classList.add('hidden');
     $('ukCustomInput').value = '';
     ukAnchor = anchorEl;
@@ -501,35 +510,37 @@
     unitKey.style.left = left + 'px';
     unitKey.style.top = top + 'px';
   }
-  unitKey.querySelectorAll('.uk-btn').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      const u = btn.getAttribute('data-u');
-      if (u === '__custom__') {
-        // 自定义：九宫格下方展开输入行
-        $('ukCustomRow').classList.remove('hidden');
-        $('ukCustomInput').focus();
-        return;
-      }
-      if (ukApply) ukApply(u);
+  if (unitKey) {
+    unitKey.querySelectorAll('.uk-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const u = btn.getAttribute('data-u');
+        if (u === '__custom__') {
+          // 自定义：九宫格下方展开输入行
+          $('ukCustomRow').classList.remove('hidden');
+          $('ukCustomInput').focus();
+          return;
+        }
+        if (ukApply) ukApply(u);
+        hideUnitKey();
+      });
+    });
+    // 自定义单位：点确定写回
+    $('ukCustomOk').addEventListener('click', function () {
+      const v = $('ukCustomInput').value.trim();
+      if (v && ukApply) ukApply(v);
       hideUnitKey();
     });
-  });
-  // 自定义单位：点确定写回
-  $('ukCustomOk').addEventListener('click', function () {
-    const v = $('ukCustomInput').value.trim();
-    if (v && ukApply) ukApply(v);
-    hideUnitKey();
-  });
-  $('ukCustomInput').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') $('ukCustomOk').click();
-  });
-  // 点九宫格和触发框以外的地方收起
-  document.addEventListener('mousedown', function (e) {
-    if (unitKey.classList.contains('hidden')) return;
-    if (unitKey.contains(e.target)) return;
-    if (ukAnchor && (ukAnchor === e.target || ukAnchor.contains(e.target))) return;
-    hideUnitKey();
-  });
+    $('ukCustomInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') $('ukCustomOk').click();
+    });
+    // 点九宫格和触发框以外的地方收起
+    document.addEventListener('mousedown', function (e) {
+      if (unitKey.classList.contains('hidden')) return;
+      if (unitKey.contains(e.target)) return;
+      if (ukAnchor && (ukAnchor === e.target || ukAnchor.contains(e.target))) return;
+      hideUnitKey();
+    });
+  }
 
   // 单位写回的通用逻辑：更新数据 + 重建单位框显示（自定义值会作为选项展示）
   function applyUnit(wrap, obj, u) {
@@ -754,12 +765,13 @@
     return btn;
   }
 
-  // ==================== 口号选择弹窗（与九宫格同风格） ====================
+  // ==================== 口号选择弹窗（与九宫格同风格；qr 页口号改为弹窗内联列表，不引入该节点） ====================
   const sloganKey = $('sloganKey');
   let skAnchor = null;   // 当前触发的口号字段
   let skApply = null;    // function(v) 选中后的写回逻辑（v='' 表示随机）
-  function hideSloganKey() { sloganKey.classList.add('hidden'); }
+  function hideSloganKey() { if (sloganKey) sloganKey.classList.add('hidden'); }
   function openSloganKey(anchorEl, applyFn) {
+    if (!sloganKey) return;
     skAnchor = anchorEl;
     skApply = applyFn;
     // 按当前模板的行业渲染 6 个预设口号
@@ -794,7 +806,7 @@
   }
   // 点弹窗和触发框以外的地方收起（与数字键盘一致）
   document.addEventListener('mousedown', function (e) {
-    if (sloganKey.classList.contains('hidden')) return;
+    if (!sloganKey || sloganKey.classList.contains('hidden')) return;
     if (sloganKey.contains(e.target)) return;
     if (skAnchor && (e.target === skAnchor || skAnchor.contains(e.target))) return;
     hideSloganKey();
@@ -821,7 +833,7 @@
       cropLayer.classList.remove('hidden');
       const stageW = cropStage.clientWidth;
       const stageH = cropStage.clientHeight;
-      const maskSize = Math.floor(Math.min(stageW, stageH) * 0.82);
+      const maskSize = Math.floor(Math.min(stageW, stageH) * 0.96);
       cropMask.style.width = maskSize + 'px';
       cropMask.style.height = maskSize + 'px';
       // 初始缩放：图片短边正好盖住裁剪框（cover）
@@ -959,6 +971,7 @@
 
   function renderProductList() {
     const list = $('productList');
+    if (!list) return; // qr 页无商品管理弹窗
     list.innerHTML = '';
     state.products.forEach(function (p, i) {
       list.appendChild(buildProductCard(p, i,
@@ -980,6 +993,7 @@
 
   function renderDraftList() {
     const list = $('draftList');
+    if (!list) return; // qr 页无添加商品弹窗
     list.innerHTML = '';
     drafts.forEach(function (p, i) {
       list.appendChild(buildProductCard(p, i,
@@ -1022,6 +1036,7 @@
   }
 
   function openQuickAdd() {
+    if (!$('modalAdd')) return; // qr 页无添加商品弹窗
     drafts = [emptyDraft()];
     renderDraftList();
     openModal($('modalAdd'));
@@ -1062,8 +1077,11 @@
     saveState();
     renderProductList();
     rebuildSlides(true);
-    const inputs = $('productList').querySelectorAll('.p-card:last-child input[type="text"]');
-    if (inputs[0]) inputs[0].focus();
+    const plist = $('productList');
+    if (plist) {
+      const inputs = plist.querySelectorAll('.p-card:last-child input[type="text"]');
+      if (inputs[0]) inputs[0].focus();
+    }
   }
 
   // ---------- 幻灯片 ----------
@@ -1072,76 +1090,90 @@
     slide.className = 'slide';
     const tag = window.TMPLRender.buildTag(window.TMPLRender.tplById(state.templateId), product);
 
-    // 价签左上角序号角标
-    const num = document.createElement('div');
-    num.className = 'ptag-badge';
-    num.textContent = i + 1;
-    tag.appendChild(num);
+    // 价签右上角操作按钮组（编辑 + 删除）—— QR 模式点卡片各区域直接编辑，无需按钮
+    if (currentMode !== 'qr') {
+      const ops = document.createElement('div');
+      ops.className = 'ptag-ops';
 
-    // 价签右上角操作按钮组（编辑 + 删除）
-    const ops = document.createElement('div');
-    ops.className = 'ptag-ops';
+      // 编辑按钮（铅笔 SVG）
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'ptag-edit';
+      edit.title = '编辑这条商品';
+      edit.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>';
+      edit.addEventListener('click', function (e) {
+        e.stopPropagation();
+        state.index = i;
+        openEditOne(i);
+      });
+      ops.appendChild(edit);
 
-    // 编辑按钮（铅笔 SVG）
-    const edit = document.createElement('button');
-    edit.type = 'button';
-    edit.className = 'ptag-edit';
-    edit.title = '编辑这条商品';
-    edit.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>';
-    edit.addEventListener('click', function (e) {
-      e.stopPropagation();
-      state.index = i;
-      openEditOne(i);
-    });
+      // 删除按钮（QR 单牌模式无删除入口）
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'ptag-del';
+      del.textContent = '×';
+      del.title = '删除这条商品';
+      del.addEventListener('click', function (e) {
+        e.stopPropagation();
+        deleteProduct(i);
+      });
+      ops.appendChild(del);
 
-    // 删除按钮
-    const del = document.createElement('button');
-    del.type = 'button';
-    del.className = 'ptag-del';
-    del.textContent = '×';
-    del.title = '删除这条商品';
-    del.addEventListener('click', function (e) {
-      e.stopPropagation();
-      deleteProduct(i);
-    });
-
-    ops.appendChild(edit);
-    ops.appendChild(del);
-    tag.appendChild(ops);
+      tag.appendChild(ops);
+    }
     slide.appendChild(tag);
     return slide;
   }
 
-  /** 打开单条商品编辑弹窗 —— 只显示这一条商品，点"保存"才生效，取消/关闭则丢弃 */
+  /**
+   * 打开单条编辑弹窗。focus 指定只编辑哪个字段：
+   * 'name' / 'qr' / 'slogan' —— 单字段编辑；不传 —— 全部字段（铅笔按钮）
+   */
   let editOneIdx = -1;
   let editOneDraft = null;
-  function openEditOne(idx) {
+  function openEditOne(idx, focus) {
     const p = state.products[idx];
     if (!p) return;
     editOneIdx = idx;
     editOneDraft = { name: p.name, price: p.price, unit: p.unit, qr: p.qr || '', slogan: p.slogan || '' };
     const isQr = currentMode === 'qr';
     const m = modeConfig(currentMode);
-    $('editOneTitle').textContent = isQr ? m.editTitle : '编辑商品';
-    $('editOneNameLabel').textContent = isQr ? '店铺名称' : '商品名称';
     $('editOneName').placeholder = isQr ? '例如：张记水果店' : '例如：新鲜蔬菜';
-    $('editOnePriceRow').classList.toggle('hidden', isQr);
+    // 价格行/单位槽为 price 页节点，qr 页已删除，存在才操作
+    const priceRow = $('editOnePriceRow');
+    if (priceRow) priceRow.classList.toggle('hidden', isQr);
     $('editOneQrRow').classList.toggle('hidden', !isQr);
     $('editOneSloganRow').classList.toggle('hidden', !isQr);
-    $('editOneBadge').textContent = '第 ' + (idx + 1) + ' 条';
+    // 单字段模式：只显示对应区域，标题也跟着变
+    if (isQr && focus) {
+      $('editOneNameField').classList.toggle('hidden', focus !== 'name');
+      $('editOneQrRow').classList.toggle('hidden', focus !== 'qr');
+      $('editOneSloganRow').classList.toggle('hidden', focus !== 'slogan');
+      $('editOneTitle').textContent = { name: '编辑店铺名称', qr: '上传二维码', slogan: '编辑宣传口号' }[focus];
+    } else {
+      $('editOneNameField').classList.remove('hidden');
+      $('editOneTitle').textContent = isQr ? m.editTitle : '编辑商品';
+    }
     $('editOneName').value = editOneDraft.name;
-    $('editOnePrice').value = editOneDraft.price;
+    const priceInputEl = $('editOnePrice');
+    if (priceInputEl) priceInputEl.value = editOneDraft.price;
     const slot = $('editOneUnitSlot');
-    slot.innerHTML = '';
-    slot.appendChild(buildUnitField(editOneDraft));
+    if (slot) {
+      slot.innerHTML = '';
+      slot.appendChild(buildUnitField(editOneDraft));
+    }
     if (isQr) {
+      renderEditOneSloganList();
       refreshEditOneQr();
       refreshEditOneSlogan();
     }
     $('editOneNameCount').textContent = (editOneDraft.name || '').length + ' / 15';
     $('editOneNameClear').classList.toggle('hidden', !(editOneDraft.name || '').length);
     openModal($('modalEditOne'));
-    requestAnimationFrame(function () { $('editOneName').focus(); });
+    requestAnimationFrame(function () {
+      if (focus === 'name') $('editOneName').focus();
+    });
   }
 
   /** 编辑弹窗内二维码字段的可视状态刷新 */
@@ -1151,16 +1183,59 @@
     if (has) img.src = editOneDraft.qr;
     else img.removeAttribute('src');
     img.classList.toggle('hidden', !has);
-    $('editOneQrTxt').textContent = has ? '已上传 · 点击更换' : '＋ 上传二维码图片';
+    const box = document.querySelector('#editOneQrRow .eo-qr-box');
+    if (box) box.classList.toggle('has-img', has);
     $('editOneQrDel').classList.toggle('hidden', !has);
   }
 
-  /** 编辑弹窗内口号字段的可视状态刷新 */
+  /** 编辑弹窗内口号字段的可视状态刷新：输入框值 + 预设列表激活态 */
   function refreshEditOneSlogan() {
     const v = editOneDraft ? editOneDraft.slogan : '';
-    const btn = $('editOneSlogan');
-    btn.textContent = sloganFieldText(v);
-    btn.classList.toggle('has-value', !!v);
+    const inp = $('editOneSloganInput');
+    if (inp && document.activeElement !== inp) inp.value = v || '';
+    const list = $('editOneSloganList');
+    if (list) {
+      list.querySelectorAll('button').forEach(function (b) {
+        b.classList.toggle('active', b.dataset.v === v);
+      });
+    }
+  }
+
+  function isSloganPreset(v) {
+    if (!v) return false;
+    const pool = currentMode === 'qr'
+      ? ((window.TMPL_QR_SLOGAN_POOLS || {})[(state.industry || 'common')]
+        || (window.TMPL_QR_SLOGAN_POOLS || {}).common || [])
+      : [];
+    return pool.indexOf(v) >= 0;
+  }
+
+  function getSloganPool() {
+    const p = (window.TMPL_QR_SLOGAN_POOLS || {});
+    return p[state.industry] || p.common || [];
+  }
+
+  function renderEditOneSloganList() {
+    const list = $('editOneSloganList');
+    if (!list) return;
+    const pool = getSloganPool();
+    list.innerHTML = '';
+    pool.forEach(function (s) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = s;
+      b.dataset.v = s;
+      b.addEventListener('click', function () {
+        if (editOneDraft) {
+          editOneDraft.slogan = s;
+          refreshEditOneSlogan();
+          if (isSloganPreset(s)) {
+            b.classList.add('active');
+          }
+        }
+      });
+      list.appendChild(b);
+    });
   }
 
   /** 构建"空白模板预览"slide —— 只有背景，中间放两个操作按钮 */
@@ -1207,45 +1282,21 @@
   // ---------- 站点加载优化：按需加载 ----------
   // 模板 CSS 按需加载：HTML 不再引入全部 202 个模板样式表（首屏少 200 个请求），
   // 用到哪个（当前模板 / 打开模板库时的当前行业）才动态插入 <link>
-  // 模式隔离：价格模式用 <模板号>.css，二维码模式用 <模板号>.qr.css（独立文件互不影响）；
-  // 二维码样式表不存在时回退加载价格模板的默认样式（写回后生成 .qr.css，此后完全独立）
-  const tplCssReady = {};   // 'mode:tplId' -> true 样式表已就绪
-  const tplCssWaiter = {};  // 'mode:tplId' -> Promise 防止重复插入
-  function tplCssUrl(tplId, qr) {
-    return 'assets/css/templates/' + tplId + (qr ? '.qr' : '') + '.css?v=' + (window.TMPL_CSS_V || 1);
-  }
+  const tplCssReady = {};   // tplId -> true 样式表已就绪
+  const tplCssWaiter = {};  // tplId -> Promise 防止重复插入
   function ensureTemplateCss(tplId) {
-    const key = currentMode + ':' + tplId;
-    if (tplCssReady[key]) return Promise.resolve();
-    if (!tplCssWaiter[key]) {
-      // 8 秒兜底：任何情况下都不能让模板库因单个 CSS 请求挂起而永远转圈
-      tplCssWaiter[key] = new Promise(function (resolve) { setTimeout(resolve, 8000); });
-      const core = new Promise(function (resolve) {
+    if (tplCssReady[tplId]) return Promise.resolve();
+    if (!tplCssWaiter[tplId]) {
+      tplCssWaiter[tplId] = new Promise(function (resolve) {
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = tplCssUrl(tplId, currentMode === 'qr');
-        if (window.TLOG) TLOG('[CSS] 请求 ' + link.href.split('?')[0] + ' (' + currentMode + ':' + tplId + ')');
-        const done = function (how) {
-          if (window.TLOG) TLOG('[CSS] ' + how + ' ' + link.href.split('?')[0]);
-          tplCssReady[key] = true; resolve();
-        };
-        if (currentMode === 'qr') {
-          // 二维码独立样式表 404 → 回退到价格模板默认样式；仍失败也放行不卡流程
-          link.onerror = function () {
-            if (window.TLOG) TLOG('[CSS] ' + link.href.split('?')[0] + ' 不存在，回退默认样式');
-            link.onerror = function () { done('回退也失败(放行)'); };
-            link.onload = function () { done('回退就绪') };
-            link.href = tplCssUrl(tplId, false);
-          };
-        } else {
-          link.onerror = function () { done('失败(放行)'); }; // 失败也放行，不卡流程
-        }
-        link.onload = function () { done('就绪'); };
+        link.href = 'assets/css/templates/' + tplId + '.css?v=' + (window.TMPL_CSS_V || 1);
+        link.onload = function () { tplCssReady[tplId] = true; resolve(); };
+        link.onerror = function () { resolve(); }; // 失败也放行，不卡流程
         document.head.appendChild(link);
       });
-      tplCssWaiter[key] = Promise.race([core, tplCssWaiter[key]]);
     }
-    return tplCssWaiter[key];
+    return tplCssWaiter[tplId];
   }
   function ensureTemplateCssAll(ids) {
     return Promise.all(ids.map(ensureTemplateCss));
@@ -1301,8 +1352,8 @@
     const idx = keepIndex ? Math.min(state.index, state.products.length - 1) : state.index;
     slides.innerHTML = '';
     state.products.forEach(function (p, i) { slides.appendChild(buildSlide(p, i)); });
-    slides.appendChild(buildEmptySlide()); // 末尾始终追加空模板卡
-    state.index = Math.min(Math.max(0, idx), state.products.length); // 允许 index 指向空模板
+    if (currentMode !== 'qr') slides.appendChild(buildEmptySlide()); // 空模板卡：QR 单牌模式跳过
+    state.index = Math.min(Math.max(0, idx), currentMode === 'qr' ? 0 : state.products.length);
     renderDots();
     updateSide();
     saveState();
@@ -1310,6 +1361,7 @@
   }
 
   function renderDots() {
+    if (!dots) return; // QR 单牌模式无分页点
     dots.innerHTML = '';
     state.products.forEach(function (_, i) {
       const d = document.createElement('button');
@@ -1320,7 +1372,7 @@
       dots.appendChild(d);
     });
     // 空模板圆点（单独样式）
-    if (state.products.length) {
+    if (state.products.length && currentMode !== 'qr') {
       const ed = document.createElement('button');
       ed.type = 'button';
       ed.className = 'dot dot-empty' + (state.index === state.products.length ? ' active' : '');
@@ -1365,54 +1417,61 @@
   }
 
   function goTo(i, instant) {
-    const maxIdx = state.products.length; // 最后一张是 empty slide
+    if (currentMode === 'qr') i = 0; // QR 单牌模式固定 index
+    const maxIdx = currentMode === 'qr' ? 0 : state.products.length; // 最后一张是 empty slide（QR 跳过）
     state.index = Math.max(0, Math.min(i, maxIdx));
     layoutSlides(instant);
     // 更新 dot active（商品 + 空模板）
-    const dotsAll = dots.querySelectorAll('.dot');
-    dotsAll.forEach(function (d, di) {
-      d.classList.toggle('active', di === state.index);
-    });
+    if (dots) {
+      const dotsAll = dots.querySelectorAll('.dot');
+      dotsAll.forEach(function (d, di) {
+        d.classList.toggle('active', di === state.index);
+      });
+    }
     updatePageInfo();
     updateSide();
   }
 
   function updatePageInfo() {
+    if (!pageInfo && !btnPrev && !btnNext) return; // QR 单牌模式无这些元素
     const isEmpty = state.index >= state.products.length;
-    if (isEmpty) {
-      pageInfo.textContent = '模板预览 · ' + window.TMPLRender.tplById(state.templateId).title;
-    } else {
-      const p = state.products[state.index];
-      pageInfo.textContent = (state.index + 1) + ' / ' + state.products.length + ' · ' + (p ? p.name : '');
+    if (pageInfo) {
+      if (isEmpty) {
+        pageInfo.textContent = '模板预览 · ' + window.TMPLRender.tplById(state.templateId).title;
+      } else {
+        const p = state.products[state.index];
+        pageInfo.textContent = (state.index + 1) + ' / ' + state.products.length + ' · ' + (p ? p.name : '');
+      }
     }
-    btnPrev.disabled = state.index <= 0;
-    btnNext.disabled = state.index >= state.products.length; // 允许翻到最后（empty）
+    if (btnPrev) btnPrev.disabled = state.index <= 0;
+    if (btnNext) btnNext.disabled = state.index >= state.products.length; // 允许翻到最后（empty）
   }
 
   // ---------- 尺寸（A4 比例 + --mm 变量） ----------
   function sizeStage() {
     const isMobile = window.innerWidth <= 768;
+    const isQR = currentMode === 'qr';
     const W = stage.clientWidth;
     const H = stage.clientHeight;
 
     // 固定元素占用的水平空间
-    //   手机端：翻页按钮直接叠在侧卡上（absolute 定位），只预留极小空间
+    //   QR 单牌模式无翻页按钮 → 不预留
     const navBtnSize = isMobile ? 44 : 50;
     const navMargin = isMobile ? 4 : 10;
-    const navTotal = isMobile ? 8 : (navBtnSize + navMargin) * 2;
+    const navTotal = isQR ? 0 : (isMobile ? 8 : (navBtnSize + navMargin) * 2);
 
     // 两侧露出小卡占用的水平空间
-    //   相邻卡 translateX(side1%) scale(0.8) ≈ side1% * 0.8
-    //   手机端 side1 只露窄边（见 layoutSlides），主卡尽量放大
-    const sidePct = isMobile ? 0.22 * 0.8 : 0.72 * 0.8; // 相邻卡
-    //   两侧都有 → 2 * sidePct
+    //   QR 单牌模式无侧卡 → 不预留
+    const sidePct = isQR ? 0 : (isMobile ? 0.22 * 0.8 : 0.72 * 0.8);
     const sideSpacePct = sidePct * 2;
 
     // frameW 必须满足：navTotal + frameW * (1 + sideSpacePct) <= W
     // → frameW <= (W - navTotal) / (1 + sideSpacePct)
-    const availW = Math.max(120, (W - navTotal) / (1 + sideSpacePct));
-    // 垂直方向：底部圆点/操作栏为浮层，手机端少留一点
-    const availH = Math.max(150, H - (isMobile ? 70 : 128));
+    // QR 单牌模式给卡片两边留一点呼吸空间（每侧 40px）
+    const qrPadW = isQR ? 80 : 0;
+    const availW = Math.max(120, (W - navTotal - qrPadW) / (1 + sideSpacePct));
+    // 垂直方向：QR 单牌模式也不需要底部浮层预留
+    const availH = isQR ? Math.max(150, H) : Math.max(150, H - (isMobile ? 70 : 128));
 
     // A4 比例约束
     let frameH = Math.min(availH, (availW * 297) / 210);
@@ -1872,6 +1931,7 @@
 
     // 按住标题栏拖动面板，避免挡住预览区
     const panel = $('debugPanel');
+    panel.classList.remove('hidden'); // URL 参数进入时自动显示
     const head = $('dbgHead');
     let drag = null;
     head.addEventListener('pointerdown', function (e) {
@@ -1955,7 +2015,7 @@
         showToast('CSS 为空，拒绝写回（请先在面板调整参数生成 CSS，再写回文件）');
         return;
       }
-      const tpl = dbgTag.dataset.tpl + (currentMode === 'qr' ? '.qr' : ''); // 二维码模式写 .qr.css，与价格模板互不影响
+      const tpl = dbgTag.dataset.tpl;
       fetch(dbgApiUrl(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1963,7 +2023,7 @@
       }).then(function (r) { return r.json(); }).then(function (res) {
         if (res.ok) {
           // 覆盖成功后清掉该模板的 localStorage 调试覆盖，保证屏幕显示与 CSS 文件一致
-          delete window.TMPL_DEBUG_OVERRIDES[dbgTag.dataset.tpl];
+          delete window.TMPL_DEBUG_OVERRIDES[tpl];
           saveDebugOverrides();
           showToast('已覆盖 ' + res.file + '，页面自动刷新…');
           // dev-server 已同步 bump 该模板 CSS 的 ?v= 版本号；
@@ -2079,7 +2139,7 @@
         fetch(dbgApiUrl(), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ tpl: id + (currentMode === 'qr' ? '.qr' : ''), css: cssFor }) // 同模式内同步（.qr 后缀与写回一致）
+          body: JSON.stringify({ tpl: id, css: cssFor })
         }).then(function (r) { return r.json(); }).then(function (res) {
           res.ok ? done++ : fail++;
           check();
@@ -2260,6 +2320,7 @@
 
   // ---------- 商品管理弹窗 ----------
   function openManage() {
+    if (!$('modalProducts')) return; // qr 页无商品管理弹窗
     renderProductList();
     openModal($('modalProducts'));
   }
@@ -2267,28 +2328,33 @@
   // ---------- 删除确认弹窗（替代系统 confirm） ----------
   let confirmAction = null;
   function confirmDialog(msg, onOk) {
-    $('confirmMsg').textContent = msg;
+    const msgEl = $('confirmMsg');
+    if (msgEl) msgEl.textContent = msg;
+    const mc = $('modalConfirm');
+    if (!mc) return; // qr 页无删除确认弹窗
     confirmAction = onOk;
-    openModal($('modalConfirm'));
+    openModal(mc);
   }
 
   // ---------- 事件绑定 ----------
   function bindEvents() {
-    // 添加商品 / 商品管理
-    $('btnAddQuick').addEventListener('click', openQuickAdd);
-    $('btnManage').addEventListener('click', openManage);
+    // 添加商品 / 商品管理（QR 单牌模式无这些按钮）
+    const btnAQ = $('btnAddQuick'); if (btnAQ) btnAQ.addEventListener('click', openQuickAdd);
+    const bManage = $('btnManage'); if (bManage) bManage.addEventListener('click', openManage);
     // 顶栏模式徽标：重新打开模式选择层（拆分后的独立页已移除该按钮）
     const modeSwitchBtn = $('btnModeSwitch');
     if (modeSwitchBtn) modeSwitchBtn.addEventListener('click', showModeSelect);
-    // 弹窗内新增一条草稿卡片
-    $('btnAddDraft').addEventListener('click', function () {
+    // 弹窗内新增一条草稿卡片（qr 页无添加商品弹窗）
+    const bAddDraft = $('btnAddDraft');
+    if (bAddDraft) bAddDraft.addEventListener('click', function () {
       drafts.push(emptyDraft());
       renderDraftList();
       const inputs = $('draftList').querySelectorAll('.p-card:last-child input[type="text"]');
       if (inputs[0]) inputs[0].focus();
     });
     // 保存：保存草稿并关闭弹窗
-    $('qaConfirm').addEventListener('click', function () {
+    const qaConfirmBtn = $('qaConfirm');
+    if (qaConfirmBtn) qaConfirmBtn.addEventListener('click', function () {
       const n = saveDrafts();
       if (n) {
         closeModal($('modalAdd'));
@@ -2296,19 +2362,22 @@
       }
     });
     // 商品管理：先保存，再打开管理弹窗
-    $('qaManage').addEventListener('click', function () {
+    const qaManageBtn = $('qaManage');
+    if (qaManageBtn) qaManageBtn.addEventListener('click', function () {
       const n = saveDrafts();
       if (n) showToast('已添加 ' + n + ' 条商品');
       closeModal($('modalAdd'));
       openManage();
     });
 
-    // 删除确认弹窗
-    $('confirmOk').addEventListener('click', function () {
+    // 删除确认弹窗（qr 页无该弹窗）
+    const confirmOkBtn = $('confirmOk');
+    if (confirmOkBtn) confirmOkBtn.addEventListener('click', function () {
       closeModal($('modalConfirm'));
       if (confirmAction) { const fn = confirmAction; confirmAction = null; fn(true); }
     });
-    $('confirmCancel').addEventListener('click', function () {
+    const confirmCancelBtn = $('confirmCancel');
+    if (confirmCancelBtn) confirmCancelBtn.addEventListener('click', function () {
       confirmAction = null;
       closeModal($('modalConfirm'));
     });
@@ -2324,8 +2393,11 @@
       openModal($('modalIndustry'));
     });
 
-    // 弹窗关闭
-    ['modalIndustry', 'modalTemplate', 'modalAdd', 'modalProducts', 'modalEditOne', 'modalConfirm'].forEach(function (id) { bindModalDismiss($(id)); });
+    // 弹窗关闭（qr 页已删的弹窗节点自动跳过）
+    ['modalIndustry', 'modalTemplate', 'modalAdd', 'modalProducts', 'modalEditOne', 'modalConfirm'].forEach(function (id) {
+      const el = $(id);
+      if (el) bindModalDismiss(el);
+    });
 
     // 单条编辑弹窗：编辑的是草稿副本，点"保存"才写回
     const nameInput = $('editOneName');
@@ -2348,19 +2420,23 @@
       nameInput.focus();
     });
 
-    // ==================== 单条编辑弹窗接线 ====================
+    // ==================== 单条编辑弹窗接线（价格/单位相关仅 price 页存在） ====================
     const unitSlot = $('editOneUnitSlot');
-    priceInput.addEventListener('click', function () {
-      openNumKey(priceInput, function (v) {
-        if (editOneDraft) { editOneDraft.price = v; priceInput.value = v; }
+    if (priceInput) {
+      priceInput.addEventListener('click', function () {
+        openNumKey(priceInput, function (v) {
+          if (editOneDraft) { editOneDraft.price = v; priceInput.value = v; }
+        });
       });
-    });
-    priceInput.addEventListener('keydown', function (e) { e.preventDefault(); }); // 只允许键盘按钮输入
-    unitSlot.addEventListener('click', function () {
-      openUnitKey(unitSlot, function (u) {
-        applyUnit(unitSlot, editOneDraft, u);
+      priceInput.addEventListener('keydown', function (e) { e.preventDefault(); }); // 只允许键盘按钮输入
+    }
+    if (unitSlot) {
+      unitSlot.addEventListener('click', function () {
+        openUnitKey(unitSlot, function (u) {
+          applyUnit(unitSlot, editOneDraft, u);
+        });
       });
-    });
+    }
 
 
     $('editOneCancel').addEventListener('click', function () {
@@ -2402,38 +2478,65 @@
       refreshEditOneQr();
     });
 
-    // 编辑弹窗：口号选择（qr 模式）
-    $('editOneSlogan').addEventListener('click', function () {
-      openSloganKey($('editOneSlogan'), function (v) {
+    // 口号自定义输入（点击预设选项也会同步到输入框）
+    const slogInp = $('editOneSloganInput');
+    if (slogInp) {
+      slogInp.addEventListener('input', function () {
         if (!editOneDraft) return;
+        const v = slogInp.value.trim();
         editOneDraft.slogan = v;
         refreshEditOneSlogan();
       });
+    }
+    // 口号随机
+    $('editOneSloganRandom').addEventListener('click', function () {
+      if (!editOneDraft) return;
+      const pool = getSloganPool();
+      editOneDraft.slogan = pool[Math.floor(Math.random() * pool.length)] || '';
+      refreshEditOneSlogan();
+      showToast('已随机选择');
     });
 
-    // 口号弹窗：自定义输入确定
-    $('skCustomOk').addEventListener('click', function () {
+    // 口号弹窗（qr 页已改为弹窗内联列表，仅 price 页保留该节点）
+    const skCustomOkBtn = $('skCustomOk');
+    if (skCustomOkBtn) skCustomOkBtn.addEventListener('click', function () {
       const v = $('skCustomInput').value.trim();
       if (!v) { showToast('请输入口号内容'); return; }
       if (skApply) { const fn = skApply; skApply = null; fn(v); }
       hideSloganKey();
     });
-    // 口号弹窗：不固定（每次渲染随机取一条）
-    $('skRandom').addEventListener('click', function () {
+    const skRandomBtn = $('skRandom');
+    if (skRandomBtn) skRandomBtn.addEventListener('click', function () {
       if (skApply) { const fn = skApply; skApply = null; fn(''); }
       hideSloganKey();
     });
+
+    // 价格清空按钮（价格模式可见，QR 模式价格行隐藏但按钮不触发）
+    const priceClear = $('editOnePriceClear');
+    if (priceClear) {
+      priceClear.addEventListener('click', function () {
+        if (!editOneDraft) return;
+        editOneDraft.price = '';
+        priceInput.value = '';
+        priceClear.classList.add('hidden');
+        priceInput.focus();
+      });
+      priceInput.addEventListener('input', function () {
+        priceClear.classList.toggle('hidden', !priceInput.value.length);
+      });
+    }
 
     // 裁剪层：确定 / 取消
     $('cropConfirm').addEventListener('click', cropConfirm);
     $('cropCancel').addEventListener('click', cropCancel);
 
-    // 新增商品卡片
-    $('btnAddProduct').addEventListener('click', appendNewProduct);
+    // 新增商品卡片（qr 页无商品管理弹窗）
+    const bAddProduct = $('btnAddProduct');
+    if (bAddProduct) bAddProduct.addEventListener('click', appendNewProduct);
 
     // 幻灯片
-    btnPrev.addEventListener('click', function () { goTo(state.index - 1); });
-    btnNext.addEventListener('click', function () { goTo(state.index + 1); });
+    if (btnPrev) btnPrev.addEventListener('click', function () { goTo(state.index - 1); });
+    if (btnNext) btnNext.addEventListener('click', function () { goTo(state.index + 1); });
     // 触屏手势：左右滑动切换价签（手机端）
     let touchX = null, touchY = null;
     stage.addEventListener('touchstart', function (e) {
@@ -2460,7 +2563,7 @@
     // 导出
     // 站点加载优化：导出库（jszip/html2canvas/jspdf）首次点下载时才加载
     $('btnPng').addEventListener('click', function () { ensureExportLibs().then(exportPng).catch(function () { showToast('导出组件加载失败，请检查网络'); }); });
-    $('btnZip').addEventListener('click', function () { ensureExportLibs().then(exportAllZip).catch(function () { showToast('导出组件加载失败，请检查网络'); }); });
+    const bZip = $('btnZip'); if (bZip) bZip.addEventListener('click', function () { ensureExportLibs().then(exportAllZip).catch(function () { showToast('导出组件加载失败，请检查网络'); }); });
     $('btnPdf').addEventListener('click', function () { ensureExportLibs().then(exportPdf).catch(function () { showToast('导出组件加载失败，请检查网络'); }); });
 
     // 尺寸监听
@@ -2469,11 +2572,26 @@
     } else {
       window.addEventListener('resize', sizeStage);
     }
+
+    // QR 模式：点卡片上的名称/二维码/口号 → 弹编辑弹窗
+    // 注意：debug 模式（?css=admin）下 initDebug 会绑定自己的 slides click handler 优先拦截
+    slides.addEventListener('click', function (e) {
+      if (currentMode !== 'qr' || DEBUG_MODE) return;
+      const tag = e.target.closest('.ptag');
+      if (!tag || !stage.contains(tag)) return;
+      // 避免点击右上角编辑按钮触发
+      if (e.target.closest('.ptag-edit')) return;
+      // 按点击区域分发：点名字只编辑名字，点二维码只传图，点口号只改口号
+      let focus = null;
+      if (e.target.closest('.ptag-name')) focus = 'name';
+      else if (e.target.closest('.ptag-qr')) focus = 'qr';
+      else if (e.target.closest('.ptag-slogan')) focus = 'slogan';
+      if (focus) openEditOne(0, focus);
+    });
   }
 
   // ---------- 启动 ----------
   function init() {
-    if (window.TLOG) TLOG('[init] 开始 fixed=' + (FIXED_MODE || '(无)') + ' UA=' + navigator.userAgent.slice(0, 60));
     bindEvents();
     if (DEBUG_MODE) initDebug();
     // 模式：入口页拆分后带 ?mode= 参数进入固定模式；无参数时按旧逻辑（记忆/弹选择层）
@@ -2484,21 +2602,18 @@
       if (savedMode) applyMode(savedMode, false);
       else showModeSelect();
     }
-    if (window.TLOG) TLOG('[init] 模式=' + currentMode + ' 模板表=' + (window.TMPL_TEMPLATES || []).length + ' 渲染引擎=' + (window.TMPLRender ? 'ok' : '缺失'));
     applyModeText();
     const restored = loadState();
     if (!state.products.length) state.products = [defaultProduct()];
+    if (currentMode === 'qr' && state.products.length > 1) state.products = state.products.slice(0, 1);
     booted = true;
     if (!state.products.length) state.products = [defaultProduct()];
     rebuildSlides(true);
-    if (window.TLOG) TLOG('[init] 状态' + (restored ? '已载入' : '为默认') + ' 模板=' + state.templateId + ' 商品数=' + state.products.length);
     renderProductList();
     window.TMPLRender.ensureFonts().then(function () {
-      if (window.TLOG) TLOG('[init] 字体就绪');
       sizeStage();
       sizeModalTags(); // 字体就绪后刷新模板库缩略图的字号自适应
     });
-    if (window.TLOG) TLOG('[init] 完成');
 
     if (!restored) {
       // 首次访问：弹窗引导 选行业 → 选模板

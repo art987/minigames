@@ -24,7 +24,7 @@
   gap: calc(var(--mm) * 7);
 }
 [data-tpl="B16"] .ptag-num {
-  color: #5a3a20;
+  color: #b11616;
   font-family: var(--font-douyin);
   font-size: calc(var(--mm) * 67.6);
   font-weight: 400;

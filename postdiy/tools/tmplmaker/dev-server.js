@@ -88,17 +88,19 @@ function mergeCss(file, tpl, incoming) {
     }
   }
   fs.writeFileSync(file, text);
-  // 关键：同步 bump price-maker.html 里的全局模板 CSS 版本号（TMPL_CSS_V）。
-  // 模板样式表现在是按需动态加载，URL 里统一用 ?v=TMPL_CSS_V；
-  // Trae 内置浏览器等按 URL 缓存 CSS（无视 no-store），v 号不变就会一直用旧缓存。
+  // 关键：同步 bump 两个入口页里的全局模板 CSS 版本号（TMPL_CSS_V）。
+  // 模板样式现在是按需动态加载，URL 里统一用 ?v=TMPL_CSS_V；
+  // Trae 内置浏览器等按 URL 缓存 CSS（无视 no-cache），v 号不变就会一直用旧缓存。
   try {
-    const htmlPath = path.join(ROOT, 'price-maker.html');
-    let html = fs.readFileSync(htmlPath, 'utf8');
-    const vre = /(window\.TMPL_CSS_V\s*=\s*)(\d+)/;
-    if (vre.test(html)) {
-      html = html.replace(vre, function (m, p1, p2) { return p1 + (Number(p2) + 1); });
-      fs.writeFileSync(htmlPath, html);
-    }
+    ['price-maker.html', 'qr-maker.html'].forEach(function (name) {
+      const htmlPath = path.join(ROOT, name);
+      let html = fs.readFileSync(htmlPath, 'utf8');
+      const vre = /(window\.TMPL_CSS_V\s*=\s*)(\d+)/;
+      if (vre.test(html)) {
+        html = html.replace(vre, function (m, p1, p2) { return p1 + (Number(p2) + 1); });
+        fs.writeFileSync(htmlPath, html);
+      }
+    });
   } catch (e) { /* 版本号 bump 失败不影响写回 */ }
   return { replaced: replaced, appended: appended };
 }
@@ -127,8 +129,7 @@ const server = http.createServer(function (req, res) {
       try {
         const data = JSON.parse(body);
         const tpl = String(data.tpl || '');
-        // 价格模板：<模板号>.css；二维码独立模板：<模板号>.qr.css（与价格互不影响）
-        if (!/^[A-Za-z]{1,3}\d{1,3}(\.qr)?$/.test(tpl)) throw new Error('非法模板号: ' + tpl);
+        if (!/^[A-Za-z]{1,3}\d{1,3}$/.test(tpl)) throw new Error('非法模板号: ' + tpl);
         if (!data.css || typeof data.css !== 'string') throw new Error('css 内容为空');
         const file = path.join(TPL_DIR, tpl + '.css');
         if (path.dirname(file) !== TPL_DIR) throw new Error('路径非法');

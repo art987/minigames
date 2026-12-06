@@ -16,7 +16,7 @@
 
 [data-tpl="G28"] .ptag-price {
   left: calc(var(--mm) * 15);
-  top: calc(var(--mm) * 116.5);
+  top: calc(var(--mm) * 97.5);
   width: calc(var(--mm) * 180);
   height: calc(var(--mm) * 80);
   gap: calc(var(--mm) * 7);
@@ -24,7 +24,7 @@
 
 [data-tpl="G28"] .ptag-num {
   color: #f1ec4b;
-  font-family: var(--font-douyin);
+  font-family: var(--font-slimjoe);
   font-size: calc(var(--mm) * 64.8);
   font-weight: 400;
   padding-left: calc(var(--mm) * 0);

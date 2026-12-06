@@ -4,14 +4,16 @@
 
 [data-tpl="V06"] .ptag-name {
   left: calc(var(--mm) * 35);
-  top: calc(var(--mm) * 86);
+  top: calc(var(--mm) * 68.5);
   width: calc(var(--mm) * 140);
-  height: calc(var(--mm) * 22);
+  height: calc(var(--mm) * 59.4);
   color: #e8d9a8;
   font-family: var(--font-serif);
   font-size: calc(var(--mm) * 21);
   font-weight: 700;
   letter-spacing: calc(var(--mm) * 3);
+  padding-left: calc(var(--mm) * 0);
+  padding-right: calc(var(--mm) * 0);
 }
 
 [data-tpl="V06"] .ptag-price {
@@ -26,12 +28,16 @@
   font-family: var(--font-douyin);
   font-size: calc(var(--mm) * 42.5);
   font-weight: 400;
+  padding-left: calc(var(--mm) * 0);
+  padding-right: calc(var(--mm) * 0);
 }
 [data-tpl="V06"] .ptag-unit {
   color: #ecdcbc;
   font-family: var(--font-serif);
   font-size: calc(var(--mm) * 9.5);
   font-weight: 700;
+  padding-left: calc(var(--mm) * 0);
+  padding-right: calc(var(--mm) * 0);
 }
 
 [data-tpl="V06"] .ptag-slogan {
@@ -43,6 +49,8 @@
   font-family: var(--font-serif);
   font-size: calc(var(--mm) * 8.5);
   font-weight: 400;
+  padding-left: calc(var(--mm) * 0);
+  padding-right: calc(var(--mm) * 0);
 }
 
 [data-tpl="V06"] .ptag-qr {

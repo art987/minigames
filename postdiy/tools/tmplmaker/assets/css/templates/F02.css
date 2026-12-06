@@ -1,9 +1,9 @@
 /* 模板 F02（水果）— 默认占位样式，后续可调整 */
 [data-tpl="F02"] .ptag-name {
   left: calc(var(--mm) * 15);
-  top: calc(var(--mm) * 100.5);
+  top: calc(var(--mm) * 83);
   width: calc(var(--mm) * 180);
-  height: calc(var(--mm) * 24);
+  height: calc(var(--mm) * 59.4);
   color: #1d0907;
   font-family: var(--font-kai);
   font-size: calc(var(--mm) * 17.1);
