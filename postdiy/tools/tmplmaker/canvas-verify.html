@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>小程序渲染器几何验证</title>
+<style>
+  body { background:#1e1e1e; color:#fff; font-family:sans-serif; margin:0; padding:16px; }
+  .row { display:flex; gap:16px; flex-wrap:wrap; }
+  canvas { background:#fff; box-shadow:0 8px 24px rgba(0,0,0,.4); }
+  .lbl { font-size:14px; margin:8px 0 4px; }
+</style>
+</head>
+<body>
+<h3>小程序渲染器移植验证（与网页 DOM 对照）</h3>
+<div id="out">加载中…</div>
+<script>
+const TAG_W_MM = 210, TAG_H_MM = 297
+let M = null
+
+// ---------- 字体 ----------
+async function ensureFonts() {
+  for (const f of Object.values(M.fonts)) {
+    try {
+      const ff = new FontFace(f.family, `url("${f.url}")`)
+      await ff.load()
+      document.fonts.add(ff)
+    } catch (e) { console.warn('font fail', f.family) }
+  }
+}
+
+// ---------- 图片 ----------
+const imgCache = new Map()
+function loadImg(url) {
+  if (imgCache.has(url)) return Promise.resolve(imgCache.get(url))
+  return new Promise((res, rej) => {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => { imgCache.set(url, img); res(img) }
+    img.onerror = rej
+    img.src = url
+  })
+}
+function bgUrl(t) { return t.bg }
+
+// ---------- 样式兜底（与 renderer.ts 一致） ----------
+const NAME_FALLBACK = { left:15, top:63.5, width:180, color:'#333333', 'font-size':17.1, weight:400, font:'kai' }
+const PRICEBOX_FALLBACK = { left:15, top:116.5, width:180, height:80, gap:7 }
+const NUM_FALLBACK = { 'font-size':64.8, color:'#d73333', weight:400, font:'douyin' }
+const UNIT_FALLBACK = { 'font-size':12, color:'#333333', weight:700, font:'serif' }
+const SLOGAN_FALLBACK = { left:0, top:168, width:210, height:14, color:'#6b4423', 'font-size':8.5, weight:400, font:'serif', 'letter-spacing':3, opacity:0.85 }
+const QRBOX_FALLBACK = { left:65, top:102, width:80, height:80 }
+function st(tpl, mode, key) { const g = mode === 'qr' ? tpl.qr : tpl.price; return (g && g[key]) || {} }
+function fam(key) { return (key && M.fonts[key]) ? M.fonts[key].family : 'sans-serif' }
+function setFont(ctx, s, fs) { ctx.font = `${s.weight || 400} ${fs}px "${fam(s.font)}"` }
+function textWidth(ctx, text, ls) {
+  if (!text) return 0
+  let w = 0
+  for (const ch of text) w += ctx.measureText(ch).width
+  return w + ls * [...text].length
+}
+function drawLine(ctx, text, cx, cy, ls) {
+  const chars = [...text]
+  let total = 0
+  const ws = chars.map(ch => { const w = ctx.measureText(ch).width; total += w; return w })
+  total += ls * chars.length
+  let x = cx - total / 2
+  const prev = ctx.textBaseline
+  ctx.textBaseline = 'middle'
+  chars.forEach((ch, i) => { ctx.fillText(ch, x, cy); x += ws[i] + ls })
+  ctx.textBaseline = prev
+}
+function wrapText(ctx, text, ls, maxW) {
+  const chars = [...text]; const lines = []; let cur = ''; let curW = 0
+  for (const ch of chars) {
+    const w = ctx.measureText(ch).width + ls
+    if (cur && curW + w > maxW + 0.5) { lines.push(cur); cur = ch; curW = w } else { cur += ch; curW += w }
+  }
+  if (cur) lines.push(cur)
+  return lines.length ? lines : ['']
+}
+
+// ---------- 绘制块（与修复后的 renderer.ts 逐行一致） ----------
+function drawName(ctx, tpl, mode, mm, H, name) {
+  if (!name) return
+  const s = { ...NAME_FALLBACK, ...st(tpl, mode, 'name') }
+  const boxL = (s.left || 0) * mm, boxT = (s.top || 0) * mm
+  const boxW = (s.width || TAG_W_MM) * mm, boxH = H * 0.2
+  const padL = (s['padding-left'] || 0) * mm, padR = (s['padding-right'] || 0) * mm
+  const innerW = Math.max(1, boxW - padL - padR)
+  const ls = (s['letter-spacing'] || 0) * mm
+  const baseFs = (s['font-size'] || 17.1) * mm
+  const lh = 1.12
+  let fs = baseFs, lines = []
+  for (let guard = 60; guard--;) {
+    setFont(ctx, s, fs)
+    lines = wrapText(ctx, name, ls, innerW)
+    const blockH = lines.length * fs * lh
+    const overW = lines.some(ln => textWidth(ctx, ln, ls) > innerW + 0.5)
+    if (!overW && blockH <= boxH + 0.5) break
+    const min = baseFs * 0.42
+    if (fs <= min) { fs = min; setFont(ctx, s, fs); lines = wrapText(ctx, name, ls, innerW); break }
+    fs = Math.max(min, fs * 0.94)
+  }
+  ctx.fillStyle = s.color || '#333333'
+  const cy = boxT + boxH / 2
+  lines.forEach((ln, i) => {
+    const lineCy = cy + (i - (lines.length - 1) / 2) * fs * lh
+    drawLine(ctx, ln, boxL + padL + innerW / 2, lineCy, ls)
+  })
+}
+
+function drawPrice(ctx, tpl, mm, data) {
+  const priceText = (data.price || '').trim()
+  const boxS = { ...PRICEBOX_FALLBACK, ...st(tpl, 'price', 'priceBox') }
+  const numS = { ...NUM_FALLBACK, ...st(tpl, 'price', 'num') }
+  const unitS = { ...UNIT_FALLBACK, ...st(tpl, 'price', 'unit') }
+  const boxL = (boxS.left || 0) * mm, boxT = (boxS.top || 0) * mm
+  const boxW = (boxS.width || 180) * mm, boxH = (boxS.height || 80) * mm
+  const gap = (boxS.gap != null ? boxS.gap : 7) * mm
+  const unitMargin = 2 * mm
+  const dotIdx = priceText.indexOf('.')
+  const intText = dotIdx >= 0 ? priceText.slice(0, dotIdx) : priceText
+  const decText = dotIdx >= 0 ? priceText.slice(dotIdx) : ''
+  const unitChars = [...(data.unit || '').trim()]
+  const cy = boxT + boxH / 2
+  const baseNumFs = (numS['font-size'] || 64.8) * mm
+  const baseUnitFs = (unitS['font-size'] || 12) * mm
+  const numLs = (numS['letter-spacing'] || 0) * mm
+  const unitLs = (unitS['letter-spacing'] || 0) * mm
+
+  let numFs = baseNumFs, unitW = 0, unitH = 0, numW = 0
+  for (let guard = 60; guard--;) {
+    const unitFs = baseUnitFs * (numFs / baseNumFs)
+    setFont(ctx, numS, numFs)
+    const intW = textWidth(ctx, intText, numLs)
+    setFont(ctx, numS, numFs * 0.5)
+    const decW = decText ? textWidth(ctx, decText, numLs) : 0
+    numW = intW + decW
+    unitW = 0; unitH = 0
+    if (unitChars.length) {
+      setFont(ctx, unitS, unitFs)
+      const cw = Math.max(...unitChars.filter(c => c !== '/').map(c => ctx.measureText(c).width), unitFs * 0.6)
+      unitW = cw + unitLs
+      unitH = unitChars.length * unitFs * 1.15
+    }
+    const totalW = numW + (unitChars.length ? gap + unitMargin + unitW : 0)
+    const fits = totalW <= boxW + 0.5 && Math.max(numFs * 1.2, unitH) <= boxH + 0.5
+    if (fits) break
+    const minNum = baseNumFs * 0.38
+    if (numFs <= minNum) break
+    numFs = Math.max(minNum, numFs * 0.94)
+  }
+
+  const decFs = numFs * 0.5
+  const unitFs = baseUnitFs * (numFs / baseNumFs)
+  setFont(ctx, numS, numFs)
+  const intW = textWidth(ctx, intText, numLs)
+  setFont(ctx, numS, decFs)
+  const decW = decText ? textWidth(ctx, decText, numLs) : 0
+  numW = intW + decW
+  let unitCharW = 0
+  if (unitChars.length) {
+    setFont(ctx, unitS, unitFs)
+    unitCharW = Math.max(...unitChars.filter(c => c !== '/').map(c => ctx.measureText(c).width), unitFs * 0.6)
+    unitW = unitCharW + unitLs
+  }
+  const totalW = numW + (unitChars.length ? gap + unitMargin + unitW : 0)
+  let x = boxL + (boxW - totalW) / 2
+
+  if (intText) {
+    ctx.fillStyle = numS.color || '#d73333'
+    const intCy = cy
+    setFont(ctx, numS, numFs)
+    drawLine(ctx, intText, x + intW / 2, intCy, numLs)
+    if (decText) {
+      setFont(ctx, numS, decFs)
+      ctx.fillStyle = numS.color || '#d73333'
+      const decCy = intCy + 0.35 * numFs - 1.07 * decFs
+      drawLine(ctx, decText, x + intW + decW / 2, decCy, numLs)
+    }
+    x += numW
+  }
+  if (unitChars.length) {
+    x += gap + unitMargin
+    ctx.fillStyle = unitS.color || '#333333'
+    setFont(ctx, unitS, unitFs)
+    const uH = unitChars.length * unitFs * 1.15
+    const uCy0 = cy - uH / 2 + unitFs * 1.15 / 2
+    unitChars.forEach((ch, i) => {
+      const chy = uCy0 + i * unitFs * 1.15
+      if (ch === '/') ctx.fillRect(x + (unitCharW - unitFs) / 2, chy - unitFs * 0.09, unitFs, unitFs * 0.18)
+      else drawLine(ctx, ch, x + unitCharW / 2, chy, 0)
+    })
+  }
+}
+
+function drawSlogan(ctx, tpl, mode, mm, slogan) {
+  const text = (slogan || '').trim()
+  if (!text) return
+  const s = { ...SLOGAN_FALLBACK, ...st(tpl, mode, 'slogan') }
+  const boxL = (s.left || 0) * mm, boxT = (s.top || 0) * mm
+  const boxW = (s.width || TAG_W_MM) * mm, boxH = (s.height || 14) * mm
+  const padL = (s['padding-left'] || 0) * mm, padR = (s['padding-right'] || 0) * mm
+  const innerW = Math.max(1, boxW - padL - padR)
+  const ls = (s['letter-spacing'] || 0) * mm
+  const baseFs = (s['font-size'] || 8.5) * mm
+  let fs = baseFs
+  for (let guard = 60; guard--;) {
+    setFont(ctx, s, fs)
+    if (textWidth(ctx, text, ls) <= innerW + 0.5) break
+    const min = baseFs * 0.42
+    if (fs <= min) { fs = min; setFont(ctx, s, fs); break }
+    fs = Math.max(min, fs * 0.94)
+  }
+  ctx.globalAlpha = s.opacity != null ? s.opacity : 0.85
+  ctx.fillStyle = s.color || '#6b4423'
+  drawLine(ctx, text, boxL + padL + innerW / 2, boxT + boxH / 2, ls)
+  ctx.globalAlpha = 1
+}
+
+function drawQr(ctx, tpl, mm, W, qrImg) {
+  const s = { ...QRBOX_FALLBACK, ...st(tpl, 'qr', 'qrBox') }
+  const l = (s.left || 0) * mm, t = (s.top || 0) * mm
+  const w = (s.width || 80) * mm, h = (s.height || 80) * mm
+  const ring = () => {
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)'
+    ctx.lineWidth = W * (5 / 620)
+  }
+  if (qrImg) {
+    const sc = Math.min(w / qrImg.width, h / qrImg.height)
+    const dw = qrImg.width * sc, dh = qrImg.height * sc
+    const dx = l + (w - dw) / 2, dy = t + (h - dh) / 2
+    ctx.drawImage(qrImg, dx, dy, dw, dh)
+    ring(); ctx.strokeRect(dx, dy, dw, dh)
+    return
+  }
+  ctx.strokeStyle = '#9a9a9a'; ctx.lineWidth = Math.max(1, mm * 0.8)
+  ctx.strokeRect(l, t, w, h)
+  ring(); ctx.strokeRect(l, t, w, h)
+}
+
+async function renderOne(tplId, mode, data, qrImg) {
+  const tpl = M.templates.find(t => t.id === tplId)
+  const W = 560, H = Math.round(W * TAG_H_MM / TAG_W_MM)
+  const canvas = document.createElement('canvas')
+  canvas.width = W; canvas.height = H
+  const ctx = canvas.getContext('2d')
+  const mm = W / TAG_W_MM
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H)
+  try {
+    const bg = await loadImg(bgUrl(tpl))
+    const sc = Math.max(W / bg.width, H / bg.height)
+    ctx.drawImage(bg, (W - bg.width * sc) / 2, (H - bg.height * sc) / 2, bg.width * sc, bg.height * sc)
+  } catch (e) { /* 白底 */ }
+  drawName(ctx, tpl, mode, mm, H, (data.name || '').trim())
+  if (mode === 'qr') drawQr(ctx, tpl, mm, W, qrImg)
+  else drawPrice(ctx, tpl, mm, data)
+  drawSlogan(ctx, tpl, mode, mm, data.slogan)
+  return canvas
+}
+
+(async () => {
+  M = await (await fetch('./assets/sync/manifest.json')).json()
+  await ensureFonts()
+  const out = document.getElementById('out')
+  out.innerHTML = ''
+  const cases = [
+    ['G01', 'price', { name: '新鲜蔬菜', price: '3.5', unit: '元/斤', slogan: '超值好物 天天上新' }],
+    ['V05', 'price', { name: '新鲜蔬菜', price: '3.5', unit: '元/斤', slogan: '新鲜到家 当季鲜蔬' }],
+    ['G01', 'qr', { name: '张记水果店', slogan: '扫码下单 到店自提' }],
+    ['V05', 'qr', { name: '新鲜蔬菜', slogan: '新鲜到家 当季鲜蔬' }],
+    ['G01', 'price', { name: '进口车厘子大果', price: '128.8', unit: '元/盒', slogan: '超值好物 天天上新' }]
+  ]
+  for (const [id, mode, data] of cases) {
+    const lbl = document.createElement('div')
+    lbl.className = 'lbl'
+    lbl.textContent = `${id} · ${mode} · ${data.name} ${data.price || ''} ${data.unit || ''} 「${data.slogan || ''}」`
+    out.appendChild(lbl)
+    out.appendChild(await renderOne(id, mode, data, null))
+  }
+  document.title = 'VERIFY-DONE'
+})().catch(e => { document.getElementById('out').textContent = 'ERROR: ' + e.message })
+</script>
+</body>
+</html>

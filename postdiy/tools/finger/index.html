@@ -1,0 +1,745 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>指尖微观世界 · 蝴蝶花园</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17263b;font-family:Arial,"Microsoft YaHei",sans-serif}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.ui{position:fixed;inset:0;pointer-events:none;color:white}
+.top{position:absolute;top:22px;left:24px;text-shadow:0 2px 15px #101a2a}
+h1{font-size:19px;font-weight:500;letter-spacing:3px;margin:0 0 5px}
+.sub{font-size:10px;letter-spacing:2px;opacity:.7}
+.controls{position:absolute;right:20px;top:20px;display:flex;gap:8px;pointer-events:auto}
+button{border:1px solid #ffffff45;background:#ffffff16;color:white;border-radius:22px;padding:9px 14px;font-size:12px;backdrop-filter:blur(12px);cursor:pointer}
+.hint{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:1px;white-space:nowrap;opacity:.7}
+@media(max-width:600px){.top{left:15px;top:16px}h1{font-size:16px}.controls{right:12px;top:12px}.hint{bottom:15px}}
+</style>
+</head>
+<body>
+
+<div class="ui">
+  <div class="top">
+    <h1>指尖微观世界</h1>
+    <div class="sub">A LITTLE WORLD AT YOUR FINGERTIPS</div>
+  </div>
+  <div class="controls">
+    <button id="add">＋ 蝴蝶</button>
+    <button id="reset">重新开始</button>
+  </div>
+  <div class="hint">点击蝴蝶，让它停留在指尖 · 点击空白处释放</div>
+</div>
+
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+/* =========================
+   场景
+========================= */
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#17263b');
+scene.fog=new THREE.FogExp2('#17263b',0.035);
+
+const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,100);
+camera.position.set(0,8.6,14.8);
+camera.lookAt(0,1.1,0);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.12;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xdceaff,0x354052,2));
+
+const key=new THREE.DirectionalLight(0xffe8d4,2.3);
+key.position.set(-4,8,5);
+scene.add(key);
+
+const rim=new THREE.PointLight(0x8ebcff,28,18);
+rim.position.set(3,5,-4);
+scene.add(rim);
+
+const fill=new THREE.PointLight(0xffb9d6,16,15);
+fill.position.set(-5,2,2);
+scene.add(fill);
+
+const floor=new THREE.Mesh(
+  new THREE.PlaneGeometry(80,80),
+  new THREE.MeshStandardMaterial({color:0x203044,roughness:.95})
+);
+floor.rotation.x=-Math.PI/2;
+floor.position.y=-.08;
+scene.add(floor);
+
+const world=new THREE.Group();
+scene.add(world);
+
+/* =========================
+   蝴蝶配色
+========================= */
+
+const palettes=[
+  [0xffb4cb,0xf7e5ff,0x9c9cf5],
+  [0x9ce7ed,0xe6ffff,0x82b9ed],
+  [0xd6b1ff,0xf5e5ff,0x9b83dc],
+  [0xffd39a,0xfff0ce,0xf39b8d],
+  [0xa9e8ce,0xf1ffe8,0x7ebea9],
+  [0xf5a9e6,0xffe7f7,0xc58edb],
+  [0x9fb9ff,0xe8efff,0x7184d7]
+];
+
+const butterflies=[];
+
+/* =========================
+   蝴蝶翅膀模型
+   前翅宽大，后翅略小
+========================= */
+
+function createWingGeometry(side,isFront){
+
+  const s=new THREE.Shape();
+
+  if(isFront){
+
+    // 前翅：宽大、圆润、略呈水滴形
+    s.moveTo(0,0);
+
+    s.bezierCurveTo(
+      side*.18,.16,
+      side*.48,.43,
+      side*.78,.34
+    );
+
+    s.bezierCurveTo(
+      side*.96,.27,
+      side*.91,.07,
+      side*.73,-.04
+    );
+
+    s.bezierCurveTo(
+      side*.47,-.17,
+      side*.20,-.12,
+      0,0
+    );
+
+  }else{
+
+    // 后翅：略小，边缘更柔和
+    s.moveTo(0,0);
+
+    s.bezierCurveTo(
+      side*.20,-.03,
+      side*.48,.03,
+      side*.59,-.17
+    );
+
+    s.bezierCurveTo(
+      side*.68,-.37,
+      side*.49,-.55,
+      side*.29,-.43
+    );
+
+    s.bezierCurveTo(
+      side*.12,-.34,
+      side*.08,-.15,
+      0,0
+    );
+  }
+
+  const geometry=new THREE.ShapeGeometry(s,24);
+
+  // 翅膀平面转到水平展开方向
+  geometry.rotateX(Math.PI/2);
+
+  return geometry;
+}
+
+function colorizeWing(geometry,color1,color2){
+
+  const pos=geometry.attributes.position;
+  const colors=[];
+
+  const c1=new THREE.Color(color1);
+  const c2=new THREE.Color(color2);
+
+  for(let i=0;i<pos.count;i++){
+
+    const t=THREE.MathUtils.clamp(
+      (Math.abs(pos.getX(i))-.02)/.85,
+      0,1
+    );
+
+    const c=c1.clone().lerp(c2,t*.85);
+
+    colors.push(c.r,c.g,c.b);
+  }
+
+  geometry.setAttribute(
+    'color',
+    new THREE.Float32BufferAttribute(colors,3)
+  );
+}
+
+/* =========================
+   创建单只蝴蝶
+========================= */
+
+function createButterfly(){
+
+  const group=new THREE.Group();
+
+  const colors=palettes[
+    Math.floor(Math.random()*palettes.length)
+  ];
+
+  const size=.78+Math.random()*.18;
+  const wings=[];
+
+  /* 身体：短而纤细 */
+
+  const bodyMat=new THREE.MeshStandardMaterial({
+    color:0x39303b,
+    roughness:.6
+  });
+
+  const abdomen=new THREE.Mesh(
+    new THREE.CapsuleGeometry(.018,.16,4,8),
+    bodyMat
+  );
+
+  abdomen.rotation.x=Math.PI/2;
+  abdomen.position.z=-.045;
+  group.add(abdomen);
+
+  /* 胸部 */
+
+  const thorax=new THREE.Mesh(
+    new THREE.SphereGeometry(.032,12,10),
+    bodyMat
+  );
+
+  group.add(thorax);
+
+  /* 小头部 */
+
+  const head=new THREE.Mesh(
+    new THREE.SphereGeometry(.025,12,10),
+    bodyMat
+  );
+
+  head.position.z=.075;
+  group.add(head);
+
+  /* 触角 */
+
+  const antennaMat=new THREE.MeshStandardMaterial({
+    color:0x514252
+  });
+
+  for(const side of [-1,1]){
+
+    const points=[
+      new THREE.Vector3(side*.008,.015,.09),
+      new THREE.Vector3(side*.025,.045,.13),
+      new THREE.Vector3(side*.045,.055,.17)
+    ];
+
+    const curve=new THREE.CatmullRomCurve3(points);
+
+    group.add(
+      new THREE.Mesh(
+        new THREE.TubeGeometry(curve,8,.0025,4,false),
+        antennaMat
+      )
+    );
+  }
+
+  /* 四片翅膀 */
+
+  for(const side of [-1,1]){
+
+    for(const isFront of [true,false]){
+
+      const pivot=new THREE.Group();
+
+      pivot.position.set(
+        side*.018,
+        0,
+        isFront?.025:-.075
+      );
+
+      const geometry=createWingGeometry(side,isFront);
+
+      colorizeWing(
+        geometry,
+        colors[0],
+        isFront?colors[1]:colors[2]
+      );
+
+      const material=new THREE.MeshPhysicalMaterial({
+        color:0xffffff,
+        vertexColors:true,
+        side:THREE.DoubleSide,
+        transparent:true,
+        opacity:.88,
+        roughness:.3,
+        metalness:.04,
+        transmission:.08,
+        thickness:.08,
+        iridescence:.65,
+        iridescenceIOR:1.28,
+        clearcoat:.35,
+        clearcoatRoughness:.25,
+        depthWrite:false
+      });
+
+      const mesh=new THREE.Mesh(geometry,material);
+      mesh.scale.setScalar(size);
+
+      pivot.add(mesh);
+      group.add(pivot);
+
+      wings.push({
+        pivot,
+        side,
+        isFront,
+        phase:Math.random()*Math.PI*2
+      });
+    }
+  }
+
+  group.userData={
+    wings,
+    size,
+    phase:Math.random()*6.28,
+    speed:.85+Math.random()*.35,
+    base:new THREE.Vector3(
+      (Math.random()-.5)*9,
+      1.2+Math.random()*3.3,
+      (Math.random()-.5)*7
+    ),
+    drift:Math.random()*6.28
+  };
+
+  group.position.copy(group.userData.base);
+
+  world.add(group);
+  butterflies.push(group);
+
+  return group;
+}
+
+for(let i=0;i<12;i++){
+  createButterfly();
+}
+
+/* =========================
+   花朵与草丛
+========================= */
+
+const flowers=[];
+
+for(let i=0;i<72;i++){
+
+  const x=(Math.random()-.5)*20;
+  const z=(Math.random()-.5)*15;
+  const h=.35+Math.random()*.8;
+
+  const stem=new THREE.Group();
+  stem.position.set(x,0,z);
+  world.add(stem);
+
+  const stalk=new THREE.Mesh(
+    new THREE.CylinderGeometry(.012,.02,h,5),
+    new THREE.MeshStandardMaterial({color:0x597d69})
+  );
+
+  stalk.position.y=h/2;
+  stem.add(stalk);
+
+  const palette=[
+    0xf4c9dc,0xf5e5b7,
+    0xcac5f3,0xb7dce8,0xffffff
+  ];
+
+  const color=palette[
+    Math.floor(Math.random()*palette.length)
+  ];
+
+  const center=new THREE.Mesh(
+    new THREE.SphereGeometry(.055,8,8),
+    new THREE.MeshStandardMaterial({color:0xe9c77d})
+  );
+
+  center.position.y=h;
+  stem.add(center);
+
+  for(let j=0;j<6;j++){
+
+    const petal=new THREE.Mesh(
+      new THREE.SphereGeometry(.07,8,7),
+      new THREE.MeshStandardMaterial({color,roughness:.6})
+    );
+
+    const a=j*Math.PI/3;
+
+    petal.position.set(
+      Math.cos(a)*.105,
+      h,
+      Math.sin(a)*.105
+    );
+
+    petal.scale.set(.8,1.35,.65);
+    stem.add(petal);
+  }
+
+  flowers.push({
+    stem,
+    phase:Math.random()*6.28,
+    speed:.5+Math.random()
+  });
+}
+
+const grasses=[];
+const grassMat=new THREE.MeshStandardMaterial({
+  color:0x63866f,
+  roughness:1,
+  side:THREE.DoubleSide
+});
+
+for(let i=0;i<110;i++){
+
+  const g=new THREE.Group();
+
+  g.position.set(
+    (Math.random()-.5)*22,
+    0,
+    (Math.random()-.5)*15
+  );
+
+  world.add(g);
+
+  for(let j=0;j<3;j++){
+
+    const blade=new THREE.Mesh(
+      new THREE.PlaneGeometry(.12,.75+Math.random()*.55),
+      grassMat
+    );
+
+    blade.position.set((Math.random()-.5)*.18,.35,0);
+    blade.rotation.y=Math.random()*Math.PI;
+    blade.rotation.x=-.18;
+
+    g.add(blade);
+  }
+
+  grasses.push({
+    g,
+    phase:Math.random()*6.28
+  });
+}
+
+/* =========================
+   漂浮光点
+========================= */
+
+const motes=[];
+
+const moteGeo=new THREE.SphereGeometry(.018,6,6);
+
+for(let i=0;i<180;i++){
+
+  const m=new THREE.Mesh(
+    moteGeo,
+    new THREE.MeshBasicMaterial({
+      color:0xffe8c9,
+      transparent:true,
+      opacity:.45
+    })
+  );
+
+  m.position.set(
+    (Math.random()-.5)*18,
+    Math.random()*6,
+    (Math.random()-.5)*13
+  );
+
+  world.add(m);
+
+  motes.push({
+    m,
+    phase:Math.random()*6.28,
+    speed:.2+Math.random()*.6
+  });
+}
+
+/* =========================
+   指尖交互
+========================= */
+
+const raycaster=new THREE.Raycaster();
+const pointer=new THREE.Vector2();
+
+const touchPlane=new THREE.Plane(
+  new THREE.Vector3(0,1,0),
+  -1.35
+);
+
+const touchPoint=new THREE.Vector3(0,1.35,0);
+
+let selected=null;
+let dragging=false;
+
+function screenToWorld(e){
+
+  const rect=renderer.domElement.getBoundingClientRect();
+
+  pointer.x=((e.clientX-rect.left)/rect.width)*2-1;
+  pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;
+
+  raycaster.setFromCamera(pointer,camera);
+
+  const p=new THREE.Vector3();
+
+  if(raycaster.ray.intersectPlane(touchPlane,p)){
+    touchPoint.copy(p);
+  }
+}
+
+function pickButterfly(e){
+
+  const rect=renderer.domElement.getBoundingClientRect();
+
+  pointer.x=((e.clientX-rect.left)/rect.width)*2-1;
+  pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;
+
+  raycaster.setFromCamera(pointer,camera);
+
+  const hits=raycaster.intersectObjects(butterflies,true);
+
+  if(!hits.length)return null;
+
+  let obj=hits[0].object;
+
+  while(obj.parent&&!butterflies.includes(obj)){
+    obj=obj.parent;
+  }
+
+  return butterflies.includes(obj)?obj:null;
+}
+
+renderer.domElement.addEventListener('pointerdown',e=>{
+
+  screenToWorld(e);
+
+  const hit=pickButterfly(e);
+
+  if(hit){
+
+    selected=hit;
+    dragging=true;
+
+    renderer.domElement.setPointerCapture(e.pointerId);
+
+  }else{
+
+    selected=null;
+    dragging=false;
+  }
+});
+
+renderer.domElement.addEventListener('pointermove',e=>{
+
+  if(dragging){
+    screenToWorld(e);
+  }
+});
+
+renderer.domElement.addEventListener('pointerup',()=>{
+  dragging=false;
+});
+
+renderer.domElement.addEventListener('pointercancel',()=>{
+  dragging=false;
+});
+
+document.getElementById('add').onclick=()=>{
+
+  if(butterflies.length<28){
+    createButterfly();
+  }
+};
+
+document.getElementById('reset').onclick=()=>{
+
+  selected=null;
+  dragging=false;
+
+  butterflies.forEach(b=>{
+
+    b.userData.base.set(
+      (Math.random()-.5)*9,
+      1.2+Math.random()*3.3,
+      (Math.random()-.5)*7
+    );
+  });
+};
+
+/* =========================
+   动画
+========================= */
+
+const clock=new THREE.Clock();
+
+function animate(){
+
+  requestAnimationFrame(animate);
+
+  const t=clock.getElapsedTime();
+
+  const hue=.59+.035*Math.sin(t*.08);
+
+  const bg=new THREE.Color().setHSL(
+    hue,.34,.16+.025*Math.sin(t*.11)
+  );
+
+  scene.background.copy(bg);
+  scene.fog.color.copy(bg);
+
+  flowers.forEach(f=>{
+    f.stem.rotation.z=
+      Math.sin(t*f.speed+f.phase)*.055;
+  });
+
+  grasses.forEach(g=>{
+    g.g.rotation.z=
+      Math.sin(t*.8+g.phase)*.09;
+  });
+
+  motes.forEach(o=>{
+    o.m.position.y+=Math.sin(t*o.speed+o.phase)*.0018;
+    o.m.position.x+=Math.sin(t*.18+o.phase)*.001;
+  });
+
+  const orbiters=butterflies.filter(b=>b!==selected);
+
+  butterflies.forEach((b,i)=>{
+
+    const d=b.userData;
+
+    /* 翅膀自然扇动 */
+
+    
+/* 四片翅膀协调同步拍动 */
+
+const flapSpeed = 8.8 * d.speed;
+const flap = Math.sin(t * flapSpeed + d.phase);
+
+// 同一侧前翅、后翅使用完全相同的拍动角度
+// 左右两侧也保持同步
+d.wings.forEach(w => {
+
+  const direction = w.side;
+
+  // 左右两边对称运动，前后翅同步
+  w.pivot.rotation.z =
+    direction * (0.08 + flap * 0.62);
+
+  // 前后翅保持相同的空间倾角
+  w.pivot.rotation.x =
+    Math.sin(t * 2.5 + d.phase) * 0.018;
+
+  // 不允许前后翅出现独立相位差
+  w.pivot.rotation.y = 0;
+});
+
+
+   if(b===selected){
+
+  // 精确跟随手指位置
+  const target=touchPoint.clone();
+
+  // 蝴蝶停留在手指上方一点点
+  target.y=1.48;
+
+  // 直接赋值，取消位置缓动
+  b.position.copy(target);
+
+  // 保持放大效果
+  b.scale.setScalar(1.28);
+
+  // 身体保持自然水平姿态
+  b.rotation.y=0;
+
+  // 只保留非常轻微的自然摆动
+  b.rotation.x=Math.sin(t*2)*.015;
+  b.rotation.z=Math.sin(t*1.5)*.012;
+
+    }else{
+
+      let target;
+
+      if(selected){
+
+        const idx=orbiters.indexOf(b);
+        const n=Math.max(orbiters.length,1);
+        const a=t*.42+idx*Math.PI*2/n;
+
+        target=new THREE.Vector3(
+          touchPoint.x+Math.cos(a)*2.15,
+          1.8+Math.sin(a*1.7+d.phase)*.42,
+          touchPoint.z+Math.sin(a)*1.55
+        );
+
+      }else{
+
+        const base=d.base;
+
+        target=new THREE.Vector3(
+          base.x+Math.sin(t*.31+d.drift)*.9,
+          base.y+Math.sin(t*.7+d.phase)*.34,
+          base.z+Math.cos(t*.27+d.drift)*.75
+        );
+      }
+
+      b.position.lerp(target,.018);
+
+      b.scale.lerp(
+        new THREE.Vector3(1,1,1),
+        .04
+      );
+
+      // 水平飞行姿态：不再像竖立的昆虫
+      const velocityX=Math.cos(t*.31+d.drift)*.28;
+      const velocityZ=-Math.sin(t*.27+d.drift)*.22;
+
+      b.rotation.y=Math.atan2(velocityX,velocityZ);
+      b.rotation.x=Math.sin(t*.9+d.phase)*.035;
+      b.rotation.z=Math.sin(t*.65+d.phase)*.045;
+    }
+  });
+
+  renderer.render(scene,camera);
+}
+
+animate();
+
+window.addEventListener('resize',()=>{
+
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+});
+
+</script>
+</body>
+</html>
