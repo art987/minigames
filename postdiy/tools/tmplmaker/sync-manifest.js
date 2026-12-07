@@ -20,6 +20,13 @@ const ROOT = __dirname;
 const BASE_URL = (process.env.TMPL_BASE_URL || 'https://peacelove.top/postdiy/tools/tmplmaker/').replace(/\/?$/, '/');
 const OUT_PATH = path.join(ROOT, 'assets', 'sync', 'manifest.json');
 
+// 七牛 CDN 映射（sync-qiniu.js 生成）：命中则 bg / 字体直接下发 CDN 绝对地址
+let QINIU_MAP = {};
+try {
+  QINIU_MAP = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'sync', 'qiniu-map.json'), 'utf8'));
+} catch (e) { /* 无映射文件时走原 BASE_URL */ }
+const cdnOf = (rel) => QINIU_MAP[rel] || (BASE_URL + rel);
+
 // ---------- 1. templates.js：提取全部 TMPL_* 全局 ----------
 function loadTemplatesMeta() {
   const code = fs.readFileSync(path.join(ROOT, 'assets', 'js', 'templates.js'), 'utf8');
@@ -116,7 +123,8 @@ function loadFontMap() {
   Object.keys(varToFamily).forEach((key) => {
     const file = familyToFile[varToFamily[key]];
     if (file) {
-      fonts[key] = { family: varToFamily[key], url: BASE_URL + 'assets/fonts/' + file.replace(/^.*fonts\//, '') };
+      const rel = 'assets/fonts/' + file.replace(/^.*fonts\//, '');
+      fonts[key] = { family: varToFamily[key], url: cdnOf(rel) };
     }
   });
   return fonts;
@@ -150,7 +158,7 @@ function main() {
       qrBox: st.qrBox || null
     };
     return {
-      id: t.id, title: t.title, industry: t.industry, bg: t.bg, slogans: t.slogans || [],
+      id: t.id, title: t.title, industry: t.industry, bg: QINIU_MAP[t.bg] || t.bg, slogans: t.slogans || [],
       price, qr
     };
   });
