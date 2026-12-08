@@ -110,6 +110,32 @@ button{border:1px solid #ffffff45;background:#ffffff16;color:white;border-radius
 
 <div id="cfgPanel"></div>
 
+<script>
+// 移动端兜底：模块脚本加载失败或过慢时给出明确提示，避免永远停在加载中
+(function(){
+  function setText(s){var t=document.querySelector('.loader-text');if(t)t.textContent=s;}
+  window.addEventListener('error',function(e){
+    if(window.__ldReady)return;
+    var m=(e&&e.message)||(e&&e.target&&e.target.tagName)||'未知错误';
+    setText('加载出错：'+m);
+  },true);
+  if(location.protocol==='file:'){
+    setText('请通过本地服务器访问，不要直接打开文件');
+  }
+  setTimeout(function(){
+    if(window.__ldReady)return;
+    setText('加载较慢或失败，请检查网络后重试');
+    var b=document.getElementById('startBtn');
+    if(b){
+      b.textContent='重新加载';
+      b.style.display='inline-block';
+      b.onclick=function(){location.reload();};
+    }
+    document.getElementById('loader').classList.add('ready');
+  },15000);
+})();
+</script>
+
 <script type="module">
 import * as THREE from 'https://registry.npmmirror.com/three/0.160.0/files/build/three.module.js';
 
@@ -1725,6 +1751,7 @@ const loader=document.getElementById('loader');
 // 场景就绪（渲染两帧后切换为完成状态）
 requestAnimationFrame(()=>{
   requestAnimationFrame(()=>{
+    window.__ldReady=true;
     loader.classList.add('ready');
     loader.querySelector('.loader-text').textContent='微世界加载完成';
   });
