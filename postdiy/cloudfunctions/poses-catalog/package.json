@@ -1,0 +1,9 @@
+{
+  "name": "poses-catalog",
+  "version": "1.0.0",
+  "description": "POSE 拍照姿势前台目录（公开只读）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "poses-upload-token",
+  "version": "1.0.0",
+  "description": "POSE 后台七牛上传凭证签发（仅 poses/ 前缀）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

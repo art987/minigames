@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>POSE 姿势管理</title>
+    <!-- 统一后台认证与导航 -->
+    <link rel="stylesheet" href="../admin.css">
+    <script src="../admin-auth.js"></script>
+    <script src="../admin-nav.js"></script>
+    <style>
+        body { background: #f5f6fa; }
+        .pw-wrap { max-width: 1080px; margin: 0 auto; padding: 20px 16px 80px; }
+        .pw-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+        .pw-toolbar h2 { margin: 0; font-size: 20px; color: #333; }
+        .pw-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+        .pw-tab { border: 1px solid #ddd; background: #fff; color: #555; border-radius: 20px; padding: 8px 18px; font-size: 14px; cursor: pointer; }
+        .pw-tab.active { background: #333; border-color: #333; color: #fff; }
+        .pw-card { background: #fff; border: 1px solid #eee; border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+        .pw-card h3 { font-size: 15px; margin: 0 0 12px; color: #333; }
+        .pw-hint { font-size: 12px; color: #999; line-height: 1.7; margin-top: 8px; }
+        .pw-btn { border: none; border-radius: 8px; padding: 8px 16px; font-size: 13px; cursor: pointer; background: #333; color: #fff; }
+        .pw-btn:disabled { opacity: 0.5; cursor: default; }
+        .pw-btn.ghost { background: #fff; color: #555; border: 1px solid #ddd; }
+        .pw-btn.danger { background: #fff; color: #c0392b; border: 1px solid #e2b1ad; }
+        .pw-btn.mini { padding: 4px 10px; font-size: 12px; border-radius: 6px; }
+        .pw-btn.primary { background: #111; }
+        label.pw-label { display: block; font-size: 13px; color: #666; margin: 10px 0 4px; }
+        .pw-input, .pw-select, .pw-textarea {
+            width: 100%; box-sizing: border-box; border: 1px solid #ddd; border-radius: 8px;
+            padding: 9px 11px; font-size: 14px; outline: none; background: #fafafa; font-family: inherit;
+        }
+        .pw-textarea { resize: vertical; min-height: 56px; }
+        .pw-input:focus, .pw-select:focus, .pw-textarea:focus { border-color: #333; background: #fff; }
+        .pw-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+        .pw-row > div { flex: 1; min-width: 140px; }
+        .pw-switch { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #333; cursor: pointer; }
+        .pw-switch input { width: 16px; height: 16px; accent-color: #333; }
+        .pw-msg { margin-top: 12px; font-size: 13px; display: none; padding: 10px 12px; border-radius: 8px; line-height: 1.6; }
+        .pw-msg.ok { display: block; background: #e8f7ee; color: #0a7d43; }
+        .pw-msg.err { display: block; background: #fdeaea; color: #c0392b; }
+
+        /* 分类行 */
+        .cat-row { border: 1px solid #eee; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; background: #fcfcfc; }
+        .cat-row .cat-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .cat-row .cat-head .grow { flex: 1; min-width: 160px; }
+        .cat-row .cat-name { font-size: 15px; font-weight: 600; color: #222; }
+        .cat-row .cat-desc { font-size: 12px; color: #999; margin-top: 2px; }
+        .tag-hidden { font-size: 11px; background: #eee; color: #999; border-radius: 4px; padding: 1px 6px; }
+        .cat-edit-form { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #e5e5e5; display: none; }
+        .cat-edit-form.open { display: block; }
+
+        /* 图片网格 */
+        .img-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 12px; }
+        .img-cell { border: 1px solid #eee; border-radius: 10px; overflow: hidden; background: #fff; position: relative; }
+        .img-cell.selected { outline: 2px solid #333; }
+        .img-cell .thumb { width: 100%; aspect-ratio: 1/2; object-fit: contain; background: #f4f4f4; display: block; cursor: pointer; }
+        .img-cell .cell-body { padding: 8px 9px 9px; }
+        .img-cell .cell-name { font-size: 12px; color: #333; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .img-cell .cell-meta { font-size: 11px; color: #999; margin-top: 2px; }
+        .img-cell .cell-check { position: absolute; top: 7px; left: 7px; width: 18px; height: 18px; accent-color: #333; cursor: pointer; }
+        .img-cell .badge-off { position: absolute; top: 7px; right: 7px; font-size: 10px; background: #555; color: #fff; border-radius: 4px; padding: 1px 5px; }
+        .img-cell .cell-ops { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
+
+        /* 批量操作条 */
+        .batch-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; background: #f4f4f4; border-radius: 10px; padding: 10px 12px; margin-top: 12px; }
+        .batch-bar select { max-width: 170px; }
+
+        /* 上传列表 */
+        .up-list { margin-top: 12px; }
+        .up-row { display: flex; align-items: center; gap: 10px; border: 1px solid #eee; border-radius: 8px; padding: 8px 12px; margin-bottom: 7px; font-size: 13px; background: #fcfcfc; }
+        .up-row .up-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #444; }
+        .up-row .st { font-size: 12px; white-space: nowrap; }
+        .st.wait { color: #999; } .st.run { color: #1a73e8; } .st.ok { color: #0a7d43; } .st.fail { color: #c0392b; }
+        .progress-outer { height: 4px; background: #eee; border-radius: 2px; overflow: hidden; margin-top: 10px; display: none; }
+        .progress-inner { height: 100%; width: 0; background: #333; transition: width .2s; }
+        .dialog-mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 999; padding: 16px; }
+        .dialog-mask.open { display: flex; }
+        .dialog { background: #fff; border-radius: 14px; padding: 20px; width: 100%; max-width: 460px; max-height: 86vh; overflow: auto; }
+        .dialog h3 { margin: 0 0 8px; font-size: 16px; }
+        .dialog .dialog-btns { display: flex; gap: 10px; margin-top: 16px; }
+        .dialog .dialog-btns button { flex: 1; height: 40px; border-radius: 20px; border: none; font-size: 14px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="manage-content">
+        <div class="pw-wrap">
+            <div class="pw-toolbar">
+                <h2>POSE 姿势管理</h2>
+                <span style="font-size:13px;color:#999;">前台：<a href="../tools/poses/index.html" target="_blank">tools/poses</a></span>
+            </div>
+
+            <div class="pw-tabs">
+                <button class="pw-tab active" data-tab="cats">分类与分组</button>
+                <button class="pw-tab" data-tab="imgs">图片管理</button>
+                <button class="pw-tab" data-tab="upload">批量上传</button>
+            </div>
+
+            <!-- ============ Tab 1: 分类与分组 ============ -->
+            <div id="tab-cats">
+                <div class="pw-card">
+                    <h3>分类列表（排序数字越小越靠前）</h3>
+                    <div id="catList"></div>
+                    <div style="display:flex;gap:10px;margin-top:12px;">
+                        <button class="pw-btn ghost" id="btnAddCat">＋ 新增分类</button>
+                        <button class="pw-btn ghost" id="btnReloadCats">刷新</button>
+                    </div>
+                </div>
+                <div class="pw-card">
+                    <h3>分组管理</h3>
+                    <div class="pw-row">
+                        <div>
+                            <label class="pw-label">选择分类</label>
+                            <select class="pw-select" id="groupCatSel"></select>
+                        </div>
+                        <div style="flex:0 0 auto;">
+                            <button class="pw-btn ghost" id="btnAddGroup" style="margin-bottom:1px;">＋ 新增分组</button>
+                        </div>
+                    </div>
+                    <div id="groupList" style="margin-top:10px;"></div>
+                    <div class="pw-hint">分组是可选功能：不建分组时图片直接显示在分类下。</div>
+                </div>
+            </div>
+
+            <!-- ============ Tab 2: 图片管理 ============ -->
+            <div id="tab-imgs" style="display:none;">
+                <div class="pw-card">
+                    <div class="pw-row">
+                        <div>
+                            <label class="pw-label">分类筛选</label>
+                            <select class="pw-select" id="filterCat"></select>
+                        </div>
+                        <div>
+                            <label class="pw-label">分组筛选</label>
+                            <select class="pw-select" id="filterGroup"></select>
+                        </div>
+                        <div>
+                            <label class="pw-label">搜索名称</label>
+                            <input class="pw-input" id="filterKeyword" placeholder="按图片名称搜索" />
+                        </div>
+                        <div style="flex:0 0 auto;">
+                            <button class="pw-btn ghost" id="btnReloadImgs" style="margin-bottom:1px;">刷新</button>
+                        </div>
+                    </div>
+
+                    <div class="batch-bar">
+                        <span style="font-size:13px;color:#555;">已选 <b id="selCount">0</b> 张</span>
+                        <select class="pw-select" id="batchCat" style="max-width:170px;"></select>
+                        <button class="pw-btn mini" id="btnBatchCat">移入分类</button>
+                        <select class="pw-select" id="batchGroup" style="max-width:170px;"></select>
+                        <button class="pw-btn mini" id="btnBatchGroup">设分组</button>
+                        <button class="pw-btn mini" id="btnBatchPub">批量发布</button>
+                        <button class="pw-btn mini" id="btnBatchHide">批量隐藏</button>
+                        <button class="pw-btn mini danger" id="btnBatchDel">批量删除</button>
+                        <label class="pw-switch" style="margin-left:auto;"><input type="checkbox" id="delFileChk" checked /><span>删除时同时删除七牛原图</span></label>
+                    </div>
+
+                    <div class="img-grid" id="imgGrid"></div>
+                    <div id="imgEmpty" class="pw-hint" style="display:none;">暂无图片，可切到「批量上传」导入。</div>
+                </div>
+            </div>
+
+            <!-- ============ Tab 3: 批量上传 ============ -->
+            <div id="tab-upload" style="display:none;">
+                <div class="pw-card">
+                    <h3>批量上传到七牛（posterbg / poses/）</h3>
+                    <div class="pw-row">
+                        <div>
+                            <label class="pw-label">选择分类（必填）</label>
+                            <select class="pw-select" id="upCat"></select>
+                        </div>
+                        <div>
+                            <label class="pw-label">选择分组（可选）</label>
+                            <select class="pw-select" id="upGroup"></select>
+                        </div>
+                        <div style="flex:0 0 auto;">
+                            <label class="pw-switch" style="margin-bottom:9px;"><input type="checkbox" id="upPublish" checked /><span>上传后直接发布</span></label>
+                        </div>
+                    </div>
+                    <label class="pw-label">选择图片（可一次选择几十张，png / jpg / webp）</label>
+                    <input type="file" id="upFiles" multiple accept="image/png,image/jpeg,image/webp" style="font-size:13px;" />
+                    <div style="display:flex;gap:10px;margin-top:14px;">
+                        <button class="pw-btn primary" id="btnStartUpload">开始上传</button>
+                        <button class="pw-btn ghost" id="btnClearUpload">清空列表</button>
+                    </div>
+                    <div class="progress-outer" id="upProgressOuter"><div class="progress-inner" id="upProgress"></div></div>
+                    <div class="up-list" id="upList"></div>
+                    <div class="pw-hint">
+                        · 图片名称默认使用文件名（不含扩展名）；<br>
+                        · 上传成功 = 已传到七牛并写入数据库记录，失败的可单独点「重试」，已成功不会重复上传；<br>
+                        · 同名文件会以随机后缀保存，不会互相覆盖。
+                    </div>
+                </div>
+            </div>
+
+            <div class="pw-msg" id="msg"></div>
+        </div>
+    </div>
+
+    <!-- 图片编辑弹窗 -->
+    <div class="dialog-mask" id="editMask">
+        <div class="dialog">
+            <h3>编辑图片</h3>
+            <img id="editPreview" style="width:100%;max-height:260px;object-fit:contain;background:#f4f4f4;border-radius:8px;" />
+            <label class="pw-label">图片名称</label>
+            <input class="pw-input" id="editName" maxlength="100" />
+            <label class="pw-label">图片说明</label>
+            <textarea class="pw-textarea" id="editDesc" maxlength="200"></textarea>
+            <label class="pw-label">排序（越小越靠前）</label>
+            <input class="pw-input" id="editSort" type="number" />
+            <label class="pw-switch" style="margin-top:12px;"><input type="checkbox" id="editPub" /><span>已发布</span></label>
+            <div class="dialog-btns">
+                <button class="pw-btn ghost" id="editCancel">取消</button>
+                <button class="pw-btn primary" id="editSave">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var API_BASE = 'https://api.peacelove.top';
+        var THUMB_SUFFIX = '-posethumb'; // 七牛后台样式 posethumb（imageView2/0/q/22）
+
+        var $ = function (id) { return document.getElementById(id); };
+        var msgTimer = null;
+        var DATA = { categories: [], groups: [], images: [] };
+        var uploading = false;
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function showMsg(text, ok) {
+            var el = $('msg');
+            el.className = 'pw-msg ' + (ok ? 'ok' : 'err');
+            el.textContent = text;
+            clearTimeout(msgTimer);
+            if (ok) msgTimer = setTimeout(function () { el.className = 'pw-msg'; }, 4000);
+        }
+
+        function getAdminCreds() {
+            try {
+                return {
+                    adminUserId: localStorage.getItem('postdiy_admin_user_id') || '',
+                    adminPassword: localStorage.getItem('postdiy_admin_password') || ''
+                };
+            } catch (e) { return { adminUserId: '', adminPassword: '' }; }
+        }
+
+        function post(name, data) {
+            return fetch(API_BASE + '/' + name, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data || {})
+            }).then(function (r) { return r.json(); });
+        }
+
+        function manage(action, extra) {
+            var creds = getAdminCreds();
+            return post('poses-manage', Object.assign({
+                action: action,
+                adminUserId: creds.adminUserId,
+                adminPassword: creds.adminPassword
+            }, extra || {})).then(function (res) {
+                if (!res.success) throw new Error(res.message || '操作失败');
+                return res.data;
+            });
+        }
+
+        // 缩略图：原图 URL + 七牛样式后缀
+        function thumbUrl(url) { return url + THUMB_SUFFIX; }
+
+        function catName(id) {
+            var c = DATA.categories.find(function (x) { return x.id === id; });
+            return c ? c.name : '未知分类';
+        }
+        function groupName(id) {
+            if (!id) return '';
+            var g = DATA.groups.find(function (x) { return x.id === id; });
+            return g ? g.name : '';
+        }
+
+        /* ---------- Tabs ---------- */
+        var tabs = document.querySelectorAll('.pw-tab');
+        tabs.forEach(function (t) {
+            t.addEventListener('click', function () {
+                tabs.forEach(function (x) { x.classList.remove('active'); });
+                t.classList.add('active');
+                ['cats', 'imgs', 'upload'].forEach(function (k) {
+                    $('tab-' + k).style.display = (t.dataset.tab === k) ? '' : 'none';
+                });
+            });
+        });
+
+        /* ---------- 数据加载 ---------- */
+        function loadAll() {
+            return manage('all').then(function (data) {
+                DATA = data;
+                renderCats();
+                renderGroups();
+                fillCatSelects();
+                renderImgs();
+            }).catch(function (e) {
+                showMsg('加载失败：' + e.message, false);
+            });
+        }
+
+        /* ---------- 分类 ---------- */
+        function renderCats() {
+            var list = DATA.categories.slice().sort(function (a, b) { return a.sort - b.sort; });
+            var wrap = $('catList');
+            wrap.innerHTML = '';
+            if (!list.length) {
+                wrap.innerHTML = '<div class="pw-hint">还没有分类，点「新增分类」创建。</div>';
+                return;
+            }
+            list.forEach(function (c) {
+                var row = document.createElement('div');
+                row.className = 'cat-row';
+                row.innerHTML =
+                    '<div class="cat-head">' +
+                        '<div class="grow"><div class="cat-name">' + esc(c.name) + (c.enabled ? '' : ' <span class="tag-hidden">已隐藏</span>') + '</div>' +
+                        '<div class="cat-desc">排序 ' + c.sort + (c.description ? ' · ' + esc(c.description) : '') + ' · 图片数 ' + DATA.images.filter(function (i) { return i.categoryId === c.id; }).length + '</div></div>' +
+                        '<button class="pw-btn mini ghost" data-act="edit">编辑</button>' +
+                        '<button class="pw-btn mini ghost" data-act="toggle">' + (c.enabled ? '隐藏' : '显示') + '</button>' +
+                        '<button class="pw-btn mini danger" data-act="del">删除</button>' +
+                    '</div>' +
+                    '<div class="cat-edit-form">' +
+                        '<label class="pw-label">分类名称</label><input class="pw-input e-name" maxlength="30" value="' + esc(c.name) + '" />' +
+                        '<label class="pw-label">分类介绍（可选）</label><input class="pw-input e-desc" maxlength="200" value="' + esc(c.description) + '" />' +
+                        '<label class="pw-label">封面图片 URL（可选，可粘一张已上传图片的原图地址）</label><input class="pw-input e-cover" maxlength="600" value="' + esc(c.cover) + '" />' +
+                        '<label class="pw-label">排序</label><input class="pw-input e-sort" type="number" value="' + c.sort + '" />' +
+                        '<div style="display:flex;gap:10px;margin-top:12px;">' +
+                            '<button class="pw-btn primary" data-act="save">保存</button>' +
+                            '<button class="pw-btn ghost" data-act="cancel">取消</button>' +
+                        '</div>' +
+                    '</div>';
+                var form = row.querySelector('.cat-edit-form');
+                row.querySelector('[data-act="edit"]').addEventListener('click', function () { form.classList.toggle('open'); });
+                row.querySelector('[data-act="cancel"]').addEventListener('click', function () { form.classList.remove('open'); });
+                row.querySelector('[data-act="toggle"]').addEventListener('click', function () {
+                    manage('category.save', { id: c.id, enabled: !c.enabled })
+                        .then(function () { showMsg('已' + (c.enabled ? '隐藏' : '显示'), true); return loadAll(); })
+                        .catch(function (e) { showMsg(e.message, false); });
+                });
+                row.querySelector('[data-act="del"]').addEventListener('click', function () {
+                    var n = DATA.images.filter(function (i) { return i.categoryId === c.id; }).length;
+                    var tip = n ? '该分类下还有 ' + n + ' 张图片，删除分类会一并删除其分组，图片保留但需要重新归类。确定继续？'
+                                : '确定删除分类「' + c.name + '」？';
+                    if (!confirm(tip)) return;
+                    manage('category.delete', { id: c.id, force: !!n })
+                        .then(function () { showMsg('分类已删除', true); return loadAll(); })
+                        .catch(function (e) { showMsg(e.message, false); });
+                });
+                row.querySelector('[data-act="save"]').addEventListener('click', function () {
+                    manage('category.save', {
+                        id: c.id,
+                        name: row.querySelector('.e-name').value,
+                        description: row.querySelector('.e-desc').value,
+                        cover: row.querySelector('.e-cover').value,
+                        sort: Number(row.querySelector('.e-sort').value) || 0,
+                        enabled: c.enabled
+                    }).then(function () { showMsg('已保存', true); return loadAll(); })
+                      .catch(function (e) { showMsg(e.message, false); });
+                });
+                wrap.appendChild(row);
+            });
+        }
+
+        $('btnAddCat').addEventListener('click', function () {
+            var name = prompt('新分类名称：');
+            if (!name || !name.trim()) return;
+            manage('category.save', { name: name.trim(), sort: DATA.categories.length })
+                .then(function () { showMsg('分类已创建', true); return loadAll(); })
+                .catch(function (e) { showMsg(e.message, false); });
+        });
+        $('btnReloadCats').addEventListener('click', loadAll);
+
+        /* ---------- 分组 ---------- */
+        function renderGroups() {
+            var sel = $('groupCatSel');
+            var cur = sel.value;
+            sel.innerHTML = DATA.categories.map(function (c) {
+                return '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>';
+            }).join('');
+            if (cur && DATA.categories.some(function (c) { return c.id === cur; })) sel.value = cur;
+            sel.onchange = renderGroupList;
+            renderGroupList();
+        }
+
+        function renderGroupList() {
+            var cid = $('groupCatSel').value;
+            var list = DATA.groups.filter(function (g) { return g.categoryId === cid; })
+                .sort(function (a, b) { return a.sort - b.sort; });
+            var wrap = $('groupList');
+            wrap.innerHTML = '';
+            if (!list.length) { wrap.innerHTML = '<div class="pw-hint">该分类暂无分组。</div>'; return; }
+            list.forEach(function (g) {
+                var row = document.createElement('div');
+                row.className = 'cat-row';
+                row.innerHTML =
+                    '<div class="cat-head">' +
+                        '<div class="grow"><div class="cat-name">' + esc(g.name) + (g.enabled ? '' : ' <span class="tag-hidden">已停用</span>') + '</div>' +
+                        '<div class="cat-desc">排序 ' + g.sort + ' · 图片数 ' + DATA.images.filter(function (i) { return i.groupId === g.id; }).length + '</div></div>' +
+                        '<button class="pw-btn mini ghost" data-act="rename">改名</button>' +
+                        '<button class="pw-btn mini ghost" data-act="toggle">' + (g.enabled ? '停用' : '启用') + '</button>' +
+                        '<button class="pw-btn mini danger" data-act="del">删除</button>' +
+                    '</div>';
+                row.querySelector('[data-act="rename"]').addEventListener('click', function () {
+                    var name = prompt('新分组名称：', g.name);
+                    if (!name || !name.trim()) return;
+                    manage('group.save', { id: g.id, name: name.trim() })
+                        .then(function () { showMsg('已保存', true); return loadAll(); })
+                        .catch(function (e) { showMsg(e.message, false); });
+                });
+                row.querySelector('[data-act="toggle"]').addEventListener('click', function () {
+                    manage('group.save', { id: g.id, enabled: !g.enabled })
+                        .then(function () { return loadAll(); })
+                        .catch(function (e) { showMsg(e.message, false); });
+                });
+                row.querySelector('[data-act="del"]').addEventListener('click', function () {
+                    if (!confirm('删除分组「' + g.name + '」？分组下的图片不会被删除，只会退回无分组。')) return;
+                    manage('group.delete', { id: g.id })
+                        .then(function () { showMsg('分组已删除', true); return loadAll(); })
+                        .catch(function (e) { showMsg(e.message, false); });
+                });
+                wrap.appendChild(row);
+            });
+        }
+
+        $('btnAddGroup').addEventListener('click', function () {
+            var cid = $('groupCatSel').value;
+            if (!cid) { showMsg('请先创建分类', false); return; }
+            var name = prompt('新分组名称：');
+            if (!name || !name.trim()) return;
+            manage('group.save', { name: name.trim(), categoryId: cid, sort: DATA.groups.length })
+                .then(function () { showMsg('分组已创建', true); return loadAll(); })
+                .catch(function (e) { showMsg(e.message, false); });
+        });
+
+        /* ---------- 下拉填充 ---------- */
+        function catOptions(selId, withAll, withNone) {
+            var sel = $(selId);
+            var cur = sel.value;
+            var html = '';
+            if (withAll) html += '<option value="">全部分类</option>';
+            html += DATA.categories.map(function (c) {
+                return '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>';
+            }).join('');
+            sel.innerHTML = html;
+            if (cur && Array.prototype.some.call(sel.options, function (o) { return o.value === cur; })) sel.value = cur;
+        }
+
+        function fillCatSelects() {
+            catOptions('filterCat', true);
+            catOptions('batchCat', false);
+            catOptions('upCat', false);
+            $('filterCat').onchange = renderImgs;
+            $('batchCat').onchange = fillBatchGroup;
+            $('upCat').onchange = fillUpGroup;
+            fillBatchGroup();
+            fillUpGroup();
+            $('filterKeyword').oninput = renderImgs;
+            $('filterGroup').onchange = renderImgs;
+        }
+
+        function fillGroupSelect(selId, cid, withAll) {
+            var sel = $(selId);
+            var cur = sel.value;
+            var html = withAll ? '<option value="">全部分组</option>' : '<option value="">不设分组</option>';
+            DATA.groups.filter(function (g) { return g.categoryId === cid; })
+                .sort(function (a, b) { return a.sort - b.sort; })
+                .forEach(function (g) {
+                    html += '<option value="' + esc(g.id) + '">' + esc(g.name) + '</option>';
+                });
+            sel.innerHTML = html;
+            if (cur && Array.prototype.some.call(sel.options, function (o) { return o.value === cur; })) sel.value = cur;
+            else sel.value = '';
+        }
+        function fillBatchGroup() { fillGroupSelect('batchGroup', $('batchCat').value, false); }
+        function fillUpGroup() { fillGroupSelect('upGroup', $('upCat').value, false); }
+
+        /* ---------- 图片管理 ---------- */
+        var selected = {};
+
+        function filteredImgs() {
+            var fc = $('filterCat').value;
+            var fg = $('filterGroup').value;
+            var kw = $('filterKeyword').value.trim().toLowerCase();
+            return DATA.images.filter(function (i) {
+                if (fc && i.categoryId !== fc) return false;
+                if (fg) { if (fg === '__none__' ? !!i.groupId : i.groupId !== fg) return false; }
+                if (kw && (i.name || '').toLowerCase().indexOf(kw) < 0) return false;
+                return true;
+            });
+        }
+
+        function renderImgs() {
+            var grid = $('imgGrid');
+            grid.innerHTML = '';
+            var list = filteredImgs();
+            $('imgEmpty').style.display = list.length ? 'none' : '';
+            list.forEach(function (p) {
+                var cell = document.createElement('div');
+                cell.className = 'img-cell' + (selected[p.id] ? ' selected' : '');
+                cell.innerHTML =
+                    '<input type="checkbox" class="cell-check" ' + (selected[p.id] ? 'checked' : '') + ' />' +
+                    (p.published ? '' : '<span class="badge-off">未发布</span>') +
+                    '<img class="thumb" loading="lazy" src="' + esc(thumbUrl(p.imageUrl)) + '" alt="" />' +
+                    '<div class="cell-body">' +
+                        '<div class="cell-name" title="' + esc(p.name) + '">' + esc(p.name || '未命名') + '</div>' +
+                        '<div class="cell-meta">' + esc(catName(p.categoryId)) + (p.groupId ? ' / ' + esc(groupName(p.groupId)) : '') + ' · 排序 ' + p.sort + '</div>' +
+                        '<div class="cell-ops">' +
+                            '<button class="pw-btn mini ghost" data-act="edit">编辑</button>' +
+                            '<button class="pw-btn mini ghost" data-act="toggle">' + (p.published ? '隐藏' : '发布') + '</button>' +
+                        '</div>' +
+                    '</div>';
+                cell.querySelector('.cell-check').addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    if (e.target.checked) selected[p.id] = true; else delete selected[p.id];
+                    cell.classList.toggle('selected', !!e.target.checked);
+                    $('selCount').textContent = Object.keys(selected).length;
+                });
+                cell.querySelector('[data-act="edit"]').addEventListener('click', function () { openEdit(p); });
+                cell.querySelector('[data-act="toggle"]').addEventListener('click', function () {
+                    manage('image.update', { id: p.id, published: !p.published })
+                        .then(function () { return loadAll(); })
+                        .catch(function (e) { showMsg(e.message, false); });
+                });
+                grid.appendChild(cell);
+            });
+        }
+
+        $('btnReloadImgs').addEventListener('click', loadAll);
+
+        function openEdit(p) {
+            $('editPreview').src = thumbUrl(p.imageUrl);
+            $('editName').value = p.name || '';
+            $('editDesc').value = p.description || '';
+            $('editSort').value = p.sort || 0;
+            $('editPub').checked = !!p.published;
+            $('editMask').classList.add('open');
+            $('editSave').onclick = function () {
+                manage('image.update', {
+                    id: p.id,
+                    name: $('editName').value,
+                    description: $('editDesc').value,
+                    sort: Number($('editSort').value) || 0,
+                    published: $('editPub').checked
+                }).then(function () {
+                    $('editMask').classList.remove('open');
+                    showMsg('已保存', true);
+                    return loadAll();
+                }).catch(function (e) { showMsg(e.message, false); });
+            };
+        }
+        $('editCancel').addEventListener('click', function () { $('editMask').classList.remove('open'); });
+
+        function selIds() { return Object.keys(selected); }
+
+        $('btnBatchCat').addEventListener('click', function () {
+            var ids = selIds(); var cid = $('batchCat').value;
+            if (!ids.length) return showMsg('请先勾选图片', false);
+            if (!cid) return showMsg('请选择目标分类', false);
+            manage('image.batchSet', { ids: ids, categoryId: cid, groupId: '' })
+                .then(function (r) { showMsg('已移动 ' + r.updated + ' 张', true); selected = {}; $('selCount').textContent = '0'; return loadAll(); })
+                .catch(function (e) { showMsg(e.message, false); });
+        });
+        $('btnBatchGroup').addEventListener('click', function () {
+            var ids = selIds(); var gid = $('batchGroup').value;
+            if (!ids.length) return showMsg('请先勾选图片', false);
+            manage('image.batchSet', { ids: ids, groupId: gid })
+                .then(function (r) { showMsg('已设置 ' + r.updated + ' 张', true); selected = {}; $('selCount').textContent = '0'; return loadAll(); })
+                .catch(function (e) { showMsg(e.message, false); });
+        });
+        $('btnBatchPub').addEventListener('click', function () {
+            var ids = selIds();
+            if (!ids.length) return showMsg('请先勾选图片', false);
+            manage('image.batchSet', { ids: ids, published: true })
+                .then(function (r) { showMsg('已发布 ' + r.updated + ' 张', true); return loadAll(); })
+                .catch(function (e) { showMsg(e.message, false); });
+        });
+        $('btnBatchHide').addEventListener('click', function () {
+            var ids = selIds();
+            if (!ids.length) return showMsg('请先勾选图片', false);
+            manage('image.batchSet', { ids: ids, published: false })
+                .then(function (r) { showMsg('已隐藏 ' + r.updated + ' 张', true); return loadAll(); })
+                .catch(function (e) { showMsg(e.message, false); });
+        });
+        $('btnBatchDel').addEventListener('click', function () {
+            var ids = selIds();
+            if (!ids.length) return showMsg('请先勾选图片', false);
+            var withFile = $('delFileChk').checked;
+            if (!confirm('确定删除选中的 ' + ids.length + ' 张图片' + (withFile ? '（同时删除七牛原图，不可恢复）' : '（仅删数据库记录）') + '？')) return;
+            manage('image.batchDelete', { ids: ids, deleteFile: withFile })
+                .then(function (r) {
+                    showMsg('已删除 ' + r.deleted + ' 条记录，已清理原图 ' + r.fileDeleted + ' 张' +
+                        (r.fileFailed.length ? '；原图清理失败 ' + r.fileFailed.length + ' 张（记录已删，可稍后在七牛空间手动清理）' : ''), r.fileFailed.length === 0);
+                    selected = {}; $('selCount').textContent = '0';
+                    return loadAll();
+                })
+                .catch(function (e) { showMsg(e.message, false); });
+        });
+
+        /* ---------- 批量上传 ---------- */
+        function safeFileName(name) {
+            var dot = name.lastIndexOf('.');
+            var base = dot > 0 ? name.slice(0, dot) : name;
+            var ext = dot > 0 ? name.slice(dot).toLowerCase() : '';
+            base = base.replace(/[^\w\u4e00-\u9fa5-]+/g, '_').slice(0, 60) || 'img';
+            return base + ext;
+        }
+
+        function uploadOne(file, onProgress) {
+            var creds = getAdminCreds();
+            var key = 'poses/' + new Date().toISOString().slice(0, 7).replace('-', '') + '/' +
+                Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + '-' + safeFileName(file.name);
+            return post('poses-upload-token', { adminUserId: creds.adminUserId, adminPassword: creds.adminPassword, key: key })
+                .then(function (res) {
+                    if (!res.success) throw new Error(res.message || '获取凭证失败');
+                    return res.data;
+                })
+                .then(function (tk) {
+                    var fd = new FormData();
+                    fd.append('token', tk.token);
+                    fd.append('key', tk.key);
+                    fd.append('file', file);
+                    return new Promise(function (resolve, reject) {
+                        var xhr = new XMLHttpRequest();
+                        xhr.open('POST', tk.uploadUrl);
+                        xhr.upload.onprogress = function (e) {
+                            if (e.lengthComputable && onProgress) onProgress(Math.round(e.loaded / e.total * 100));
+                        };
+                        xhr.onload = function () {
+                            try {
+                                var r = JSON.parse(xhr.responseText);
+                                if (xhr.status === 200 && r.key) resolve(tk);
+                                else reject(new Error('七牛上传失败: ' + (r.error || xhr.status)));
+                            } catch (err) { reject(new Error('七牛响应异常')); }
+                        };
+                        xhr.onerror = function () { reject(new Error('网络错误')); };
+                        xhr.send(fd);
+                    });
+                })
+                .then(function (tk) {
+                    var name = file.name.replace(/\.[^.]+$/, '');
+                    return manage('image.add', {
+                        name: name,
+                        imageUrl: tk.fileUrl,
+                        categoryId: $('upCat').value,
+                        groupId: $('upGroup').value,
+                        published: $('upPublish').checked,
+                        sort: 0
+                    });
+                });
+        }
+
+        var upQueue = []; // { file, status: wait|run|ok|fail, row }
+
+        $('upFiles').addEventListener('change', function () {
+            Array.prototype.forEach.call(this.files, function (f) {
+                upQueue.push({ file: f, status: 'wait', row: null });
+            });
+            renderUpList();
+            this.value = '';
+        });
+
+        function renderUpList() {
+            var wrap = $('upList');
+            wrap.innerHTML = '';
+            upQueue.forEach(function (item, idx) {
+                var row = document.createElement('div');
+                row.className = 'up-row';
+                var stTxt = { wait: '待上传', run: '上传中...', ok: '完成', fail: '失败' }[item.status];
+                var stCls = { wait: 'wait', run: 'run', ok: 'ok', fail: 'fail' }[item.status];
+                row.innerHTML =
+                    '<span class="up-name">' + esc(item.file.name) + '（' + Math.round(item.file.size / 1024) + ' KB）</span>' +
+                    '<span class="st ' + stCls + '">' + stTxt + (item.err ? ' · ' + esc(item.err) : '') + '</span>' +
+                    (item.status === 'fail' ? '<button class="pw-btn mini ghost">重试</button>' : '') +
+                    (item.status === 'wait' ? '<button class="pw-btn mini ghost">移除</button>' : '');
+                var rbtn = row.querySelector('button');
+                if (rbtn && item.status === 'fail') {
+                    rbtn.addEventListener('click', function () { item.status = 'wait'; item.err = ''; renderUpList(); });
+                } else if (rbtn && item.status === 'wait') {
+                    rbtn.addEventListener('click', function () { upQueue.splice(idx, 1); renderUpList(); });
+                }
+                item.row = row;
+                wrap.appendChild(row);
+            });
+        }
+
+        $('btnClearUpload').addEventListener('click', function () {
+            if (uploading) return showMsg('上传进行中，不能清空', false);
+            upQueue = []; renderUpList(); $('upProgressOuter').style.display = 'none';
+        });
+
+        $('btnStartUpload').addEventListener('click', function () {
+            if (uploading) return;
+            if (!$('upCat').value) return showMsg('请先选择所属分类', false);
+            var waiting = upQueue.filter(function (i) { return i.status === 'wait'; });
+            if (!waiting.length) return showMsg('没有待上传的图片', false);
+            uploading = true;
+            this.disabled = true;
+            $('upProgressOuter').style.display = 'block';
+
+            var done = 0, total = waiting.length;
+            var CONCURRENCY = 2;
+
+            function updateProgress() {
+                $('upProgress').style.width = Math.round(done / total * 100) + '%';
+            }
+
+            function worker() {
+                var item = waiting.shift();
+                if (!item) { done++; updateProgress(); return Promise.resolve(); }
+                item.status = 'run'; renderUpList();
+                return uploadOne(item.file, null).then(function () {
+                    item.status = 'ok';
+                }).catch(function (e) {
+                    item.status = 'fail';
+                    item.err = e.message;
+                }).then(function () {
+                    done++; updateProgress(); renderUpList();
+                    return worker();
+                });
+            }
+
+            var workers = [];
+            for (var i = 0; i < Math.min(CONCURRENCY, waiting.length); i++) workers.push(worker());
+            Promise.all(workers).then(function () {
+                uploading = false;
+                $('btnStartUpload').disabled = false;
+                var ok = upQueue.filter(function (i) { return i.status === 'ok'; }).length;
+                var fail = upQueue.filter(function (i) { return i.status === 'fail'; }).length;
+                showMsg('上传完成：成功 ' + ok + ' 张' + (fail ? '，失败 ' + fail + ' 张（可单独重试）' : ''), fail === 0);
+                loadAll();
+            });
+        });
+
+        /* ---------- 初始化 ---------- */
+        loadAll();
+    </script>
+</body>
+</html>

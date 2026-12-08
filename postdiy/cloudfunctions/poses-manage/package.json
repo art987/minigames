@@ -1,0 +1,9 @@
+{
+  "name": "poses-manage",
+  "version": "1.0.0",
+  "description": "POSE 拍照姿势后台管理（分类/分组/图片 CRUD 与批量操作，统一管理员鉴权）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}
