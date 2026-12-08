@@ -80,7 +80,7 @@ exports.main = async (event) => {
     })
     const groups = (groupList || []).map(g => {
       if (g.updatedAt && g.updatedAt > maxUpdated) maxUpdated = g.updatedAt
-      return { id: g._id, name: g.name, categoryId: g.categoryId }
+      return { id: g._id, name: g.name, categoryId: g.categoryId, cover: g.cover || '' }
     })
 
     const images = (imgs || []).map(p => {

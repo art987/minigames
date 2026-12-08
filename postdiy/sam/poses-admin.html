@@ -81,6 +81,27 @@
         .dialog h3 { margin: 0 0 8px; font-size: 16px; }
         .dialog .dialog-btns { display: flex; gap: 10px; margin-top: 16px; }
         .dialog .dialog-btns button { flex: 1; height: 40px; border-radius: 20px; border: none; font-size: 14px; cursor: pointer; }
+
+        /* ---------- 裁剪框 ---------- */
+        .crop-presets { display: flex; gap: 8px; margin-bottom: 10px; }
+        .crop-presets button {
+            flex: 1; height: 32px; border: 1px solid #ddd; border-radius: 16px;
+            background: #fff; color: #555; font-size: 13px; cursor: pointer; transition: all .2s;
+        }
+        .crop-presets button.active { background: #333; border-color: #333; color: #fff; }
+        .crop-stage {
+            background: repeating-conic-gradient(#f0f0f0 0 25%, #fafafa 0 50%) 0 0/16px 16px;
+            border-radius: 10px; overflow: hidden; display: flex; justify-content: center;
+        }
+        .crop-stage canvas { display: block; max-width: 100%; cursor: grab; touch-action: none; }
+        .crop-stage canvas:active { cursor: grabbing; }
+        .crop-zoom { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+        .crop-zoom button {
+            width: 32px; height: 32px; border: 1px solid #ddd; border-radius: 50%;
+            background: #fff; font-size: 15px; color: #444; cursor: pointer; flex: 0 0 auto;
+        }
+        .crop-zoom input[type="range"] { flex: 1; accent-color: #333; }
+        .crop-tip { font-size: 12px; color: #999; margin-top: 10px; line-height: 1.6; }
     </style>
 </head>
 <body>
@@ -195,6 +216,30 @@
             </div>
 
             <div class="pw-msg" id="msg"></div>
+        </div>
+    </div>
+
+    <!-- 封面裁剪弹窗 -->
+    <div class="dialog-mask" id="cropMask">
+        <div class="dialog" style="max-width:440px;">
+            <h3>裁剪封面</h3>
+            <div class="crop-presets" id="cropPresets">
+                <button data-ratio="1" class="active">1:1</button>
+                <button data-ratio="0.75">3:4</button>
+                <button data-ratio="1.3333">4:3</button>
+                <button data-ratio="0.3333">1:3</button>
+            </div>
+            <div class="crop-stage"><canvas id="cropCanvas" width="392" height="300"></canvas></div>
+            <div class="crop-zoom">
+                <button type="button" id="cropZoomOut">－</button>
+                <input type="range" id="cropZoom" min="100" max="500" value="100" />
+                <button type="button" id="cropZoomIn">＋</button>
+            </div>
+            <div class="crop-tip">拖动图片调整位置，滚轮或滑杆缩放；也可以直接在页面上 Ctrl + V 粘贴剪贴板图片。</div>
+            <div class="dialog-btns">
+                <button class="pw-btn ghost" id="cropCancel">取消</button>
+                <button class="pw-btn primary" id="cropConfirm">上传裁剪结果</button>
+            </div>
         </div>
     </div>
 
@@ -329,7 +374,14 @@
                     '<div class="cat-edit-form">' +
                         '<label class="pw-label">分类名称</label><input class="pw-input e-name" maxlength="30" value="' + esc(c.name) + '" />' +
                         '<label class="pw-label">分类介绍（可选）</label><input class="pw-input e-desc" maxlength="200" value="' + esc(c.description) + '" />' +
-                        '<label class="pw-label">封面图片 URL（可选，可粘一张已上传图片的原图地址）</label><input class="pw-input e-cover" maxlength="600" value="' + esc(c.cover) + '" />' +
+                        '<label class="pw-label">封面图（可直接上传，或粘贴已上传图片的原图 URL）</label>' +
+                        '<div style="display:flex;gap:12px;align-items:flex-start;">' +
+                            '<img class="e-cover-preview" src="' + esc(thumbUrl(c.cover)) + '" alt="" style="width:54px;height:80px;object-fit:cover;border-radius:8px;background:#f4f4f4;display:' + (c.cover ? '' : 'none') + ';" />' +
+                            '<div style="flex:1;">' +
+                                '<input type="file" class="e-cover-file" accept="image/png,image/jpeg,image/webp" style="font-size:12px;" />' +
+                                '<input class="pw-input e-cover" maxlength="600" placeholder="上传后自动填入" value="' + esc(c.cover) + '" style="margin-top:8px;" />' +
+                            '</div>' +
+                        '</div>' +
                         '<label class="pw-label">排序</label><input class="pw-input e-sort" type="number" value="' + c.sort + '" />' +
                         '<div style="display:flex;gap:10px;margin-top:12px;">' +
                             '<button class="pw-btn primary" data-act="save">保存</button>' +
@@ -337,8 +389,20 @@
                         '</div>' +
                     '</div>';
                 var form = row.querySelector('.cat-edit-form');
-                row.querySelector('[data-act="edit"]').addEventListener('click', function () { form.classList.toggle('open'); });
-                row.querySelector('[data-act="cancel"]').addEventListener('click', function () { form.classList.remove('open'); });
+                row.querySelector('[data-act="edit"]').addEventListener('click', function () {
+                    var open = form.classList.toggle('open');
+                    setCoverTarget(open ? { type: 'cat', row: row } : null);
+                });
+                row.querySelector('[data-act="cancel"]').addEventListener('click', function () {
+                    form.classList.remove('open');
+                    setCoverTarget(null);
+                });
+                row.querySelector('.e-cover-file').addEventListener('change', function () {
+                    var file = this.files[0];
+                    if (!file) return;
+                    openCropper(file, { type: 'cat', row: row });
+                    this.value = '';
+                });
                 row.querySelector('[data-act="toggle"]').addEventListener('click', function () {
                     manage('category.save', { id: c.id, enabled: !c.enabled })
                         .then(function () { showMsg('已' + (c.enabled ? '隐藏' : '显示'), true); return loadAll(); })
@@ -361,7 +425,7 @@
                         cover: row.querySelector('.e-cover').value,
                         sort: Number(row.querySelector('.e-sort').value) || 0,
                         enabled: c.enabled
-                    }).then(function () { showMsg('已保存', true); return loadAll(); })
+                    }).then(function () { showMsg('已保存', true); setCoverTarget(null); return loadAll(); })
                       .catch(function (e) { showMsg(e.message, false); });
                 });
                 wrap.appendChild(row);
@@ -406,6 +470,11 @@
                         '<button class="pw-btn mini ghost" data-act="rename">改名</button>' +
                         '<button class="pw-btn mini ghost" data-act="toggle">' + (g.enabled ? '停用' : '启用') + '</button>' +
                         '<button class="pw-btn mini danger" data-act="del">删除</button>' +
+                    '</div>' +
+                    '<div style="display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px dashed #e5e5e5;">' +
+                        '<img class="g-cover-preview" src="' + esc(thumbUrl(g.cover)) + '" alt="" style="width:40px;height:58px;object-fit:cover;border-radius:6px;background:#f4f4f4;display:' + (g.cover ? '' : 'none') + ';" />' +
+                        '<label class="pw-btn mini ghost" style="cursor:pointer;">上传/更换封面<input type="file" class="g-cover-file" accept="image/png,image/jpeg,image/webp" style="display:none;" /></label>' +
+                        (g.cover ? '<button class="pw-btn mini danger" data-act="clearcover">清除封面</button>' : '') +
                     '</div>';
                 row.querySelector('[data-act="rename"]').addEventListener('click', function () {
                     var name = prompt('新分组名称：', g.name);
@@ -425,6 +494,20 @@
                         .then(function () { showMsg('分组已删除', true); return loadAll(); })
                         .catch(function (e) { showMsg(e.message, false); });
                 });
+                row.querySelector('.g-cover-file').addEventListener('change', function () {
+                    var file = this.files[0];
+                    if (!file) return;
+                    openCropper(file, { type: 'group', id: g.id, name: g.name });
+                    this.value = '';
+                });
+                var clearBtn = row.querySelector('[data-act="clearcover"]');
+                if (clearBtn) {
+                    clearBtn.addEventListener('click', function () {
+                        manage('group.save', { id: g.id, cover: '' })
+                            .then(function () { showMsg('已清除封面', true); return loadAll(); })
+                            .catch(function (e) { showMsg(e.message, false); });
+                    });
+                }
                 wrap.appendChild(row);
             });
         }
@@ -612,9 +695,11 @@
             return base + ext;
         }
 
-        function uploadOne(file, onProgress) {
+        // 通用：上传一张图到七牛 poses/ 下指定前缀，返回 Promise<fileUrl>
+        function uploadToQiniu(file, keyPrefix, onProgress) {
             var creds = getAdminCreds();
-            var key = 'poses/' + new Date().toISOString().slice(0, 7).replace('-', '') + '/' +
+            var prefix = keyPrefix || 'poses';
+            var key = prefix + '/' + new Date().toISOString().slice(0, 7).replace('-', '') + '/' +
                 Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + '-' + safeFileName(file.name);
             return post('poses-upload-token', { adminUserId: creds.adminUserId, adminPassword: creds.adminPassword, key: key })
                 .then(function (res) {
@@ -643,17 +728,21 @@
                         xhr.send(fd);
                     });
                 })
-                .then(function (tk) {
-                    var name = file.name.replace(/\.[^.]+$/, '');
-                    return manage('image.add', {
-                        name: name,
-                        imageUrl: tk.fileUrl,
-                        categoryId: $('upCat').value,
-                        groupId: $('upGroup').value,
-                        published: $('upPublish').checked,
-                        sort: 0
-                    });
+                .then(function (tk) { return tk.fileUrl; });
+        }
+
+        function uploadOne(file, onProgress) {
+            return uploadToQiniu(file, 'poses', onProgress).then(function (fileUrl) {
+                var name = file.name.replace(/\.[^.]+$/, '');
+                return manage('image.add', {
+                    name: name,
+                    imageUrl: fileUrl,
+                    categoryId: $('upCat').value,
+                    groupId: $('upGroup').value,
+                    published: $('upPublish').checked,
+                    sort: 0
                 });
+            });
         }
 
         var upQueue = []; // { file, status: wait|run|ok|fail, row }
@@ -736,6 +825,207 @@
                 showMsg('上传完成：成功 ' + ok + ' 张' + (fail ? '，失败 ' + fail + ' 张（可单独重试）' : ''), fail === 0);
                 loadAll();
             });
+        });
+
+        /* ---------- 封面裁剪 + Ctrl+V 粘贴 ---------- */
+        var coverTarget = null; // 当前封面编辑目标：{type:'cat',row} 或 {type:'group',id,name}
+        function setCoverTarget(t) { coverTarget = t; }
+
+        var crop = {
+            img: null, target: null, ratio: 1,
+            frame: { x: 0, y: 0, w: 0, h: 0 },
+            base: 1, zoom: 1, ox: 0, oy: 0,
+            dragging: false, sx: 0, sy: 0, busy: false
+        };
+        var cropCanvas = $('cropCanvas');
+        var cropCtx = cropCanvas.getContext('2d');
+
+        function openCropper(file, target) {
+            if (crop.busy) return;
+            var url = URL.createObjectURL(file);
+            var im = new Image();
+            im.onload = function () {
+                URL.revokeObjectURL(url);
+                crop.img = im;
+                crop.target = target;
+                document.querySelectorAll('#cropPresets button').forEach(function (x) {
+                    x.classList.toggle('active', x.dataset.ratio === '1');
+                });
+                $('cropMask').classList.add('open');
+                applyRatio(1);
+            };
+            im.onerror = function () { URL.revokeObjectURL(url); showMsg('图片读取失败', false); };
+            im.src = url;
+        }
+
+        function applyRatio(r) {
+            crop.ratio = r;
+            var W = cropCanvas.width, H = cropCanvas.height;
+            var fw = Math.min(W - 24, (H - 24) * r);
+            var fh = fw / r;
+            crop.frame = { x: (W - fw) / 2, y: (H - fh) / 2, w: fw, h: fh };
+            crop.base = Math.max(fw / crop.img.width, fh / crop.img.height);
+            crop.zoom = 1;
+            $('cropZoom').value = 100;
+            var im = crop.img;
+            crop.ox = (W - im.width * crop.base) / 2;
+            crop.oy = (H - im.height * crop.base) / 2;
+            clampOffsets();
+            drawCrop();
+        }
+
+        // 保证图片始终盖住裁剪框（不够时居中）
+        function clampOffsets() {
+            var s = crop.base * crop.zoom, im = crop.img, f = crop.frame;
+            var minX = f.x + f.w - im.width * s, maxX = f.x;
+            var minY = f.y + f.h - im.height * s, maxY = f.y;
+            crop.ox = minX > maxX ? (minX + maxX) / 2 : Math.min(maxX, Math.max(minX, crop.ox));
+            crop.oy = minY > maxY ? (minY + maxY) / 2 : Math.min(maxY, Math.max(minY, crop.oy));
+        }
+
+        function setZoom(z) {
+            z = Math.min(5, Math.max(1, z));
+            var oldS = crop.base * crop.zoom;
+            var cx = cropCanvas.width / 2, cy = cropCanvas.height / 2;
+            crop.zoom = z;
+            var s = crop.base * z;
+            if (oldS > 0) {
+                crop.ox = cx - (cx - crop.ox) * (s / oldS);
+                crop.oy = cy - (cy - crop.oy) * (s / oldS);
+            }
+            clampOffsets();
+            drawCrop();
+        }
+
+        function drawCrop() {
+            var ctx = cropCtx, W = cropCanvas.width, H = cropCanvas.height, f = crop.frame;
+            var s = crop.base * crop.zoom;
+            ctx.clearRect(0, 0, W, H);
+            ctx.fillStyle = '#e9e9e9';
+            ctx.fillRect(0, 0, W, H);
+            ctx.drawImage(crop.img, crop.ox, crop.oy, crop.img.width * s, crop.img.height * s);
+            ctx.fillStyle = 'rgba(0,0,0,0.55)';
+            ctx.beginPath();
+            ctx.rect(0, 0, W, H);
+            ctx.rect(f.x, f.y, f.w, f.h);
+            ctx.fill('evenodd');
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(f.x, f.y, f.w, f.h);
+        }
+
+        // 比例预设
+        document.querySelectorAll('#cropPresets button').forEach(function (b) {
+            b.addEventListener('click', function () {
+                document.querySelectorAll('#cropPresets button').forEach(function (x) { x.classList.remove('active'); });
+                b.classList.add('active');
+                applyRatio(parseFloat(b.dataset.ratio));
+            });
+        });
+
+        // 拖动
+        cropCanvas.addEventListener('pointerdown', function (e) {
+            crop.dragging = true;
+            crop.sx = e.clientX; crop.sy = e.clientY;
+            cropCanvas.setPointerCapture(e.pointerId);
+        });
+        cropCanvas.addEventListener('pointermove', function (e) {
+            if (!crop.dragging) return;
+            crop.ox += e.clientX - crop.sx;
+            crop.oy += e.clientY - crop.sy;
+            crop.sx = e.clientX; crop.sy = e.clientY;
+            clampOffsets();
+            drawCrop();
+        });
+        ['pointerup', 'pointercancel'].forEach(function (ev) {
+            cropCanvas.addEventListener(ev, function () { crop.dragging = false; });
+        });
+
+        // 滚轮 / 滑杆 / 按钮缩放
+        cropCanvas.addEventListener('wheel', function (e) {
+            e.preventDefault();
+            setZoom(crop.zoom * (e.deltaY < 0 ? 1.1 : 0.9));
+            $('cropZoom').value = Math.round(crop.zoom * 100);
+        }, { passive: false });
+        $('cropZoom').addEventListener('input', function () { setZoom(this.value / 100); });
+        $('cropZoomIn').addEventListener('click', function () { setZoom(crop.zoom * 1.2); $('cropZoom').value = Math.round(crop.zoom * 100); });
+        $('cropZoomOut').addEventListener('click', function () { setZoom(crop.zoom / 1.2); $('cropZoom').value = Math.round(crop.zoom * 100); });
+
+        $('cropCancel').addEventListener('click', function () {
+            $('cropMask').classList.remove('open');
+            crop.img = null;
+        });
+
+        $('cropConfirm').addEventListener('click', function () {
+            if (!crop.img || crop.busy) return;
+            crop.busy = true;
+            var btn = this;
+            btn.disabled = true;
+            btn.textContent = '上传中...';
+            var f = crop.frame, s = crop.base * crop.zoom, im = crop.img;
+            var sx = (f.x - crop.ox) / s, sy = (f.y - crop.oy) / s;
+            var sw = f.w / s, sh = f.h / s;
+            var outW = Math.min(1200, Math.round(sw)), outH = Math.round(outW / crop.ratio);
+            var out = document.createElement('canvas');
+            out.width = outW; out.height = outH;
+            out.getContext('2d').drawImage(im, sx, sy, sw, sh, 0, 0, outW, outH);
+            out.toBlob(function (blob) {
+                if (!blob) {
+                    crop.busy = false; btn.disabled = false; btn.textContent = '上传裁剪结果';
+                    return showMsg('裁剪失败', false);
+                }
+                var file = new File([blob], 'cover-' + Date.now() + '.jpg', { type: 'image/jpeg' });
+                var target = crop.target;
+                uploadToQiniu(file, 'poses/covers').then(function (url) {
+                    $('cropMask').classList.remove('open');
+                    crop.img = null;
+                    return applyCoverUrl(target, url);
+                }).catch(function (e) {
+                    showMsg('封面上传失败：' + e.message, false);
+                }).finally(function () {
+                    crop.busy = false;
+                    btn.disabled = false;
+                    btn.textContent = '上传裁剪结果';
+                });
+            }, 'image/jpeg', 0.92);
+        });
+
+        // 把裁剪产物应用到目标（分类：填入编辑框待保存；分组：立即生效）
+        function applyCoverUrl(target, url) {
+            if (target.type === 'cat') {
+                var row = target.row;
+                if (!row || !document.body.contains(row)) return;
+                row.querySelector('.e-cover').value = url;
+                var pv = row.querySelector('.e-cover-preview');
+                pv.src = thumbUrl(url);
+                pv.style.display = '';
+                showMsg('封面已就绪，点「保存」生效', true);
+            } else if (target.type === 'group') {
+                return manage('group.save', { id: target.id, cover: url }).then(function () {
+                    showMsg('分组封面已更新', true);
+                    return loadAll();
+                });
+            }
+        }
+
+        // Ctrl + V：识别剪贴板图片并打开裁剪框
+        document.addEventListener('paste', function (e) {
+            var items = e.clipboardData && e.clipboardData.items;
+            if (!items) return;
+            for (var i = 0; i < items.length; i++) {
+                if (items[i].type && items[i].type.indexOf('image/') === 0) {
+                    var f = items[i].getAsFile();
+                    if (f) {
+                        e.preventDefault();
+                        if (!coverTarget) {
+                            showMsg('请先打开某个分类的「编辑」，或点击分组的「上传/更换封面」，再粘贴图片', false);
+                        } else {
+                            openCropper(f, coverTarget);
+                        }
+                    }
+                    return;
+                }
+            }
         });
 
         /* ---------- 初始化 ---------- */

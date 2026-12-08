@@ -140,6 +140,7 @@ function groupFields(body, patch) {
   }
   if (body.sort != null) patch.sort = Number(body.sort) || 0
   if (body.enabled != null) patch.enabled = !!body.enabled
+  if (body.cover != null) patch.cover = String(body.cover).trim().slice(0, 600)
 }
 
 function imageFields(body, patch) {
@@ -215,7 +216,7 @@ exports.main = async (event) => {
         const sortNum = (a, b) => (Number(a.sort) || 0) - (Number(b.sort) || 0)
         return response(true, {
           categories: cats.map(c => ({ id: c._id, name: c.name, description: c.description || '', cover: c.cover || '', sort: Number(c.sort) || 0, enabled: c.enabled !== false })),
-          groups: groups.sort(sortNum).map(g => ({ id: g._id, name: g.name, categoryId: g.categoryId, sort: Number(g.sort) || 0, enabled: g.enabled !== false })),
+          groups: groups.sort(sortNum).map(g => ({ id: g._id, name: g.name, categoryId: g.categoryId, cover: g.cover || '', sort: Number(g.sort) || 0, enabled: g.enabled !== false })),
           images: images.map(p => ({ id: p._id, name: p.name || '', imageUrl: p.imageUrl, categoryId: p.categoryId || '', groupId: p.groupId || '', description: p.description || '', sort: Number(p.sort) || 0, published: p.published !== false }))
         })
       }

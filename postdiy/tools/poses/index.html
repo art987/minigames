@@ -573,7 +573,8 @@ button { font-family: inherit; border: none; background: none; cursor: pointer; 
       html += '<div class="chips">' +
         '<button class="chip' + (groupId ? '' : ' active') + '" data-g="">全部</button>' +
         groups.map(function (g) {
-          return '<button class="chip' + (groupId === g.id ? ' active' : '') + '" data-g="' + esc(g.id) + '">' + esc(g.name) + '</button>';
+          var im = g.cover ? '<img src="' + esc(thumb(g.cover)) + '" alt="" style="width:22px;height:22px;border-radius:50%;object-fit:cover;margin-right:6px;vertical-align:-7px;" />' : '';
+          return '<button class="chip' + (groupId === g.id ? ' active' : '') + '" data-g="' + esc(g.id) + '">' + im + esc(g.name) + '</button>';
         }).join('') +
         '</div>';
     }
