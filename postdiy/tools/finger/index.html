@@ -14,9 +14,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 h1{font-size:19px;font-weight:500;letter-spacing:3px;margin:0 0 5px}
 .sub{font-size:10px;letter-spacing:2px;opacity:.7}
 .controls{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto}
-button{border:1px solid #ffffff45;background:#ffffff16;color:white;border-radius:22px;padding:9px 14px;font-size:12px;backdrop-filter:blur(12px);cursor:pointer}
+button{border:1px solid #ffffff45;background:#ffffff16;color:white;border-radius:22px;padding:9px 14px;font-size:12px;backdrop-filter:blur(12px);cursor:pointer;white-space:nowrap;flex-shrink:0}
 .hint{position:absolute;bottom:58px;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:1px;white-space:nowrap;opacity:.7}
-@media(max-width:600px){.top{left:15px;top:16px}h1{font-size:16px}.controls{bottom:10px}.hint{bottom:50px}}
+@media(max-width:600px){.top{left:15px;top:16px}h1{font-size:16px}.controls{bottom:10px;gap:6px;max-width:calc(100% - 12px)}button{padding:7px 10px;font-size:11px}.hint{bottom:48px}}
 #loader{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at 50% 42%,#233457 0%,#101b30 55%,#070d18 100%);display:flex;align-items:center;justify-content:center;transition:opacity .8s;overflow:hidden}
 #loader.hide{opacity:0;pointer-events:none}
 .loader-box{position:relative;text-align:center;color:#dcd2f0;z-index:2}
@@ -137,7 +137,7 @@ button{border:1px solid #ffffff45;background:#ffffff16;color:white;border-radius
 </script>
 
 <script type="module">
-import * as THREE from 'https://registry.npmmirror.com/three/0.160.0/files/build/three.module.js';
+import * as THREE from './lib/three.module.js';
 
 /* ====== 可调参数（⚙ 面板生成的代码可整块替换这里）====== */
 const CFG = {
@@ -161,7 +161,6 @@ const CFG = {
   followLerp:0.018,
   scatterBoost:0.23,
   grabScale:1.88,
-  wingOpacity:0.7,
   wingGlow:0.82,
   hindWingScale:0.8,
   wingLen:0.82,
@@ -175,7 +174,7 @@ const CFG = {
   playZ:4.8,
   bandBack:1.1,
   bandFront:2,
-  liftPx:48,
+  liftPx:64,
   touchClampX:4.2,
   touchYMin:0.4,
   touchYMax:5.4,
@@ -402,13 +401,13 @@ scene.add(world);
 ========================= */
 
 const palettes=[
-  [0xffb4cb,0xf7e5ff,0x9c9cf5],
-  [0x9ce7ed,0xe6ffff,0x82b9ed],
-  [0xd6b1ff,0xf5e5ff,0x9b83dc],
-  [0xffd39a,0xfff0ce,0xf39b8d],
-  [0xa9e8ce,0xf1ffe8,0x7ebea9],
-  [0xf5a9e6,0xffe7f7,0xc58edb],
-  [0x9fb9ff,0xe8efff,0x7184d7]
+  [0xff4f8e,0xff9ecb,0x8a2fff],
+  [0x1fc0e8,0x7df1ff,0x2250ff],
+  [0x9d3bff,0xd28aff,0x5a1ec4],
+  [0xff8c1a,0xffd23e,0xff3d5e],
+  [0x17b978,0x8ef5c0,0x0b7a53],
+  [0xf03d92,0xff8fc9,0xa82377],
+  [0x3d64ff,0x93b4ff,0x1e2bb8]
 ];
 
 const butterflies=[];
@@ -477,29 +476,41 @@ function createWingGeometry(side,isFront){
   return geometry;
 }
 
-function colorizeWing(geometry,color1,color2){
+function colorizeWing(geometry,color1,color2,color3){
 
   const pos=geometry.attributes.position;
   const colors=[];
 
-  const c1=new THREE.Color(color1);
-  const c2=new THREE.Color(color2);
+  // 三色渐变：翅根→中部→外缘，鲜艳且不过曝
+  const stops=[color1,color2,color3].map(c=>{
 
-  // 提升翅膀饱和度
-  [c1,c2].forEach(c=>{
+    const col=new THREE.Color(c);
     const hsl={};
-    c.getHSL(hsl);
-    c.setHSL(hsl.h,Math.min(1,hsl.s*1.45),hsl.l);
+
+    col.getHSL(hsl);
+    col.setHSL(
+      hsl.h,
+      Math.min(1,hsl.s*1.15),
+      Math.min(.62,hsl.l*.92)
+    );
+
+    return col;
   });
 
   for(let i=0;i<pos.count;i++){
 
     const t=THREE.MathUtils.clamp(
-      (Math.abs(pos.getX(i))-.02)/.85,
+      Math.abs(pos.getX(i))/.85,
       0,1
     );
 
-    const c=c1.clone().lerp(c2,t*.85);
+    const c=stops[0].clone();
+
+    if(t<.5){
+      c.lerp(stops[1],t*2);
+    }else{
+      c.copy(stops[1]).lerp(stops[2],(t-.5)*2);
+    }
 
     colors.push(c.r,c.g,c.b);
   }
@@ -527,20 +538,20 @@ function createButterfly(){
 
   /* 身体：短而纤细 */
 
-  // 粉色系身体随机
+  // 棕色系身体随机
   const bodyColor=[
-    0xff9ec4,0xffb4cb,0xf78fb8,0xffa8c8,0xe88ab0
+    0x6b4a35,0x7a5238,0x5d3f2e,0x8a5c3c,0x4f3626
   ][Math.floor(Math.random()*5)];
 
   const bodyMat=new THREE.MeshStandardMaterial({
     color:bodyColor,
-    roughness:.55,
+    roughness:.65,
     emissive:bodyColor,
-    emissiveIntensity:.08
+    emissiveIntensity:.05
   });
 
   const abdomen=new THREE.Mesh(
-    new THREE.CapsuleGeometry(.018,.16,4,8),
+    new THREE.CapsuleGeometry(.012,.11,4,8),
     bodyMat
   );
 
@@ -551,7 +562,7 @@ function createButterfly(){
   /* 胸部 */
 
   const thorax=new THREE.Mesh(
-    new THREE.SphereGeometry(.032,12,10),
+    new THREE.SphereGeometry(.022,12,10),
     bodyMat
   );
 
@@ -560,17 +571,17 @@ function createButterfly(){
   /* 小头部 */
 
   const head=new THREE.Mesh(
-    new THREE.SphereGeometry(.025,12,10),
+    new THREE.SphereGeometry(.017,12,10),
     bodyMat
   );
 
-  head.position.z=.075;
+  head.position.z=.07;
   group.add(head);
 
   /* 触角 */
 
   const antennaMat=new THREE.MeshStandardMaterial({
-    color:0xc46a96
+    color:0x3d2b1f
   });
 
   for(const side of [-1,1]){
@@ -610,26 +621,25 @@ function createButterfly(){
       colorizeWing(
         geometry,
         colors[0],
-        isFront?colors[1]:colors[2]
+        colors[1],
+        colors[2]
       );
 
       const material=new THREE.MeshPhysicalMaterial({
         color:0xffffff,
         vertexColors:true,
         side:THREE.DoubleSide,
-        transparent:true,
-        opacity:CFG.wingOpacity,
-        emissive:new THREE.Color(colors[0]),
-        emissiveIntensity:CFG.wingGlow,
-        roughness:.3,
+        transparent:false,
+        opacity:1,
+        emissive:new THREE.Color(colors[1]),
+        emissiveIntensity:CFG.wingGlow*.35,
+        roughness:.35,
         metalness:.04,
-        transmission:.08,
-        thickness:.08,
-        iridescence:.65,
+        iridescence:.3,
         iridescenceIOR:1.28,
-        clearcoat:.35,
+        clearcoat:.25,
         clearcoatRoughness:.25,
-        depthWrite:false
+        depthWrite:true
       });
 
       const mesh=new THREE.Mesh(geometry,material);
@@ -1514,7 +1524,6 @@ const PANEL=[
     {k:'followLerp',l:'追踪平滑',min:.005,max:.1,step:.002},
     {k:'scatterBoost',l:'散开爆发',min:0,max:.4,step:.01},
     {k:'grabScale',l:'抓住放大',min:1,max:2,step:.02},
-    {k:'wingOpacity',l:'翅膀透明度',min:.3,max:1,step:.02},
     {k:'wingGlow',l:'翅膀发光',min:0,max:1,step:.02},
     {k:'hindWingScale',l:'后翅比例',min:.5,max:1,step:.02,rebuild:1},
     {k:'wingLen',l:'翅膀长度',min:.6,max:1.4,step:.02,rebuild:1},
