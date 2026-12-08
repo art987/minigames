@@ -527,6 +527,7 @@ button { font-family: inherit; border: none; background: none; cursor: pointer; 
     // 分类卡片
     app.querySelectorAll('[data-cat]').forEach(function (btn) {
       btn.addEventListener('click', function () { router.go('/c/' + btn.dataset.cat); });
+      reveal(btn); // 加入入场动画队列（否则 opacity:0 卡片永远不显示）
     });
     app.querySelectorAll('[data-cat] img').forEach(function (img) {
       if (img.complete && img.naturalWidth) img.style.opacity = '1';
