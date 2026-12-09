@@ -167,6 +167,7 @@
 
                     <div class="batch-bar">
                         <span style="font-size:13px;color:#555;">已选 <b id="selCount">0</b> 张</span>
+                        <button class="pw-btn mini ghost" id="btnSelAll">全选</button>
                         <select class="pw-select" id="batchCat" style="max-width:170px;"></select>
                         <button class="pw-btn mini" id="btnBatchCat">移入分类</button>
                         <select class="pw-select" id="batchGroup" style="max-width:170px;"></select>
@@ -613,9 +614,25 @@
                 });
                 grid.appendChild(cell);
             });
+            var allSel = list.length > 0 && list.every(function (p) { return selected[p.id]; });
+            $('btnSelAll').textContent = allSel ? '取消全选' : '全选';
         }
 
         $('btnReloadImgs').addEventListener('click', loadAll);
+
+        // 全选 / 取消全选（只作用于当前筛选出来的图片）
+        $('btnSelAll').addEventListener('click', function () {
+            var list = filteredImgs();
+            if (!list.length) return;
+            var allSel = list.every(function (p) { return selected[p.id]; });
+            list.forEach(function (p) {
+                if (allSel) delete selected[p.id];
+                else selected[p.id] = true;
+            });
+            this.textContent = allSel ? '全选' : '取消全选';
+            $('selCount').textContent = Object.keys(selected).length;
+            renderImgs();
+        });
 
         function openEdit(p) {
             $('editPreview').src = thumbUrl(p.imageUrl);

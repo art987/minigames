@@ -4,276 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="description" content="POSE — 拍照姿势参考：单人、情侣、闺蜜、亲子、多人合影姿势灵感">
-<title>POSE · 找到你的拍照灵感</title>
-<style>
-:root {
-  --ink: #141414;
-  --ink-2: #666;
-  --ink-3: #9b9b9b;
-  --line: #e8e8e8;
-  --paper: #fbfbf9;
-  --card: #ffffff;
-  --radius: 16px;
-  --ease: cubic-bezier(.22,.61,.36,1);
-}
-* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html { scroll-behavior: smooth; }
-body {
-  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", sans-serif;
-  background: var(--paper);
-  color: var(--ink);
-  -webkit-font-smoothing: antialiased;
-  min-height: 100vh;
-}
-img { display: block; }
-button { font-family: inherit; border: none; background: none; cursor: pointer; }
-
-/* ---------- 顶部 ---------- */
-.topbar {
-  position: sticky; top: 0; z-index: 50;
-  background: rgba(251,251,249,.88);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid transparent;
-  transition: border-color .3s;
-}
-.topbar.scrolled { border-bottom-color: var(--line); }
-.topbar-inner {
-  max-width: 1080px; margin: 0 auto; padding: 14px 20px;
-  display: flex; align-items: center; justify-content: space-between; gap: 14px;
-}
-.brand { display: flex; align-items: baseline; gap: 8px; cursor: pointer; user-select: none; }
-.brand-logo {
-  font-size: 22px; font-weight: 800; letter-spacing: 4px; line-height: 1;
-}
-.brand-logo i { font-style: normal; display: inline-block; animation: logoIn .7s var(--ease) both; }
-.brand-sub { font-size: 11px; color: var(--ink-3); letter-spacing: 1px; }
-@keyframes logoIn { from { opacity: 0; transform: translateY(10px) rotate(-4deg); } to { opacity: 1; transform: none; } }
-
-.searchbox {
-  flex: 1; max-width: 340px; position: relative;
-}
-.searchbox input {
-  width: 100%; height: 38px; border: 1px solid var(--line); border-radius: 19px;
-  background: #fff; padding: 0 38px 0 16px; font-size: 13px; color: var(--ink);
-  outline: none; transition: border-color .25s, box-shadow .25s, width .3s var(--ease);
-}
-.searchbox input::placeholder { color: var(--ink-3); }
-.searchbox input:focus { border-color: var(--ink); box-shadow: 0 2px 14px rgba(0,0,0,.06); }
-.searchbox svg {
-  position: absolute; right: 13px; top: 50%; transform: translateY(-50%);
-  width: 16px; height: 16px; fill: none; stroke: var(--ink-3); stroke-width: 2; pointer-events: none;
-}
-.searchbox input:focus + svg { stroke: var(--ink); }
-
-/* ---------- 页面容器 ---------- */
-.view { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
-.view-panel { animation: panelIn .45s var(--ease) both; }
-@keyframes panelIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-
-/* ---------- Hero ---------- */
-.hero { padding: 52px 0 30px; text-align: center; position: relative; overflow: hidden; }
-.hero-eyebrow {
-  display: inline-block; font-size: 11px; letter-spacing: 3px; color: var(--ink-3);
-  border: 1px solid var(--line); border-radius: 20px; padding: 5px 14px; background: #fff;
-  animation: fadeDown .6s var(--ease) both;
-}
-.hero h1 {
-  margin-top: 18px; font-size: clamp(28px, 6vw, 44px); font-weight: 800; letter-spacing: 2px;
-  animation: fadeDown .6s .08s var(--ease) both;
-}
-.hero h1 em { font-style: normal; position: relative; white-space: nowrap; }
-.hero h1 em::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 4px; height: 8px;
-  background: #eceae4; z-index: -1;
-  transform: scaleX(0); transform-origin: left;
-  animation: swipeIn .7s .5s var(--ease) forwards;
-}
-@keyframes swipeIn { to { transform: scaleX(1); } }
-.hero p { margin-top: 12px; color: var(--ink-2); font-size: 14px; animation: fadeDown .6s .16s var(--ease) both; }
-@keyframes fadeDown { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
-
-/* hero 装饰线稿小人 */
-.hero-deco { position: absolute; top: 0; bottom: 0; width: 90px; opacity: 0; animation: decoIn 1s .4s var(--ease) forwards; pointer-events: none; }
-.hero-deco svg { width: 100%; height: 100%; }
-.hero-deco.left { left: -8px; }
-.hero-deco.right { right: -8px; animation-delay: .55s; }
-@keyframes decoIn { from { opacity: 0; transform: translateY(14px) rotate(3deg); } to { opacity: .5; transform: none; } }
-
-/* ---------- 首页分类卡片 ---------- */
-.section-head { display: flex; align-items: baseline; justify-content: space-between; margin: 34px 0 16px; }
-.section-head h2 { font-size: 18px; letter-spacing: 1px; }
-.section-head span { font-size: 12px; color: var(--ink-3); }
-.cat-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px;
-}
-.cat-card {
-  position: relative; border-radius: var(--radius); overflow: hidden; background: #eee;
-  aspect-ratio: 4/5; cursor: pointer; text-align: left; padding: 0; display: block; width: 100%;
-  transition: transform .35s var(--ease), box-shadow .35s var(--ease);
-}
-.cat-card:hover { transform: translateY(-4px); box-shadow: 0 14px 30px rgba(0,0,0,.12); }
-.cat-card:active { transform: scale(.98); }
-.cat-card img {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-  transition: transform .5s var(--ease), opacity .5s;
-}
-.cat-card:hover img { transform: scale(1.05); }
-.cat-card .veil {
-  position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.55));
-}
-.cat-card .cat-label {
-  position: absolute; left: 14px; right: 14px; bottom: 12px; color: #fff; z-index: 2;
-}
-.cat-card .cat-label b { font-size: 16px; letter-spacing: 1px; display: block; }
-.cat-card .cat-label span { font-size: 11px; opacity: .8; }
-.cat-card.placeholder { display: flex; align-items: center; justify-content: center; background: #f0efec; }
-.cat-card.placeholder .ph-ico { font-size: 30px; color: #ccc; font-weight: 300; letter-spacing: 2px; }
-
-/* ---------- 姿势瀑布流 ---------- */
-.masonry { column-count: 4; column-gap: 14px; }
-@media (max-width: 900px) { .masonry { column-count: 3; } }
-@media (max-width: 640px) { .masonry { column-count: 2; column-gap: 10px; } }
-.pose-card {
-  break-inside: avoid; margin-bottom: 14px; border-radius: var(--radius); overflow: hidden;
-  background: var(--card); border: 1px solid var(--line); cursor: zoom-in; width: 100%;
-  padding: 0; text-align: left; display: block;
-  opacity: 0; transform: translateY(16px);
-  transition: transform .35s var(--ease), box-shadow .35s var(--ease);
-}
-@media (max-width: 640px) { .pose-card { margin-bottom: 10px; } }
-.pose-card.in { opacity: 1; transform: none; transition: opacity .5s var(--ease), transform .5s var(--ease), box-shadow .35s var(--ease); }
-.pose-card:hover { box-shadow: 0 10px 26px rgba(0,0,0,.1); }
-.pose-card:active { transform: scale(.985); }
-.pose-card .imgwrap { position: relative; background: #f2f1ee; }
-.pose-card img { width: 100%; opacity: 0; transition: opacity .45s; }
-.pose-card img.loaded { opacity: 1; }
-.pose-card .imgwrap::after {
-  content: ""; position: absolute; inset: 0;
-  background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.7) 50%, transparent 70%);
-  background-size: 200% 100%; animation: shimmer 1.4s infinite linear;
-}
-.pose-card .imgwrap.done::after { display: none; }
-@keyframes shimmer { from { background-position: 120% 0; } to { background-position: -80% 0; } }
-.pose-card .pc-name {
-  padding: 9px 12px 11px; font-size: 12px; color: var(--ink-2);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-
-/* ---------- 分类页 ---------- */
-.crumb { display: flex; align-items: center; gap: 8px; padding: 26px 0 6px; animation: panelIn .4s var(--ease) both; }
-.crumb .back {
-  width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: #fff;
-  display: flex; align-items: center; justify-content: center; transition: transform .25s var(--ease), background .25s;
-}
-.crumb .back:hover { transform: translateX(-3px); background: #f4f4f2; }
-.crumb .back svg { width: 15px; height: 15px; stroke: var(--ink); stroke-width: 2; fill: none; }
-.crumb h2 { font-size: 22px; letter-spacing: 1px; }
-.crumb .cnt { font-size: 12px; color: var(--ink-3); margin-left: 4px; }
-.cat-intro { color: var(--ink-2); font-size: 13px; margin: 6px 0 4px; animation: panelIn .4s .05s var(--ease) both; }
-.chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 20px; animation: panelIn .4s .1s var(--ease) both; }
-.chip {
-  height: 32px; padding: 0 16px; border-radius: 16px; border: 1px solid var(--line);
-  background: #fff; font-size: 13px; color: var(--ink-2); letter-spacing: 1px;
-  transition: all .25s var(--ease);
-}
-.chip:hover { border-color: var(--ink); color: var(--ink); }
-.chip.active { background: var(--ink); border-color: var(--ink); color: #fff; transform: scale(1.04); }
-
-.empty {
-  padding: 70px 0; text-align: center; color: var(--ink-3); animation: panelIn .4s both;
-}
-.empty .glyph { font-size: 34px; letter-spacing: 6px; font-weight: 300; color: #d8d6d0; }
-.empty p { margin-top: 12px; font-size: 13px; }
-
-/* ---------- 大图浏览 ---------- */
-.viewer {
-  position: fixed; inset: 0; z-index: 100; background: rgba(12,12,12,.96);
-  display: flex; flex-direction: column;
-  opacity: 0; pointer-events: none; transition: opacity .3s;
-}
-.viewer.open { opacity: 1; pointer-events: auto; }
-.viewer-top {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: max(14px, env(safe-area-inset-top)) 18px 10px; color: #fff; z-index: 5;
-}
-.viewer-top .v-title { font-size: 14px; letter-spacing: 1px; opacity: .9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.viewer-close {
-  width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.1); color: #fff;
-  display: flex; align-items: center; justify-content: center; font-size: 17px;
-  transition: background .25s, transform .25s var(--ease);
-}
-.viewer-close:hover { background: rgba(255,255,255,.22); transform: rotate(90deg); }
-.viewer-stage {
-  flex: 1; display: flex; align-items: center; justify-content: center; position: relative;
-  padding: 8px 70px; min-height: 0; touch-action: pan-y;
-}
-.viewer-stage img {
-  max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px;
-  transition: transform .35s var(--ease);
-  animation: viewerIn .4s var(--ease) both;
-}
-@keyframes viewerIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
-.viewer-stage img.swipe-l { animation: swipeL .3s var(--ease) both; }
-.viewer-stage img.swipe-r { animation: swipeR .3s var(--ease) both; }
-@keyframes swipeL { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
-@keyframes swipeR { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
-.v-nav {
-  position: absolute; top: 50%; transform: translateY(-50%);
-  width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.1); color: #fff;
-  display: flex; align-items: center; justify-content: center; font-size: 20px; z-index: 4;
-  transition: background .25s, opacity .25s;
-}
-.v-nav:hover { background: rgba(255,255,255,.25); }
-.v-nav.prev { left: 14px; } .v-nav.next { right: 14px; }
-.v-nav.dim { opacity: .25; pointer-events: none; }
-.viewer-bottom { padding: 10px 18px max(18px, env(safe-area-inset-bottom)); text-align: center; color: #fff; z-index: 5; }
-.viewer-bottom .v-desc { font-size: 13px; opacity: .75; margin-top: 4px; }
-.viewer-bottom .v-idx { font-size: 11px; opacity: .5; margin-top: 8px; letter-spacing: 2px; }
-
-/* ---------- 页脚 ---------- */
-.footer {
-  margin-top: 60px; border-top: 1px solid var(--line); padding: 26px 20px calc(30px + env(safe-area-inset-bottom));
-  text-align: center; color: var(--ink-3); font-size: 12px; letter-spacing: 1px; line-height: 2;
-}
-.footer b { color: var(--ink-2); letter-spacing: 3px; }
-
-/* ---------- loading ---------- */
-.boot {
-  position: fixed; inset: 0; z-index: 200; background: var(--paper);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
-  transition: opacity .45s, visibility .45s;
-}
-.boot.done { opacity: 0; visibility: hidden; }
-.boot .b-logo { font-size: 26px; font-weight: 800; letter-spacing: 6px; animation: bootPulse 1.2s ease-in-out infinite; }
-@keyframes bootPulse { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
-.boot .b-bar { width: 120px; height: 2px; background: var(--line); border-radius: 1px; overflow: hidden; }
-.boot .b-bar i { display: block; height: 100%; width: 40%; background: var(--ink); border-radius: 1px; animation: bootBar 1s ease-in-out infinite; }
-@keyframes bootBar { 0% { transform: translateX(-120%); } 100% { transform: translateX(320%); } }
-.boot .b-err { font-size: 12px; color: var(--ink-3); max-width: 280px; text-align: center; line-height: 1.8; }
-.boot .b-retry {
-  margin-top: 4px; padding: 8px 26px; border: 1px solid var(--ink); border-radius: 20px;
-  font-size: 13px; letter-spacing: 2px; transition: all .25s;
-}
-.boot .b-retry:hover { background: var(--ink); color: #fff; }
-
-.toast {
-  position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%) translateY(20px);
-  background: var(--ink); color: #fff; font-size: 13px; padding: 10px 22px; border-radius: 22px;
-  opacity: 0; pointer-events: none; transition: all .35s var(--ease); z-index: 150; letter-spacing: 1px;
-}
-.toast.show { opacity: 1; transform: translateX(-50%); }
-
-@media (max-width: 640px) {
-  .topbar-inner { padding: 12px 14px; }
-  .view { padding: 0 14px; }
-  .hero { padding: 36px 0 22px; }
-  .brand-sub { display: none; }
-  .searchbox { max-width: none; }
-  .hero-deco { display: none; }
-}
-</style>
+<title>拍照姿势大全</title>
+<link rel="stylesheet" href="./style.css">
 </head>
 <body>
 
@@ -310,9 +42,8 @@ button { font-family: inherit; border: none; background: none; cursor: pointer; 
     <div class="v-title" id="vTitle"></div>
     <button class="viewer-close" id="vClose" aria-label="关闭">✕</button>
   </div>
-  <div class="viewer-stage" id="vStage">
+  <div class="v3d-wrap" id="v3d">
     <button class="v-nav prev" id="vPrev" aria-label="上一张">←</button>
-    <img id="vImg" alt="" />
     <button class="v-nav next" id="vNext" aria-label="下一张">→</button>
   </div>
   <div class="viewer-bottom">
@@ -323,6 +54,7 @@ button { font-family: inherit; border: none; background: none; cursor: pointer; 
 
 <div class="toast" id="toast"></div>
 
+<script src="./thumb-loader.js"></script>
 <script>
 (function () {
   'use strict';
@@ -403,16 +135,13 @@ button { font-family: inherit; border: none; background: none; cursor: pointer; 
     state.images.forEach(function (p) { if (p.categoryId === id) n++; });
     return n;
   }
-  function catCover(id) {
-    var cover = null;
+  function catCoverURL(id) {
     var cat = catById(id);
-    if (cat && cat.cover) cover = cat.cover;
-    if (!cover) {
-      for (var i = 0; i < state.images.length; i++) {
-        if (state.images[i].categoryId === id) { cover = state.images[i].url; break; }
-      }
+    if (cat && cat.cover) return cat.cover;
+    for (var i = 0; i < state.images.length; i++) {
+      if (state.images[i].categoryId === id) return state.images[i].url;
     }
-    return cover ? thumb(cover) : '';
+    return '';
   }
 
   /* ---------- 图片卡片 ---------- */
@@ -432,11 +161,7 @@ button { font-family: inherit; border: none; background: none; cursor: pointer; 
       card.addEventListener('click', function () { viewer.open(list, byId[pid] || 0); });
       var img = card.querySelector('img');
       var wrap = card.querySelector('.imgwrap');
-      if (img.complete && img.naturalWidth) { img.classList.add('loaded'); wrap.classList.add('done'); }
-      else {
-        img.addEventListener('load', function () { img.classList.add('loaded'); wrap.classList.add('done'); reveal(card); });
-        img.addEventListener('error', function () { wrap.classList.add('done'); reveal(card); });
-      }
+      PoseThumb.watch(img, wrap, function () { reveal(card); });
       reveal(card);
     });
   }
@@ -475,67 +200,178 @@ button { font-family: inherit; border: none; background: none; cursor: pointer; 
     }
   };
 
-  function renderHome() {
-    var latest = state.images.slice(-8).reverse();
-    var cats = state.categories.slice().sort(function (a, b) {
-      var sa = Number(a.sort) || 0, sb = Number(b.sort) || 0;
-      return sa - sb;
+  function sortedCats() {
+    return state.categories.slice().sort(function (a, b) {
+      return (Number(a.sort) || 0) - (Number(b.sort) || 0);
     });
+  }
+
+  var homeCat = '';      // 首页当前选中的大类
+  var pendingView = null; // 首页卡片点击后要打开的大图 { g, list, idx }
+  var homeSlide = [];    // 幻灯片控制器（切换/重渲染时统一清理定时器）
+
+  function groupList(gid) {
+    return state.images.filter(function (p) { return p.groupId === gid; });
+  }
+
+  // 每次点击都把选中的分类卡片平滑滚动到菜单可视区水平居中；
+  // 首尾卡片在物理上无法居中时（滚动到边界）自动贴边，不做突兀跳转
+  function centerCatMenu(btn) {
+    var menu = btn.closest('.cat-menu');
+    if (!menu) return;
+    var mr = menu.getBoundingClientRect();
+    var br = btn.getBoundingClientRect();
+    var max = menu.scrollWidth - mr.width;
+    if (max <= 0) return; // 无溢出，无需滚动
+    var left = br.left - mr.left;
+    var target = menu.scrollLeft + left + br.width / 2 - mr.width / 2;
+    target = Math.max(0, Math.min(target, max));
+    if (Math.abs(target - menu.scrollLeft) < 2) return; // 已居中
+    menu.scrollTo({ left: target, behavior: 'smooth' });
+  }
+
+  function renderHome() {
+    // 清理上一轮幻灯片定时器
+    homeSlide.forEach(function (c) {
+      if (c.iv) clearInterval(c.iv);
+      c.tos.forEach(clearTimeout);
+    });
+    homeSlide = [];
+
+    var cats = sortedCats();
+    if ((!homeCat || !catById(homeCat)) && cats.length) homeCat = cats[0].id;
+    var sel = catById(homeCat);
+
     var html = '<div class="view"><div class="view-panel">' +
       '<section class="hero">' +
         decoSVG(true) + decoSVG(false) +
-        '<span class="hero-eyebrow">PHOTO POSE GUIDE</span>' +
-        '<h1>找到你的<em>拍照灵感</em></h1>' +
-        '<p>' + state.images.length + ' 组姿势参考 · ' + cats.length + ' 个场景分类，拍照不再手足无措</p>' +
+        '<h1>留住此刻，留下<em>更美好的你</em></h1>' 
       '</section>';
 
-    if (cats.length) {
-      html += '<div class="section-head"><h2>按场景浏览</h2><span>分类随时更新</span></div>' +
-        '<div class="cat-grid">';
-      cats.forEach(function (c, i) {
-        var cover = catCover(c.id);
-        html += '<button class="pose-card" data-cat="' + esc(c.id) + '" style="aspect-ratio:auto">' +
-          '<span class="cat-card" style="position:relative;display:block;width:100%;padding-top:125%;overflow:hidden;border-radius:16px;background:#eee;">' +
-          (cover
-            ? '<img loading="lazy" src="' + esc(cover) + '" alt="' + esc(c.name) + '" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s;" />'
-            : '<span class="ph-ico" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;color:#ccc;font-weight:300;letter-spacing:2px;">'+ esc(c.name.slice(0,1)) +'</span>') +
-          '<span class="veil" style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(0,0,0,.55));"></span>' +
-          '<span style="position:absolute;left:14px;right:14px;bottom:12px;color:#fff;z-index:2;display:block;">' +
-            '<b style="font-size:16px;letter-spacing:1px;display:block;">' + esc(c.name) + '</b>' +
-            '<span style="font-size:11px;opacity:.8;">' + catCount(c.id) + ' 组姿势</span>' +
-          '</span>' +
-          '</span></button>';
-      });
-      html += '</div>';
-    }
-
-    if (latest.length) {
-      html += '<div class="section-head"><h2>最新姿势</h2><span>NEW</span></div>' +
-        '<div class="masonry" id="latestGrid">' +
-        latest.map(function (p) { return poseCardHTML(p, { t: 'latest' }); }).join('') +
+    if (cats.length && sel) {
+      // 大类菜单：全部按排序展示，选中的放大；DOM 顺序固定，切换只改 class 保证过渡平滑
+      html += '<div class="cat-menu">' +
+        cats.map(function (c) {
+          var u = catCoverURL(c.id);
+          var im = u ? '<img src="' + esc(thumb(u)) + '" alt="' + esc(c.name) + '" draggable="false" />'
+                     : '<span class="cm-ph">' + esc(c.name.slice(0, 1)) + '</span>';
+          return '<button class="cm-card' + (c.id === sel.id ? ' active' : '') + '" data-cm="' + esc(c.id) + '">' +
+            '<span class="cm-img">' + im + '</span>' +
+            '<span class="cm-name">' + esc(c.name) + '</span>' +
+            '</button>';
+        }).join('') +
         '</div>';
+      html += '<div id="slideArea">' + slidesHTML(sel) + '</div>';
     }
 
-    if (!cats.length && !state.images.length) {
+    if (!cats.length) {
       html += '<div class="empty"><div class="glyph">POSE</div><p>内容准备中，敬请期待</p></div>';
     }
 
     html += '</div></div>';
     app.innerHTML = html;
 
+    app.querySelectorAll('[data-cm]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.dataset.cm;
+        if (id === homeCat || !catById(id)) return;
+        homeCat = id;
+        // 只切换选中态（顺序不动、不重渲染菜单），尺寸变化走 CSS 过渡
+        app.querySelectorAll('.cm-card').forEach(function (b) {
+          b.classList.toggle('active', b.dataset.cm === homeCat);
+        });
+        centerCatMenu(btn);
+        var area = $('slideArea');
+        if (area) {
+          area.innerHTML = slidesHTML(catById(homeCat));
+          bindSlides(catById(homeCat));
+        }
+      });
+    });
+    app.querySelectorAll('.cm-img img').forEach(function (img) { PoseThumb.watch(img); });
+    bindSlides(sel);
     var panel = app.querySelector('.view-panel');
-    // 分类卡片
-    app.querySelectorAll('[data-cat]').forEach(function (btn) {
-      btn.addEventListener('click', function () { router.go('/c/' + btn.dataset.cat); });
-      reveal(btn); // 加入入场动画队列（否则 opacity:0 卡片永远不显示）
-    });
-    app.querySelectorAll('[data-cat] img').forEach(function (img) {
-      if (img.complete && img.naturalWidth) img.style.opacity = '1';
-      else img.addEventListener('load', function () { img.style.opacity = '1'; });
-    });
-    var lg = $('latestGrid');
-    if (lg) bindPoseCards(lg, { t: 'latest' });
     if (panel) panel.style.opacity = '1';
+  }
+
+  function slidesHTML(cat) {
+    var groups = state.groups.filter(function (g) { return g.categoryId === cat.id; })
+      .sort(function (a, b) { return (Number(a.sort) || 0) - (Number(b.sort) || 0); });
+    var cards = [];
+    groups.forEach(function (g) {
+      var gl = groupList(g.id);
+      if (gl.length) cards.push({ g: g, list: gl });
+    });
+    if (!cards.length) {
+      // 无小组图片：分类有直挂图片时退化为瀑布流，否则空态
+      var list = state.images.filter(function (p) { return p.categoryId === cat.id; });
+      if (list.length) {
+        return '<div class="masonry" id="homeGrid">' +
+          list.map(function (p) { return poseCardHTML(p, { c: cat.id }); }).join('') + '</div>';
+      }
+      return '<div class="empty"><div class="glyph">POSE</div><p>「' + esc(cat.name) + '」的小组还在准备中</p></div>';
+    }
+    return '<div class="slide-grid">' + cards.map(function (cd) {
+      var start = Math.floor(Math.random() * cd.list.length);
+      return '<button class="slide-card" data-g="' + esc(cd.g.id) + '">' +
+        '<span class="sc-frame">' +
+          '<img class="sc-img" src="' + esc(thumb(cd.list[start].url)) + '" alt="' + esc(cd.g.name) + '" draggable="false" />' +
+          '<span class="sc-flash"></span>' +
+        '</span>' +
+        '<span class="sc-tag">#' + esc(cd.g.name) + '</span>' +
+        '</button>';
+    }).join('') + '</div>';
+  }
+
+  function bindSlides(cat) {
+    var grid = app.querySelector('.slide-grid');
+    if (!grid) {
+      var hg = $('homeGrid');
+      if (hg) bindPoseCards(hg, { c: cat ? cat.id : '' });
+      return;
+    }
+    grid.querySelectorAll('.slide-card').forEach(function (card) {
+      var gid = card.dataset.g;
+      var gl = groupList(gid);
+      if (!gl.length) return;
+      var img = card.querySelector('.sc-img');
+      var cur = Math.floor(Math.random() * gl.length);
+      var ctrl = { iv: null, tos: [] };
+      homeSlide.push(ctrl);
+
+      function tick() {
+        if (gl.length < 2) return;
+        card.classList.add('flashing');
+        ctrl.tos.push(setTimeout(function () {
+          var next = cur;
+          while (next === cur) next = Math.floor(Math.random() * gl.length);
+          cur = next;
+          img.src = thumb(gl[cur].url);
+        }, 70));
+        ctrl.tos.push(setTimeout(function () { card.classList.remove('flashing'); }, 360));
+      }
+      function start() { if (!ctrl.iv) ctrl.iv = setInterval(tick, 1500); }
+      function stop() { if (ctrl.iv) { clearInterval(ctrl.iv); ctrl.iv = null; } }
+
+      // 悬浮 / 触摸时暂停切换
+      card.addEventListener('mouseenter', stop);
+      card.addEventListener('mouseleave', start);
+      card.addEventListener('touchstart', stop, { passive: true });
+      card.addEventListener('touchend', function () {
+        ctrl.tos.push(setTimeout(start, 1800));
+      }, { passive: true });
+
+      // 随机延时启动，避免所有卡片同时切换
+      ctrl.tos.push(setTimeout(start, 900 + Math.random() * 1800));
+
+      PoseThumb.watch(card.querySelector('.sc-img'));
+
+      // 点击：进入该小组并定位到当前显示的图片
+      card.addEventListener('click', function () {
+        pendingView = { g: gid, list: gl, idx: cur };
+        router.go('/c/' + encodeURIComponent(cat.id) + '/' + encodeURIComponent(gid));
+      });
+    });
   }
 
   function listForCtx(ctx) {
@@ -562,41 +398,57 @@ button { font-family: inherit; border: none; background: none; cursor: pointer; 
       .sort(function (a, b) { return (Number(a.sort) || 0) - (Number(b.sort) || 0); });
     var shown = groupId ? list.filter(function (p) { return p.groupId === groupId; }) : list;
 
+    var gridHtml = shown.length
+      ? '<div class="masonry" id="catGrid">' +
+        shown.map(function (p) { return poseCardHTML(p, { c: catId, g: groupId || '' }); }).join('') +
+        '</div>'
+      : '<div class="empty"><div class="glyph">POSE</div><p>这个分组还在准备中</p></div>';
+
     var html = '<div class="view"><div class="view-panel">' +
       '<div class="crumb">' +
         '<button class="back" onclick="location.hash=\'/\'" aria-label="返回"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>' +
         '<h2>' + esc(cat ? cat.name : '分类') + '</h2>' +
-        '<span class="cnt">' + shown.length + ' 组</span>' +
+        '<span class="cnt">' + shown.length + ' 张</span>' +
       '</div>' +
       (cat && cat.description ? '<div class="cat-intro">' + esc(cat.description) + '</div>' : '');
 
     if (groups.length) {
-      html += '<div class="chips">' +
-        '<button class="chip' + (groupId ? '' : ' active') + '" data-g="">全部</button>' +
-        groups.map(function (g) {
-          var im = g.cover ? '<img src="' + esc(thumb(g.cover)) + '" alt="" style="width:22px;height:22px;border-radius:50%;object-fit:cover;margin-right:6px;vertical-align:-7px;" />' : '';
-          return '<button class="chip' + (groupId === g.id ? ' active' : '') + '" data-g="' + esc(g.id) + '">' + im + esc(g.name) + '</button>';
-        }).join('') +
+      // 左侧 30%：小组导航（有封面=上缩略图下名称，无封面=仅名称）；右侧：内容区
+      var catHasCover = !!(cat && cat.cover);
+      var catIm = catHasCover ? '<img src="' + esc(thumb(cat.cover)) + '" alt="" />' : '';
+      html += '<div class="cat-layout">' +
+        '<aside class="cat-side">' +
+          '<button class="side-item' + (!groupId ? ' active' : '') + (catHasCover ? '' : ' no-cover') + '" data-g="">' + catIm +
+            '<span class="si-name">全部</span></button>' +
+          groups.map(function (g) {
+            var im = g.cover ? '<img src="' + esc(thumb(g.cover)) + '" alt="" />' : '';
+            return '<button class="side-item' + (groupId === g.id ? ' active' : '') + (g.cover ? '' : ' no-cover') + '" data-g="' + esc(g.id) + '">' + im +
+              '<span class="si-name">' + esc(g.name) + '</span></button>';
+          }).join('') +
+        '</aside>' +
+        '<div class="cat-main">' + gridHtml + '</div>' +
         '</div>';
-    }
-
-    if (!shown.length) {
-      html += '<div class="empty"><div class="glyph">POSE</div><p>这个分类还在准备中</p></div>';
     } else {
-      html += '<div class="masonry" id="catGrid">' +
-        shown.map(function (p) { return poseCardHTML(p, { c: catId, g: groupId || '' }); }).join('') +
-        '</div>';
+      html += gridHtml;
     }
     html += '</div></div>';
     app.innerHTML = html;
 
-    app.querySelectorAll('.chip').forEach(function (chip) {
-      chip.addEventListener('click', function () {
-        router.go('/c/' + encodeURIComponent(catId) + (chip.dataset.g ? '/' + encodeURIComponent(chip.dataset.g) : ''));
+    app.querySelectorAll('.side-item').forEach(function (item) {
+      item.addEventListener('click', function () {
+        router.go('/c/' + encodeURIComponent(catId) + (item.dataset.g ? '/' + encodeURIComponent(item.dataset.g) : ''));
       });
     });
+    app.querySelectorAll('.side-item img').forEach(function (img) { PoseThumb.watch(img); });
     var grid = $('catGrid');
     if (grid) bindPoseCards(grid, { c: catId, g: groupId || '' });
+
+    // 首页幻灯片卡片点击：打开大图并定位到所点图片
+    if (pendingView && pendingView.g === groupId) {
+      var pv = pendingView;
+      pendingView = null;
+      viewer.open(pv.list, pv.idx);
+    }
   }
 
   function renderSearch(kw) {
@@ -626,42 +478,87 @@ button { font-family: inherit; border: none; background: none; cursor: pointer; 
       '<svg viewBox="0 0 106 120" fill="none" stroke="#1a1a1a" stroke-width="2.5" stroke-linecap="round">' + path + '</svg></span>';
   }
 
-  /* ---------- 大图浏览 ---------- */
+  /* ---------- 大图浏览（白底 3D 卡片） ---------- */
+  function v3dPos(r) {
+    if (r === 0) return { tx: '0px', ry: '0deg', tz: '40px', sc: 1 };
+    var s = r > 0 ? 1 : -1, a = Math.abs(r);
+    if (a === 1) return { tx: s * 40 + '%', ry: s * -26 + 'deg', tz: '-120px', sc: .86 };
+    return { tx: s * 66 + '%', ry: s * -34 + 'deg', tz: '-260px', sc: .74 };
+  }
+
   var viewer = {
-    list: [], idx: 0,
+    list: [], idx: 0, els: {}, drag: null, dragMoved: false,
     open: function (list, idx) {
-      this.list = list; this.idx = idx;
+      this.list = list || [];
+      this.idx = Math.max(0, Math.min(idx || 0, this.list.length - 1));
+      this.clearEls();
       $('viewer').classList.add('open');
       document.body.style.overflow = 'hidden';
       this.render();
+      this.preload();
     },
-    close: function (silent) {
+    clearEls: function () {
+      $('v3d').querySelectorAll('.v-card').forEach(function (el) { el.remove(); });
+      this.els = {};
+    },
+    close: function () {
       $('viewer').classList.remove('open');
-      if (!silent) document.body.style.overflow = '';
-      else document.body.style.overflow = '';
+      document.body.style.overflow = '';
+      this.clearEls();
     },
     nav: function (d) {
       var n = this.idx + d;
-      if (n < 0 || n >= this.list.length) { toast(d < 0 ? '已经是第一张' : '已经是最后一张'); return; }
+      if (n < 0 || n >= this.list.length) { toast(d < 0 ? '已经是第一张' : '已经是最后一张'); this.render(); return; }
       this.idx = n;
-      var img = $('vImg');
-      img.className = d > 0 ? 'swipe-l' : 'swipe-r';
       this.render();
-      // 预加载相邻原图
-      [-1, 1].forEach(function (off) {
-        var j = viewer.idx + off;
-        if (j >= 0 && j < viewer.list.length) { var pre = new Image(); pre.src = viewer.list[j].url; }
+      this.preload();
+    },
+    goto: function (i) { var d = i - this.idx; if (d) this.nav(d); },
+    // 预加载相邻原图
+    preload: function () {
+      var self = this;
+      [-2, -1, 1, 2].forEach(function (off) {
+        var j = self.idx + off;
+        if (j >= 0 && j < self.list.length) { var im = new Image(); im.src = self.list[j].url; }
       });
     },
     render: function () {
-      var p = this.list[this.idx];
-      if (!p) return;
-      var img = $('vImg');
-      img.src = p.url;
-      img.alt = p.name || '';
-      $('vTitle').textContent = p.name || 'POSE';
-      $('vDesc').textContent = p.description || '';
-      $('vDesc').style.display = p.description ? '' : 'none';
+      var self = this, R = 2;
+      // 移除离当前太远的卡片
+      Object.keys(this.els).forEach(function (k) {
+        if (Math.abs(Number(k) - self.idx) > R) { self.els[k].remove(); delete self.els[k]; }
+      });
+      // 生成 / 定位窗口内的卡片
+      for (var r = -R; r <= R; r++) {
+        var i = this.idx + r;
+        if (i < 0 || i >= this.list.length) continue;
+        var el = this.els[i];
+        if (!el) {
+          el = document.createElement('div');
+          el.className = 'v-card' + (r === 0 ? ' center' : ' side') + (Math.abs(r) === 2 ? ' far2' : '');
+          var p = this.list[i];
+          el.innerHTML = '<img src="' + esc(p.url) + '" alt="' + esc(p.name || '') + '" draggable="false" />' +
+            (p.name ? '<div class="vc-name">' + esc(p.name) + '</div>' : '');
+          el.addEventListener('click', (function (ii) {
+            return function () { if (self.dragMoved) return; self.goto(ii); };
+          })(i));
+          this.els[i] = el;
+          $('v3d').appendChild(el);
+        }
+        var st = v3dPos(r);
+        el.style.setProperty('--tx', st.tx);
+        el.style.setProperty('--ry', st.ry);
+        el.style.setProperty('--tz', st.tz);
+        el.style.setProperty('--sc', st.sc);
+        el.style.zIndex = 10 - Math.abs(r) * 2;
+        el.style.opacity = Math.abs(r) === 2 ? '.9' : '1';
+        el.style.pointerEvents = Math.abs(r) <= 1 ? 'auto' : 'none';
+      }
+      var cur = this.list[this.idx];
+      if (!cur) return;
+      $('vTitle').textContent = cur.name || 'POSE';
+      $('vDesc').textContent = cur.description || '';
+      $('vDesc').style.display = cur.description ? '' : 'none';
       $('vIdx').textContent = (this.idx + 1) + ' / ' + this.list.length;
       $('vPrev').classList.toggle('dim', this.idx === 0);
       $('vNext').classList.toggle('dim', this.idx === this.list.length - 1);
@@ -671,33 +568,61 @@ button { font-family: inherit; border: none; background: none; cursor: pointer; 
   $('vClose').addEventListener('click', function () { viewer.close(); });
   $('vPrev').addEventListener('click', function () { viewer.nav(-1); });
   $('vNext').addEventListener('click', function () { viewer.nav(1); });
-  $('viewer').addEventListener('click', function (e) {
-    if (e.target === $('vStage')) viewer.close();
+
+  // 点空白处关闭
+  $('v3d').addEventListener('click', function (e) {
+    if (e.target === this && !viewer.dragMoved) viewer.close();
   });
+
+  // 鼠标 / 触摸拖拽：居中卡片跟手，松手按位移翻页或回弹
+  (function () {
+    var wrap = $('v3d');
+    wrap.addEventListener('pointerdown', function (e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      viewer.drag = { x: e.clientX, dx: 0 };
+      viewer.dragMoved = false;
+      var c = viewer.els[viewer.idx];
+      if (c) c.classList.add('dragging');
+      try { wrap.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
+    });
+    wrap.addEventListener('pointermove', function (e) {
+      if (!viewer.drag) return;
+      viewer.drag.dx = e.clientX - viewer.drag.x;
+      if (Math.abs(viewer.drag.dx) > 6) viewer.dragMoved = true;
+      var c = viewer.els[viewer.idx];
+      if (c) {
+        c.style.setProperty('--tx', (viewer.drag.dx * .8) + 'px');
+        c.style.setProperty('--ry', (viewer.drag.dx * -.06) + 'deg');
+      }
+    });
+    function endDrag() {
+      if (!viewer.drag) return;
+      var dx = viewer.drag.dx;
+      var c = viewer.els[viewer.idx];
+      if (c) c.classList.remove('dragging');
+      viewer.drag = null;
+      if (dx < -60) viewer.nav(1);
+      else if (dx > 60) viewer.nav(-1);
+      else viewer.render(); // 回弹
+      setTimeout(function () { viewer.dragMoved = false; }, 60);
+    }
+    wrap.addEventListener('pointerup', endDrag);
+    wrap.addEventListener('pointercancel', endDrag);
+    wrap.addEventListener('wheel', function (e) {
+      if (!$('viewer').classList.contains('open')) return;
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 30) {
+        e.preventDefault();
+        viewer.nav(e.deltaX > 0 ? 1 : -1);
+      }
+    }, { passive: false });
+  })();
+
   document.addEventListener('keydown', function (e) {
     if (!$('viewer').classList.contains('open')) return;
     if (e.key === 'Escape') viewer.close();
     else if (e.key === 'ArrowLeft') viewer.nav(-1);
     else if (e.key === 'ArrowRight') viewer.nav(1);
   });
-  // 触摸滑动
-  (function () {
-    var sx = 0, sy = 0, moved = false;
-    var stage = $('vStage');
-    stage.addEventListener('touchstart', function (e) {
-      sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false;
-    }, { passive: true });
-    stage.addEventListener('touchmove', function (e) {
-      if (Math.abs(e.touches[0].clientX - sx) > 30 || Math.abs(e.touches[0].clientY - sy) > 30) moved = true;
-    }, { passive: true });
-    stage.addEventListener('touchend', function (e) {
-      if (!moved) return;
-      var dx = e.changedTouches[0].clientX - sx;
-      var dy = e.changedTouches[0].clientY - sy;
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) viewer.nav(dx < 0 ? 1 : -1);
-      else if (Math.abs(dy) > 80 && Math.abs(dy) > Math.abs(dx) * 1.5) viewer.close();
-    });
-  })();
 
   /* ---------- 搜索 ---------- */
   var searchTimer = null;

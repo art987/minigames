@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<title>PoseThumb 单元测试</title>
+<link rel="stylesheet" href="../style.css">
+<style>
+  body { font-family: monospace, sans-serif; background: #fff; color: #222; padding: 20px; max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 16px; }
+  .case { padding: 6px 10px; margin: 4px 0; border-radius: 6px; font-size: 13px; background: #f6f6f6; }
+  .pass { color: #0a7d43; } .fail { color: #c0392b; background: #fdeaea; }
+  #summary { font-size: 14px; font-weight: bold; margin: 12px 0; }
+  /* 测试容器：模拟前台 masonry 的列宽 */
+  #stage { width: 240px; }
+</style>
+</head>
+<body>
+<h1>PoseThumb 缩略图加载 — 单元测试</h1>
+<div id="summary">运行中...</div>
+<div id="out"></div>
+<div id="stage"></div>
+
+<script src="../thumb-loader.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var results = [];
+
+  function assert(name, cond, extra) {
+    results.push({ name: name, pass: !!cond, extra: extra || '' });
+    render();
+  }
+  function render() {
+    var out = $('out');
+    out.innerHTML = results.map(function (r) {
+      return '<div class="case ' + (r.pass ? 'pass' : 'fail') + '">' + (r.pass ? '✔ PASS' : '✘ FAIL') + ' — ' + r.name +
+        (r.extra ? ' <span style="color:#888">(' + r.extra + ')</span>' : '') + '</div>';
+    }).join('');
+    var fails = results.filter(function (r) { return !r.pass; }).length;
+    $('summary').textContent = '已完成 ' + results.length + ' 项断言，失败 ' + fails + ' 项' + (fails ? ' — 有失败项！' : ' — 全部通过 ✔');
+    $('summary').className = fails ? 'fail' : 'pass';
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function makeCard(src) {
+    var card = document.createElement('button');
+    card.className = 'pose-card';
+    card.innerHTML = '<span class="imgwrap"><img alt="t" /></span><span class="pc-name">测试</span>';
+    var img = card.querySelector('img');
+    if (src) img.src = src;
+    $('stage').appendChild(card);
+    return { card: card, img: img, wrap: card.querySelector('.imgwrap') };
+  }
+  var VALID_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+  (async function run() {
+    var cs = function (el, pseudo) { return getComputedStyle(el, pseudo || null); };
+
+    /* 1-3. 固定占位高度 + 加载动画 + 成功平滑替换（先 watch 进入加载态再断言） */
+    var c1 = makeCard();
+    PoseThumb.watch(c1.img, c1.wrap); // 无 src，保持加载中状态
+    await sleep(60);
+    var r1 = c1.wrap.getBoundingClientRect();
+    assert('1a 未加载容器有固定占位高度（高/宽 ≈ 4/3）', Math.abs(r1.height / r1.width - 4 / 3) < 0.02, 'ratio=' + (r1.height / r1.width).toFixed(3));
+    assert('1b imgwrap 使用 aspect-ratio: 3/4', cs(c1.wrap).aspectRatio.indexOf('3') >= 0 && cs(c1.wrap).aspectRatio.indexOf('4') >= 0, cs(c1.wrap).aspectRatio);
+
+    /* 2. 加载中显示骨架屏动画（::after shimmer 可见） */
+    assert('2a 加载中骨架屏可见（::after display 非 none）', cs(c1.wrap, '::after').display !== 'none');
+    assert('2b 加载中 img 带 thumb-loading 类', c1.img.classList.contains('thumb-loading'));
+    assert('2c 加载中容器带 thumb-loading 类', c1.wrap.classList.contains('thumb-loading'));
+
+    /* 3. 加载成功：骨架屏隐藏、图片平滑淡入、容器高度仍稳定 */
+    c1.img.src = VALID_PNG;
+    await sleep(700);
+    assert('3a 成功后骨架屏隐藏（::after display none）', cs(c1.wrap, '::after').display === 'none');
+    assert('3b 成功后 img 带 loaded 类', c1.img.classList.contains('loaded'));
+    assert('3c 成功后 img 不透明度过渡为 1', parseFloat(cs(c1.img).opacity) === 1, 'opacity=' + cs(c1.img).opacity);
+    var r3 = c1.wrap.getBoundingClientRect();
+    assert('3d 成功后容器仍有稳定高度（无布局抖动）', Math.abs(r3.height / r3.width - 4 / 3) < 0.02, 'ratio=' + (r3.height / r3.width).toFixed(3));
+
+    /* 4. 加载失败：默认占位图 + 隐藏加载动画 */
+    var c4 = makeCard('not-exist-' + Date.now() + '.png');
+    PoseThumb.watch(c4.img, c4.wrap);
+    await sleep(700);
+    assert('4a 失败后容器带 broken + done 类', c4.wrap.classList.contains('broken') && c4.wrap.classList.contains('done'));
+    assert('4b 失败后骨架屏已隐藏', cs(c4.wrap, '::after').display === 'none');
+    assert('4c 失败后容器展示默认占位图（background-image 为内置 SVG）', cs(c4.wrap).backgroundImage.indexOf('data:image/svg+xml') >= 0);
+    assert('4d 失败后破图图标被隐藏（img visibility hidden）', c4.img.style.visibility === 'hidden');
+
+    /* 5. 超时兜底：IMG_TIMEOUT 调短，无 src 图片按失败处理 */
+    PoseThumb.IMG_TIMEOUT = 250;
+    var c5 = makeCard(); // 无 src，永不加载
+    PoseThumb.watch(c5.img, c5.wrap);
+    await sleep(900);
+    PoseThumb.IMG_TIMEOUT = 15000;
+    assert('5a 超时后按失败处理（broken + done）', c5.wrap.classList.contains('broken') && c5.wrap.classList.contains('done'));
+    assert('5b 超时后加载动画隐藏', cs(c5.wrap, '::after').display === 'none');
+    assert('5c 超时定时器已清理（_poseThumb 状态存在）', !!c5.img._poseThumb);
+
+    /* 6. 无容器模式（如首页分类菜单小图）：失败自动换成默认占位图 */
+    var p6 = document.createElement('img');
+    p6.src = 'not-exist-' + Date.now() + '.png';
+    $('stage').appendChild(p6);
+    PoseThumb.watch(p6);
+    await sleep(700);
+    assert('6a 无容器失败后 src 被替换为默认占位图', p6.src === PoseThumb.PLACEHOLDER_SRC || p6.getAttribute('src') === PoseThumb.PLACEHOLDER_SRC);
+    assert('6b 无容器失败后 img 仍可见（占位图直接显示）', p6.style.visibility !== 'hidden');
+
+    var fails = results.filter(function (r) { return !r.pass; }).length;
+    console.log('[PoseThumb Test] ' + (results.length - fails) + '/' + results.length + ' passed');
+    if (window.parent !== window) window.parent.postMessage({ poseThumbTest: { total: results.length, fails: fails } }, '*');
+  })().catch(function (e) {
+    assert('测试执行异常：' + e.message, false);
+  });
+})();
+</script>
+</body>
+</html>
