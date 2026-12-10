@@ -42,9 +42,11 @@
     <div class="v-title" id="vTitle"></div>
     <button class="viewer-close" id="vClose" aria-label="关闭">✕</button>
   </div>
-  <div class="v3d-wrap" id="v3d">
-    <button class="v-nav prev" id="vPrev" aria-label="上一张">←</button>
-    <button class="v-nav next" id="vNext" aria-label="下一张">→</button>
+  <div class="v3d-wrap" id="v3d"></div>
+  <div class="viewer-ctrl">
+    <button class="v-btn" id="vPrev" aria-label="上一张">上一张</button>
+    <button class="v-btn v-auto" id="vAuto" aria-label="自动播放">自动播放</button>
+    <button class="v-btn" id="vNext" aria-label="下一张">下一张</button>
   </div>
   <div class="viewer-bottom">
     <div class="v-desc" id="vDesc"></div>
@@ -130,6 +132,14 @@
     for (var i = 0; i < state.categories.length; i++) if (state.categories[i].id === id) return state.categories[i];
     return null;
   }
+  function catName(id) {
+    var c = catById(id);
+    return c ? c.name : '';
+  }
+  function groupName(id) {
+    for (var i = 0; i < state.groups.length; i++) if (state.groups[i].id === id) return state.groups[i].name;
+    return '';
+  }
   function catCount(id) {
     var n = 0;
     state.images.forEach(function (p) { if (p.categoryId === id) n++; });
@@ -145,11 +155,39 @@
   }
 
   /* ---------- 图片卡片 ---------- */
+  // 缩略图懒加载：卡片进入视口附近才真正请求图片，省带宽、加快首屏
   function poseCardHTML(p, ctx) {
     return '<button class="pose-card" data-pid="' + esc(p.id) + '" data-ctx="' + esc(ctx) + '">' +
-      '<span class="imgwrap"><img loading="lazy" src="' + esc(thumb(p.url)) + '" alt="' + esc(p.name) + '" /></span>' +
+      '<span class="imgwrap"><img data-src="' + esc(thumb(p.url)) + '" alt="' + esc(p.name) + '" /></span>' +
       (p.name ? '<span class="pc-name">' + esc(p.name) + '</span>' : '') +
       '</button>';
+  }
+
+  var cardLoader = null;
+  function lazyLoadCard(card) {
+    if (!('IntersectionObserver' in window)) {
+      var im0 = card.querySelector('img'), w0 = card.querySelector('.imgwrap');
+      if (im0.dataset.src) { im0.src = im0.dataset.src; delete im0.dataset.src; }
+      PoseThumb.watch(im0, w0, function () { reveal(card); });
+      return;
+    }
+    if (!cardLoader) {
+      cardLoader = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          var card = en.target;
+          cardLoader.unobserve(card);
+          var img = card.querySelector('img');
+          var wrap = card.querySelector('.imgwrap');
+          if (img.dataset.src) {
+            img.src = img.dataset.src;
+            delete img.dataset.src;
+            PoseThumb.watch(img, wrap, function () { reveal(card); });
+          }
+        });
+      }, { rootMargin: '400px 0px' }); // 提前 400px 预取，滚动无感
+    }
+    cardLoader.observe(card);
   }
 
   function bindPoseCards(container, ctx) {
@@ -158,11 +196,11 @@
     list.forEach(function (p, i) { byId[p.id] = i; });
     container.querySelectorAll('.pose-card').forEach(function (card) {
       var pid = card.dataset.pid;
-      card.addEventListener('click', function () { viewer.open(list, byId[pid] || 0); });
-      var img = card.querySelector('img');
-      var wrap = card.querySelector('.imgwrap');
-      PoseThumb.watch(img, wrap, function () { reveal(card); });
-      reveal(card);
+      card.addEventListener('click', function () {
+        var t = ctx.g ? groupName(ctx.g) : (ctx.c ? catName(ctx.c) : '');
+        viewer.open(list, byId[pid] || 0, t);
+      });
+      lazyLoadCard(card);
     });
   }
 
@@ -324,6 +362,22 @@
     }).join('') + '</div>';
   }
 
+  /* ---------- 首页幻灯片可视区域感知 ---------- */
+  // 幻灯片区滚出视口时停止轮播请求，回到视口自动恢复
+  var slidesIO = null, slidesGrid = null, slidesVisible = true;
+  function gateSlides(grid) {
+    if (!('IntersectionObserver' in window)) return;
+    slidesGrid = grid;
+    if (!slidesIO) {
+      slidesIO = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.target === slidesGrid) slidesVisible = en.isIntersecting;
+        });
+      }, { threshold: 0.05 });
+    }
+    slidesIO.observe(grid);
+  }
+
   function bindSlides(cat) {
     var grid = app.querySelector('.slide-grid');
     if (!grid) {
@@ -331,6 +385,7 @@
       if (hg) bindPoseCards(hg, { c: cat ? cat.id : '' });
       return;
     }
+    gateSlides(grid);
     grid.querySelectorAll('.slide-card').forEach(function (card) {
       var gid = card.dataset.g;
       var gl = groupList(gid);
@@ -341,7 +396,8 @@
       homeSlide.push(ctrl);
 
       function tick() {
-        if (gl.length < 2) return;
+        // 不在可视区域 / 页面切到后台时不请求新图，省带宽
+        if (gl.length < 2 || !slidesVisible || document.hidden) return;
         card.classList.add('flashing');
         ctrl.tos.push(setTimeout(function () {
           var next = cur;
@@ -369,7 +425,7 @@
 
       // 点击：进入该小组并定位到当前显示的图片
       card.addEventListener('click', function () {
-        pendingView = { g: gid, list: gl, idx: cur };
+        pendingView = { g: gid, list: gl, idx: cur, t: groupName(gid) };
         router.go('/c/' + encodeURIComponent(cat.id) + '/' + encodeURIComponent(gid));
       });
     });
@@ -397,21 +453,20 @@
     var list = state.images.filter(function (p) { return p.categoryId === catId; });
     var groups = state.groups.filter(function (g) { return g.categoryId === catId; })
       .sort(function (a, b) { return (Number(a.sort) || 0) - (Number(b.sort) || 0); });
-    var shown = groupId ? list.filter(function (p) { return p.groupId === groupId; }) : list;
 
-    var gridHtml = shown.length
-      ? '<div class="masonry" id="catGrid">' +
-        shown.map(function (p) { return poseCardHTML(p, { c: catId, g: groupId || '' }); }).join('') +
-        '</div>'
-      : '<div class="empty"><div class="glyph">POSE</div><p>这个分组还在准备中</p></div>';
+    // 右侧内容网格（按分组过滤）
+    function gridFor(gid) {
+      var shown = gid ? list.filter(function (p) { return p.groupId === gid; }) : list;
+      return shown.length
+        ? '<div class="masonry" id="catGrid">' +
+          shown.map(function (p) { return poseCardHTML(p, { c: catId, g: gid || '' }); }).join('') +
+          '</div>'
+        : '<div class="empty"><div class="glyph">POSE</div><p>这个分组还在准备中</p></div>';
+    }
+    var gridHtml = gridFor(groupId);
 
-    var html = '<div class="view"><div class="view-panel">' +
-      '<div class="crumb">' +
-        '<button class="back" onclick="location.hash=\'/\'" aria-label="返回"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>' +
-        '<h2>' + esc(cat ? cat.name : '分类') + '</h2>' +
-        '<span class="cnt">' + shown.length + ' 张</span>' +
-      '</div>' +
-      (cat && cat.description ? '<div class="cat-intro">' + esc(cat.description) + '</div>' : '');
+    // 分类页头部（返回按钮/标题/介绍）已移除：返回走侧栏「返回主页」按钮
+    var html = '<div class="view"><div class="view-panel">';
 
     if (groups.length) {
       // 左侧 30%：小组导航（有封面=上缩略图下名称，无封面=仅名称）；右侧：内容区
@@ -419,6 +474,7 @@
       var catIm = catHasCover ? '<img src="' + esc(thumb(cat.cover)) + '" alt="" />' : '';
       html += '<div class="cat-layout">' +
         '<aside class="cat-side">' +
+          '<button class="side-home" aria-label="返回主页">← 返回主页</button>' +
           '<button class="side-item' + (!groupId ? ' active' : '') + (catHasCover ? '' : ' no-cover') + '" data-g="">' + catIm +
             '<span class="si-name">全部</span></button>' +
           groups.map(function (g) {
@@ -427,7 +483,7 @@
               '<span class="si-name">' + esc(g.name) + '</span></button>';
           }).join('') +
         '</aside>' +
-        '<div class="cat-main">' + gridHtml + '</div>' +
+        '<div class="cat-main"><div class="cat-body">' + gridHtml + '</div><div class="cat-mask"></div></div>' +
         '</div>';
     } else {
       html += gridHtml;
@@ -437,9 +493,37 @@
 
     app.querySelectorAll('.side-item').forEach(function (item) {
       item.addEventListener('click', function () {
-        router.go('/c/' + encodeURIComponent(catId) + (item.dataset.g ? '/' + encodeURIComponent(item.dataset.g) : ''));
+        var gid = item.dataset.g || '';
+        if (gid === (groupId || '')) return;
+        var main = app.querySelector('.cat-main');
+        // 切换动画进行中忽略点击，防止队列错乱
+        if (!main || main.classList.contains('swapping')) return;
+
+        // 软切换：白遮罩过渡 —— 当前内容淡出 → 白幕遮住 → 换内容并回到顶部 → 遮罩淡出，全程约 1 秒
+        app.querySelectorAll('.side-item').forEach(function (b) { b.classList.toggle('active', b === item); });
+        history.replaceState(null, '', '#/c/' + encodeURIComponent(catId) + (gid ? '/' + encodeURIComponent(gid) : ''));
+
+        main.classList.add('swapping');
+        // 平滑滚回内容区顶部，从头开始看新分组
+        window.scrollTo({
+          top: Math.max(0, main.getBoundingClientRect().top + window.scrollY - 72),
+          behavior: 'smooth'
+        });
+
+        setTimeout(function () {
+          var body = main.querySelector('.cat-body');
+          body.innerHTML = gridFor(gid);
+          var g2 = body.querySelector('#catGrid');
+          if (g2) bindPoseCards(g2, { c: catId, g: gid });
+          // 新内容（含骨架屏）就位后揭开白幕
+          setTimeout(function () { main.classList.remove('swapping'); }, 260);
+        }, 380);
+
+        groupId = gid;
       });
     });
+    var homeBtn = app.querySelector('.side-home');
+    if (homeBtn) homeBtn.addEventListener('click', function () { router.go('/'); });
     app.querySelectorAll('.side-item img').forEach(function (img) { PoseThumb.watch(img); });
     var grid = $('catGrid');
     if (grid) bindPoseCards(grid, { c: catId, g: groupId || '' });
@@ -448,7 +532,7 @@
     if (pendingView && pendingView.g === groupId) {
       var pv = pendingView;
       pendingView = null;
-      viewer.open(pv.list, pv.idx);
+      viewer.open(pv.list, pv.idx, pv.t);
     }
   }
 
@@ -489,9 +573,11 @@
 
   var viewer = {
     list: [], idx: 0, els: {}, drag: null, dragMoved: false,
-    open: function (list, idx) {
+    open: function (list, idx, title) {
       this.list = list || [];
       this.idx = Math.max(0, Math.min(idx || 0, this.list.length - 1));
+      this.title = title || '';
+      stopAuto();
       this.clearEls();
       $('viewer').classList.add('open');
       document.body.style.overflow = 'hidden';
@@ -557,7 +643,8 @@
       }
       var cur = this.list[this.idx];
       if (!cur) return;
-      $('vTitle').textContent = cur.name || 'POSE';
+      // 标题：当前图片所属小组名（无分组时退回分类名/图片名）
+      $('vTitle').textContent = this.title || (cur.groupId ? groupName(cur.groupId) : '') || cur.name || 'POSE';
       $('vDesc').textContent = cur.description || '';
       $('vDesc').style.display = cur.description ? '' : 'none';
       $('vIdx').textContent = (this.idx + 1) + ' / ' + this.list.length;
@@ -569,6 +656,26 @@
   $('vClose').addEventListener('click', function () { viewer.close(); });
   $('vPrev').addEventListener('click', function () { viewer.nav(-1); });
   $('vNext').addEventListener('click', function () { viewer.nav(1); });
+
+  /* ---------- 自动播放 ---------- */
+  var autoIv = null;
+  function stopAuto() {
+    if (autoIv) { clearInterval(autoIv); autoIv = null; }
+    var b = $('vAuto');
+    if (b) { b.textContent = '自动播放'; b.classList.remove('on'); }
+  }
+  function toggleAuto() {
+    if (autoIv) { stopAuto(); return; }
+    var b = $('vAuto');
+    b.textContent = '暂停播放';
+    b.classList.add('on');
+    autoIv = setInterval(function () {
+      // 播放到最后一张后循环回第一张
+      var n = viewer.idx + 1 >= viewer.list.length ? 0 : viewer.idx + 1;
+      viewer.goto(n);
+    }, 1600);
+  }
+  $('vAuto').addEventListener('click', toggleAuto);
 
   // 点空白处关闭
   $('v3d').addEventListener('click', function (e) {
@@ -651,8 +758,11 @@
     $('topbar').classList.toggle('scrolled', window.scrollY > 8);
     // 下滑浏览时顶栏向顶部收起，上滑回看或接近页面顶部时再滑出
     var y = window.scrollY || document.documentElement.scrollTop || 0;
-    if (y > 80 && y > lastScrollY + 2) $('topbar').classList.add('hide');
-    else if (y < lastScrollY - 2 || y <= 80) $('topbar').classList.remove('hide');
+    var hideBar = false;
+    if (y > 80 && y > lastScrollY + 2) { $('topbar').classList.add('hide'); hideBar = true; }
+    else if (y < lastScrollY - 2 || y <= 80) { $('topbar').classList.remove('hide'); }
+    // 顶栏收起时同步收起分类页侧栏顶部的「返回主页」按钮，回看浮现
+    document.body.classList.toggle('bar-hide', hideBar);
     lastScrollY = y;
   }, { passive: true });
 

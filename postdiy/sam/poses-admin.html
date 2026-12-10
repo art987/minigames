@@ -161,6 +161,7 @@
                             <input class="pw-input" id="filterKeyword" placeholder="按图片名称搜索" />
                         </div>
                         <div style="flex:0 0 auto;">
+                            <button class="pw-btn" id="btnFilterSearch" style="margin-bottom:1px;">搜索</button>
                             <button class="pw-btn ghost" id="btnReloadImgs" style="margin-bottom:1px;">刷新</button>
                         </div>
                     </div>
@@ -540,13 +541,25 @@
             catOptions('filterCat', true);
             catOptions('batchCat', false);
             catOptions('upCat', false);
-            $('filterCat').onchange = renderImgs;
+            // 分类筛选联动：切换分类时重填分组下拉（只列该分类下的分组）并刷新列表
+            $('filterCat').onchange = function () { fillFilterGroup(); renderImgs(); };
             $('batchCat').onchange = fillBatchGroup;
             $('upCat').onchange = fillUpGroup;
             fillBatchGroup();
             fillUpGroup();
+            fillFilterGroup();
             $('filterKeyword').oninput = renderImgs;
             $('filterGroup').onchange = renderImgs;
+        }
+
+        // 图片管理的分组筛选下拉：跟随分类筛选联动，支持「全部分组 / 未分组 / 该分类下的分组」
+        function fillFilterGroup() {
+            fillGroupSelect('filterGroup', $('filterCat').value, true);
+            var sel = $('filterGroup');
+            var opt = document.createElement('option');
+            opt.value = '__none__';
+            opt.textContent = '未分组';
+            sel.insertBefore(opt, sel.options[1] || null);
         }
 
         function fillGroupSelect(selId, cid, withAll) {
@@ -619,6 +632,8 @@
         }
 
         $('btnReloadImgs').addEventListener('click', loadAll);
+        // 搜索按钮：按当前筛选条件（分类 / 分组 / 名称）立即过滤
+        $('btnFilterSearch').addEventListener('click', renderImgs);
 
         // 全选 / 取消全选（只作用于当前筛选出来的图片）
         $('btnSelAll').addEventListener('click', function () {
