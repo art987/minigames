@@ -167,6 +167,7 @@
   function lazyLoadCard(card) {
     if (!('IntersectionObserver' in window)) {
       var im0 = card.querySelector('img'), w0 = card.querySelector('.imgwrap');
+      if (w0) w0.classList.add('near');
       if (im0.dataset.src) { im0.src = im0.dataset.src; delete im0.dataset.src; }
       PoseThumb.watch(im0, w0, function () { reveal(card); });
       return;
@@ -179,6 +180,8 @@
           cardLoader.unobserve(card);
           var img = card.querySelector('img');
           var wrap = card.querySelector('.imgwrap');
+          // 只有进入视口附近的卡片才开启骨架屏动画，屏外占位框保持静止，省 CPU
+          if (wrap) wrap.classList.add('near');
           if (img.dataset.src) {
             img.src = img.dataset.src;
             delete img.dataset.src;
@@ -398,16 +401,22 @@
       function tick() {
         // 不在可视区域 / 页面切到后台时不请求新图，省带宽
         if (gl.length < 2 || !slidesVisible || document.hidden) return;
-        card.classList.add('flashing');
-        ctrl.tos.push(setTimeout(function () {
-          var next = cur;
-          while (next === cur) next = Math.floor(Math.random() * gl.length);
-          cur = next;
-          img.src = thumb(gl[cur].url);
-        }, 70));
-        ctrl.tos.push(setTimeout(function () { card.classList.remove('flashing'); }, 360));
+        var next = cur;
+        while (next === cur) next = Math.floor(Math.random() * gl.length);
+        // 先预加载下一张（浏览器缓存 + 解码），就绪后再闪光换图，避免换图瞬间的解码卡顿
+        var pre = new Image();
+        pre.onload = function () {
+          card.classList.add('flashing');
+          ctrl.tos.push(setTimeout(function () {
+            cur = next;
+            img.src = pre.src;
+          }, 70));
+          ctrl.tos.push(setTimeout(function () { card.classList.remove('flashing'); }, 360));
+        };
+        pre.onerror = function () { /* 加载失败保持原图，下轮再换 */ };
+        pre.src = thumb(gl[next].url);
       }
-      function start() { if (!ctrl.iv) ctrl.iv = setInterval(tick, 1500); }
+      function start() { if (!ctrl.iv) ctrl.iv = setInterval(tick, 3000); }
       function stop() { if (ctrl.iv) { clearInterval(ctrl.iv); ctrl.iv = null; } }
 
       // 悬浮 / 触摸时暂停切换
@@ -415,11 +424,11 @@
       card.addEventListener('mouseleave', start);
       card.addEventListener('touchstart', stop, { passive: true });
       card.addEventListener('touchend', function () {
-        ctrl.tos.push(setTimeout(start, 1800));
+        ctrl.tos.push(setTimeout(start, 3000));
       }, { passive: true });
 
-      // 随机延时启动，避免所有卡片同时切换
-      ctrl.tos.push(setTimeout(start, 900 + Math.random() * 1800));
+      // 每张卡初始延时随机 0~3 秒：有的立即开始轮换，有的 3 秒后才动
+      ctrl.tos.push(setTimeout(start, Math.random() * 3000));
 
       PoseThumb.watch(card.querySelector('.sc-img'));
 
