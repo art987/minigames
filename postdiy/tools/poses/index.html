@@ -319,6 +319,7 @@
           '<span class="sc-flash"></span>' +
         '</span>' +
         '<span class="sc-tag">#' + esc(cd.g.name) + '</span>' +
+        '<span class="sc-sub">' + cd.list.length + '个拍照姿势</span>' +
         '</button>';
     }).join('') + '</div>';
   }
@@ -644,9 +645,15 @@
     if (r.view !== 'search' && $('searchInput').value && document.activeElement !== $('searchInput')) $('searchInput').value = '';
   });
 
-  /* ---------- 顶栏阴影 ---------- */
+  /* ---------- 顶栏阴影 + 滚动收起 ---------- */
+  var lastScrollY = 0;
   window.addEventListener('scroll', function () {
     $('topbar').classList.toggle('scrolled', window.scrollY > 8);
+    // 下滑浏览时顶栏向顶部收起，上滑回看或接近页面顶部时再滑出
+    var y = window.scrollY || document.documentElement.scrollTop || 0;
+    if (y > 80 && y > lastScrollY + 2) $('topbar').classList.add('hide');
+    else if (y < lastScrollY - 2 || y <= 80) $('topbar').classList.remove('hide');
+    lastScrollY = y;
   }, { passive: true });
 
   /* ---------- 启动 ---------- */
