@@ -164,12 +164,75 @@
   }
 
   var cardLoader = null;
+  var loadQueue = [], flushPending = false;
+
+  // IO 回调会分多批到达：统一在下一帧合并成一个大批次再做行优先调度，
+  // 否则每批单独 flush 会把首屏拆成"每行一张卡"，退化回按列加载
+  function scheduleFlush() {
+    if (flushPending) return;
+    flushPending = true;
+    requestAnimationFrame(function () {
+      flushPending = false;
+      flushLoadQueue();
+    });
+  }
+
+  // 实际加载单张卡片（保持骨架屏 → 淡入 → 失败占位的既有效果）
+  function loadCardNow(card, onSettled) {
+    var img = card.querySelector('img');
+    var wrap = card.querySelector('.imgwrap');
+    if (wrap) wrap.classList.add('near');
+    var settled = false;
+    function finish() {
+      if (settled) return;
+      settled = true;
+      if (onSettled) onSettled();
+    }
+    if (img.dataset.src) {
+      img.src = img.dataset.src;
+      delete img.dataset.src;
+      PoseThumb.watch(img, wrap, function () { reveal(card); finish(); });
+      // 兜底：极端情况下 watch 不触发（如图片被中断），别让后续行永久等待
+      setTimeout(finish, 4000);
+    } else {
+      reveal(card);
+      finish();
+    }
+  }
+
+  // 行优先调度：把同一批进入视口的卡片按 (顶部行桶, 左坐标) 全局排序后逐张触发。
+  // 不做严格行聚类 —— 手机两列/错落瀑布流里同一行的 top 本来就不齐，聚类会退化成竖排加载；
+  // 60px 行桶排序在任意列数、任意错落下都是稳定的「从上到下、每行从左到右」顺序。
+  function flushLoadQueue() {
+    var batch = loadQueue.splice(0);
+    if (!batch.length) return;
+    var items = batch.map(function (card) {
+      var r = card.getBoundingClientRect();
+      return { card: card, top: r.top, left: r.left };
+    }).sort(function (a, b) {
+      var ta = Math.round(a.top / 60), tb = Math.round(b.top / 60);
+      return ta - tb || a.left - b.left;
+    });
+
+    var i = 0;
+    (function next() {
+      if (i >= items.length) return;
+      var it = items[i++];
+      var moved = false;
+      function advance() {
+        if (moved) return;
+        moved = true;
+        next();
+      }
+      loadCardNow(it.card, advance);
+      // 单张兜底：最多等 600ms 就放行下一张，避免慢图堵住整队
+      setTimeout(advance, 600);
+    })();
+  }
+
   function lazyLoadCard(card) {
     if (!('IntersectionObserver' in window)) {
-      var im0 = card.querySelector('img'), w0 = card.querySelector('.imgwrap');
-      if (w0) w0.classList.add('near');
-      if (im0.dataset.src) { im0.src = im0.dataset.src; delete im0.dataset.src; }
-      PoseThumb.watch(im0, w0, function () { reveal(card); });
+      loadCardNow(card);
       return;
     }
     if (!cardLoader) {
@@ -178,16 +241,12 @@
           if (!en.isIntersecting) return;
           var card = en.target;
           cardLoader.unobserve(card);
-          var img = card.querySelector('img');
-          var wrap = card.querySelector('.imgwrap');
-          // 只有进入视口附近的卡片才开启骨架屏动画，屏外占位框保持静止，省 CPU
-          if (wrap) wrap.classList.add('near');
-          if (img.dataset.src) {
-            img.src = img.dataset.src;
-            delete img.dataset.src;
-            PoseThumb.watch(img, wrap, function () { reveal(card); });
-          }
+          // 只入队不直接加载，统一交给行优先调度器按序触发
+          loadQueue.push(card);
         });
+        if (entries.length) {
+          scheduleFlush();
+        }
       }, { rootMargin: '400px 0px' }); // 提前 400px 预取，滚动无感
     }
     cardLoader.observe(card);
@@ -361,6 +420,24 @@
     }
 
     bindSlides(sel);
+
+    // 手机端：幻灯片区域左右滑动 = 切换大分类，下方内容随选中的分类联动
+    var sArea = $('slideArea');
+    if (sArea) {
+      var ssx = 0, ssy = 0, sst = 0;
+      sArea.addEventListener('touchstart', function (e) {
+        ssx = e.touches[0].clientX; ssy = e.touches[0].clientY; sst = Date.now();
+      }, { passive: true });
+      sArea.addEventListener('touchend', function (e) {
+        if (Date.now() - sst > 700) return;
+        var dx = e.changedTouches[0].clientX - ssx;
+        var dy = e.changedTouches[0].clientY - ssy;
+        // 位移够长且明显横向才判定为切换手势；纵向滑动留给页面滚动
+        if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        stepCat(dx < 0 ? 1 : -1); // 左滑下一个分类，右滑上一个
+      }, { passive: true });
+    }
+
     var panel = app.querySelector('.view-panel');
     if (panel) panel.style.opacity = '1';
   }
@@ -794,17 +871,33 @@
   });
 
   /* ---------- 顶栏阴影 + 滚动收起 ---------- */
-  var lastScrollY = 0;
+  var lastScrollY = 0, upAccum = 0;
   window.addEventListener('scroll', function () {
-    $('topbar').classList.toggle('scrolled', window.scrollY > 8);
-    // 下滑浏览时顶栏向顶部收起，上滑回看或接近页面顶部时再滑出
     var y = window.scrollY || document.documentElement.scrollTop || 0;
-    var hideBar = false;
-    if (y > 80 && y > lastScrollY + 2) { $('topbar').classList.add('hide'); hideBar = true; }
-    else if (y < lastScrollY - 2 || y <= 80) { $('topbar').classList.remove('hide'); }
-    // 顶栏收起时同步收起分类页侧栏顶部的「返回主页」按钮，回看浮现
-    document.body.classList.toggle('bar-hide', hideBar);
+    var dy = y - lastScrollY;
     lastScrollY = y;
+    $('topbar').classList.toggle('scrolled', y > 8);
+    // 接近页顶：顶栏与侧栏全部展开
+    if (y <= 80) {
+      $('topbar').classList.remove('hide');
+      document.body.classList.remove('bar-hide');
+      upAccum = 0;
+      return;
+    }
+    if (dy > 2) {
+      // 明确下滑：收起，并清空上滑累计
+      $('topbar').classList.add('hide');
+      document.body.classList.add('bar-hide');
+      upAccum = 0;
+    } else if (dy < -2) {
+      // 只有累计上滑超过 24px（真实回看手势）才展开；停下时的 1~2px 抖动不会触发
+      upAccum += -dy;
+      if (upAccum > 24) {
+        $('topbar').classList.remove('hide');
+        document.body.classList.remove('bar-hide');
+      }
+    }
+    // |dy| <= 2：停留/惯性微动，保持当前状态不变
   }, { passive: true });
 
   /* ---------- 启动 ---------- */

@@ -138,7 +138,12 @@ body.cat-page .cat-side { top: 14px; }
 /* ---------- 姿势瀑布流 ---------- */
 .masonry { column-count: 4; column-gap: 14px; }
 @media (max-width: 900px) { .masonry { column-count: 3; } }
-@media (max-width: 640px) { .masonry { column-count: 2; column-gap: 10px; } }
+@media (max-width: 640px) {
+  /* 移动端强制两列网格：不用 CSS 多列（那会按列填充、视觉顺序≠DOM顺序），
+     改用 Grid 行优先自动排布 —— 第1、2个元素必然在第一行，第3、4个在第二行，以此类推 */
+  .masonry { column-count: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pose-card { break-inside: auto; margin-bottom: 0; }
+}
 .pose-card {
   break-inside: avoid;
   margin-bottom: 14px;
