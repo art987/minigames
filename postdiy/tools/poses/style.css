@@ -3,7 +3,7 @@
   --ink-2: #666;
   --ink-3: #9b9b9b;
   --line: #e8e8e8;
-  --paper: #fbfbf9;
+  --paper: #ffffff;
   --card: #ffffff;
   --radius: 16px;
   --ease: cubic-bezier(.22,.61,.36,1);
@@ -32,6 +32,9 @@ button { font-family: inherit; border: none; background: none; cursor: pointer; 
 .topbar.scrolled { border-bottom-color: var(--line); }
 /* 下滑浏览时顶栏向顶部收起，上滑回看时滑出 */
 .topbar.hide { transform: translateY(-100%); }
+/* 分类页不显示顶栏：内容顶到最上，悬浮侧栏同步上移 */
+body.cat-page .topbar { display: none; }
+body.cat-page .cat-side { top: 14px; }
 .topbar-inner {
   max-width: 1080px; margin: 0 auto; padding: 14px 20px;
   display: flex; align-items: center; justify-content: space-between; gap: 14px;
@@ -62,7 +65,10 @@ button { font-family: inherit; border: none; background: none; cursor: pointer; 
 
 /* ---------- 页面容器 ---------- */
 .view { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
-.view-panel { animation: panelIn .45s var(--ease) both; }
+/* 注意：.view-panel 是分类页悬浮侧栏（fixed）的祖先，绝不能带 transform
+   （fill 模式保留的单位矩阵会让 fixed 退化为随页面滚动），入场只用 opacity */
+.view-panel { animation: fadeIn .45s var(--ease) both; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes panelIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 
 /* ---------- Hero ---------- */
@@ -267,34 +273,60 @@ img.thumb-broken {
 /* 小组参考姿势数量 */
 .sc-sub { display: block; font-size: 12px; letter-spacing: 1px; color: var(--ink-3); margin-top: -6px; }
 
-/* ---------- 分类页：左小组导航 + 右内容 ---------- */
-.cat-layout { display: flex; gap: 20px; align-items: flex-start; }
+/* ---------- 分类页：悬浮小组导航 + 全宽内容 ---------- */
+.cat-layout { position: relative; }
 .cat-side {
-  flex: 0 0 30%;
-  max-width: 25%;
-  position: sticky;
+  position: fixed;
+  left: max(20px, calc((100vw - 1080px) / 2 + 20px));
   top: 76px;
+  z-index: 60;
+  width: 112px;
   display: flex;
   flex-direction: column;
   gap: 6px;
   max-height: calc(100vh - 96px);
   overflow: auto;
-  padding: 10px;
+  padding: 8px;
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 14px;
-  animation: panelIn .4s .05s var(--ease) both;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 29%);
+  animation: fadeIn .4s .05s var(--ease) both;
 }
-/* 侧栏顶部「返回主页」：跟随顶栏显隐 —— 上滑回看（顶栏出现）时浮现，下滑浏览时收起 */
-.cat-side .side-home {
-  height: 32px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center;
-  border-radius: 9px; background: #111; color: #fff;
-  font-size: 12px; letter-spacing: 2px; overflow: hidden;
-  transition: height .3s var(--ease), opacity .25s, margin .3s var(--ease);
+/* 返回主页按钮：常驻侧栏顶部，不随滚动隐藏 */
+.side-home {
+  height: 25px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #000000;
+  font-size: 12px;
+  border: 1px solid;
+  font-weight: 900;
+  letter-spacing: 2px;
+  margin-top: 4px;
+  font-size: 15px;
 }
-.cat-side .side-home:hover { background: #000; }
-.cat-side .side-home:active { opacity: .85; }
-body.bar-hide .cat-side .side-home { height: 0; margin: -3px 0; opacity: 0; pointer-events: none; }
+.side-home:hover { background: #000; }
+.side-home:active { opacity: .85; }
+/* 分组列表容器：上滑浏览时整列收起（高度+淡出），下滑回看时展开 */
+.side-list {
+  display: grid; grid-template-rows: 1fr;
+  transition: grid-template-rows .32s var(--ease), opacity .25s, transform .3s var(--ease);
+}
+.side-list-in { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 6px; }
+body.bar-hide .side-list { grid-template-rows: 0fr; opacity: 0; transform: translateY(-6px); pointer-events: none; }
+/* 上滑收起时，「全部」封面图一并隐藏，侧栏只留返回主页按钮 */
+.cat-side > .side-item {
+  max-height: 260px; overflow: hidden;
+  transition: max-height .32s var(--ease), opacity .25s, margin-top .32s var(--ease), padding .32s var(--ease);
+}
+body.bar-hide .cat-side > .side-item {
+  max-height: 0; opacity: 0; margin-top: -6px; padding-top: 0; padding-bottom: 0; pointer-events: none;
+}
 .side-item {
   display: flex;
   flex-direction: column;
@@ -314,8 +346,12 @@ body.bar-hide .cat-side .side-home { height: 0; margin: -3px 0; opacity: 0; poin
 /* .si-name 自身有字号定义（优先级更高），选中态需在此层级覆盖 */
 .side-item.active .si-name { font-weight: 800; font-size: 15px; }
 .side-item img {
-  width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 8px;
-  background: #f2f1ee; flex: 0 0 auto;
+  width: 100%;
+  /* aspect-ratio: 3 / 4; */
+  object-fit: cover;
+  border-radius: 8px;
+  /* background: #f2f1ee; */
+  flex: 0 0 auto;
 }
 .side-item .si-name {
   width: 100%;
@@ -475,8 +511,8 @@ body.bar-hide .cat-side .side-home { height: 0; margin: -3px 0; opacity: 0; poin
   .sc-tag {font-size: 16px;}
   .sc-sub { font-size: 11px; }
   .cat-layout { gap: 10px; }
-  .cat-side { padding: 6px; gap: 4px; top: 66px; max-height: calc(100vh - 80px); }
-  .side-item {padding: 6px 4px;font-size: 11px;gap: 10px;}
+  .cat-side {left: 12px;top: 65px;width: 96px;padding: 6px;gap: 4px;max-height: calc(100vh - 76px);}
+  .side-item {padding: 0px 4px;font-size: 11px;gap: 5px;}
   .side-item.active { font-size: 12.5px; }
   .side-item.active .si-name { font-size: 14px; }
   .side-item.no-cover {padding: 10px 4px 5px;}

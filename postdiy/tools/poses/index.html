@@ -237,6 +237,8 @@
       if (route.view === 'home') renderHome();
       else if (route.view === 'cat') renderCat(route.cat, route.group);
       else renderSearch(route.kw);
+      // 分类页不显示顶栏，返回/搜索入口由页面内元素承担
+      document.body.classList.toggle('cat-page', route.view === 'cat');
       window.scrollTo(0, 0);
     }
   };
@@ -286,7 +288,7 @@
     var html = '<div class="view"><div class="view-panel">' +
       '<section class="hero">' +
         decoSVG(true) + decoSVG(false) +
-        '<h1>留住此刻，留下<em>更美好的你</em></h1>' 
+        '<h1>留住此刻，留下<em>多姿多彩的你</em></h1>' 
       '</section>';
 
     if (cats.length && sel) {
@@ -330,6 +332,34 @@
       });
     });
     app.querySelectorAll('.cm-img img').forEach(function (img) { PoseThumb.watch(img); });
+
+    // 触屏手势：在主菜单上左右滑动切换大分类
+    // 菜单本身可横向滚动 —— 只有滚到边界后继续滑才触发切换，避免与滚动冲突；菜单不溢出时任意方向滑都可切
+    var menuEl = app.querySelector('.cat-menu');
+    if (menuEl) {
+      var tsx = 0, tsy = 0, tst = 0;
+      menuEl.addEventListener('touchstart', function (e) {
+        tsx = e.touches[0].clientX; tsy = e.touches[0].clientY; tst = Date.now();
+      }, { passive: true });
+      menuEl.addEventListener('touchend', function (e) {
+        if (Date.now() - tst > 700) return;
+        var dx = e.changedTouches[0].clientX - tsx;
+        var dy = e.changedTouches[0].clientY - tsy;
+        if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.5) return; // 太短或偏纵向则忽略
+        var atStart = menuEl.scrollLeft <= 1;
+        var atEnd = menuEl.scrollLeft + menuEl.clientWidth >= menuEl.scrollWidth - 1;
+        if (dx < 0 && atEnd) stepCat(1);        // 左滑 → 下一个分类
+        else if (dx > 0 && atStart) stepCat(-1); // 右滑 → 上一个分类
+      }, { passive: true });
+    }
+    function stepCat(dir) {
+      var cards = app.querySelectorAll('.cm-card');
+      var idx = -1;
+      cards.forEach(function (b, i) { if (b.classList.contains('active')) idx = i; });
+      var target = cards[idx + dir];
+      if (target) target.click(); // 复用现有切换逻辑（含菜单居中滚动与幻灯片更新）
+    }
+
     bindSlides(sel);
     var panel = app.querySelector('.view-panel');
     if (panel) panel.style.opacity = '1';
@@ -483,14 +513,16 @@
       var catIm = catHasCover ? '<img src="' + esc(thumb(cat.cover)) + '" alt="" />' : '';
       html += '<div class="cat-layout">' +
         '<aside class="cat-side">' +
-          '<button class="side-home" aria-label="返回主页">← 返回主页</button>' +
           '<button class="side-item' + (!groupId ? ' active' : '') + (catHasCover ? '' : ' no-cover') + '" data-g="">' + catIm +
-            '<span class="si-name">全部</span></button>' +
+            (catHasCover ? '' : '<span class="si-name">全部</span>') + '</button>' +
+          '<button class="side-home" aria-label="返回主页">←回主页</button>' +
+          '<div class="side-list"><div class="side-list-in">' +
           groups.map(function (g) {
             var im = g.cover ? '<img src="' + esc(thumb(g.cover)) + '" alt="" />' : '';
             return '<button class="side-item' + (groupId === g.id ? ' active' : '') + (g.cover ? '' : ' no-cover') + '" data-g="' + esc(g.id) + '">' + im +
               '<span class="si-name">' + esc(g.name) + '</span></button>';
           }).join('') +
+          '</div></div>' +
         '</aside>' +
         '<div class="cat-main"><div class="cat-body">' + gridHtml + '</div><div class="cat-mask"></div></div>' +
         '</div>';
