@@ -40,9 +40,14 @@
 <div class="viewer" id="viewer">
   <div class="viewer-top">
     <div class="v-title" id="vTitle"></div>
-    <button class="viewer-close" id="vClose" aria-label="关闭">✕</button>
+    <div class="v-slogan">你也可以很不一样</div>
   </div>
   <div class="v3d-wrap" id="v3d"></div>
+  <div class="viewer-fav">
+    <button class="v-fav" id="vCam" aria-label="拍同款"><span class="vf-ic"><svg viewBox="0 0 1024 1024"><path d="M864 224l-96 0-22.4-67.2c-6.4-16-25.6-28.8-41.6-28.8l-384 0c-19.2 0-35.2 12.8-41.6 28.8l-22.4 67.2-96 0c-54.4 0-96 41.6-96 96l0 448c0 54.4 44.8 96 96 96l704 0c54.4 0 96-41.6 96-96l0-448C960 265.6 918.4 224 864 224zM912 768c0 25.6-22.4 48-48 48l-704 0c-25.6 0-48-22.4-48-48l0-448c0-25.6 22.4-48 48-48l96 0 35.2 0 9.6-32 22.4-64 377.6 0 22.4 64 9.6 32 35.2 0 96 0c25.6 0 48 22.4 48 48L912 768z"></path><path d="M512 288c-124.8 0-224 99.2-224 224s99.2 224 224 224 224-99.2 224-224S636.8 288 512 288zM512 688c-96 0-176-80-176-176s80-176 176-176 176 80 176 176S608 688 512 688z"></path><path d="M768 371.2a1.6 1.6 0 1 0 102.4 0 1.6 1.6 0 1 0-102.4 0Z"></path></svg></span><span class="vf-txt">拍同款</span></button>
+    <button class="v-fav" id="vFav" aria-label="收藏"><span class="vf-ic"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span><span class="vf-txt">收藏</span></button>
+    <button class="viewer-close" id="vClose" aria-label="关闭">✕</button>
+  </div>
   <div class="viewer-ctrl">
     <button class="v-btn" id="vPrev" aria-label="上一张">上一张</button>
     <button class="v-btn v-auto" id="vAuto" aria-label="自动播放">自动播放</button>
@@ -57,6 +62,25 @@
 <div class="toast" id="toast"></div>
 
 <script src="./thumb-loader.js"></script>
+<!-- 对照拍照模式 -->
+<div class="cam" id="cam">
+  <video id="camVideo" playsinline autoplay muted></video>
+  <div class="cam-ref" id="camRef">
+    <img id="camRefImg" alt="姿势参考" draggable="false" />
+    <button class="cam-ref-handle" aria-label="缩放参考图"><svg viewBox="0 0 1024 1024"><path d="M916 380c-26.4 0-48-21.6-48-48v-108.8l-254.4 254.4c-18.4 18.4-48.8 18.4-68 0-18.4-18.4-18.4-48.8 0-68L800 156h-108c-26.4 0-48-21.6-48-48s21.6-48 48-48h224c26.4 0 48 21.6 48 48v224c0 26.4-21.6 48-48 48z m-684.8 480h108.8c26.4 0 48 21.6 48 48s-21.6 48-48 48h-224c-26.4 0-48-21.6-48-48v-224c0-26.4 21.6-48 48-48s48 21.6 48 48v108l253.6-253.6c18.4-18.4 48.8-18.4 68 0 18.4 18.4 18.4 48.8 0 68l-254.4 253.6z" fill="#070707"></path></svg></button>
+  </div>
+  <div class="cam-error-tip">无法访问摄像头，请检查权限后重试</div>
+  <button class="cam-exit" id="camExit" aria-label="退出拍照">✕</button>
+  <button class="cam-flip" id="camFlip" aria-label="翻转镜头"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.6-5.7L20 8.5"/><path d="M20 3.5v5h-5"/><path d="M20 12a8 8 0 0 1-13.6 5.7L4 15.5"/><path d="M4 20.5v-5h5"/></svg></button>
+  <div class="cam-bottom">
+    <button class="cam-nav" id="camPrev" aria-label="上一张">◀</button>
+    <button class="cam-nav" id="camNext" aria-label="下一张">▶</button>
+    <button class="cam-shot" id="camShot">拍照</button>
+    <span class="cam-saved" id="camSaved"><i id="camSavedTxt">已保存相册</i></span>
+  </div>
+</div>
+
+<!-- 姿势收藏（本地缓存） -->
 <script>
 (function () {
   'use strict';
@@ -156,15 +180,87 @@
 
   /* ---------- 图片卡片 ---------- */
   // 缩略图懒加载：卡片进入视口附近才真正请求图片，省带宽、加快首屏
+  /* ---------- 收藏（本地缓存，无用户系统） ---------- */
+  var HEART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+  var FAV_KEY = 'pose_favorites';
+  var favs = (function () {
+    try {
+      var f = JSON.parse(localStorage.getItem(FAV_KEY));
+      return Array.isArray(f) ? f.filter(function (x) { return x && x.id; }) : [];
+    } catch (e) { return []; }
+  })();
+  function saveFavs() { try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); } catch (e) {} }
+  function isFav(id) {
+    for (var i = 0; i < favs.length; i++) if (favs[i].id === id) return true;
+    return false;
+  }
+  // 返回 true = 已收藏；返回 false = 已取消
+  function toggleFav(id) {
+    for (var i = 0; i < favs.length; i++) {
+      if (favs[i].id === id) { favs.splice(i, 1); saveFavs(); return false; }
+    }
+    favs.unshift({ id: id, ts: Date.now() }); // 新收藏放最前，天然按时间倒序
+    saveFavs();
+    return true;
+  }
+  // 收藏的图片对象列表（按最近收藏时间倒序；已删除的图片自动跳过）
+  function favList() {
+    var out = [];
+    favs.forEach(function (f) {
+      for (var i = 0; i < state.images.length; i++) {
+        if (state.images[i].id === f.id) { out.push(state.images[i]); return; }
+      }
+    });
+    return out;
+  }
+  // 同步页面上同一张图的所有爱心（网格卡片 + 大图弹窗）
+  function syncFavUI(pid) {
+    var on = isFav(pid);
+    app.querySelectorAll('.pc-fav[data-fav="' + pid + '"]').forEach(function (el) {
+      el.classList.toggle('on', on);
+    });
+    var cur = viewer.list && viewer.list[viewer.idx];
+    if (cur && cur.id === pid) setVFavUI(on);
+  }
+  function setVFavUI(on) {
+    var b = $('vFav');
+    if (!b) return;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-label', on ? '取消收藏' : '收藏');
+  }
+
   function poseCardHTML(p, ctx) {
     return '<button class="pose-card" data-pid="' + esc(p.id) + '" data-ctx="' + esc(ctx) + '">' +
-      '<span class="imgwrap"><img data-src="' + esc(thumb(p.url)) + '" alt="' + esc(p.name) + '" /></span>' +
+      '<span class="imgwrap"><img data-src="' + esc(thumb(p.url)) + '" alt="' + esc(p.name) + '" />' +
+      '<span class="pc-fav' + (isFav(p.id) ? ' on' : '') + '" data-fav="' + esc(p.id) + '" aria-label="收藏">' + HEART_SVG + '</span></span>' +
       (p.name ? '<span class="pc-name">' + esc(p.name) + '</span>' : '') +
       '</button>';
   }
 
   var cardLoader = null;
   var loadQueue = [], flushPending = false;
+
+  /* ---------- 已加载图片的内存上限 ----------
+   * 长图列表一路滑到底，几百张 400×800 缩略图的解码位图会驻留显存/内存，
+   * 低端手机会越滑越卡甚至卡死。FIFO 回收：超出上限且远离视口的图卸载 src，
+   * 重新进入视口时由懒加载自动重载（缩略图仅几 KB，代价极小）。 */
+  var loadedStack = [], MAX_LOADED = 80;
+  function recallOldest() {
+    var vh = window.innerHeight || 800;
+    while (loadedStack.length > MAX_LOADED) {
+      var en = loadedStack.shift();
+      var r = en.card.getBoundingClientRect();
+      if (r.bottom < -vh || r.top > vh * 2) { // 只回收远离视口的，正在看的绝不动
+        en.img.classList.remove('loaded');
+        en.img._poseThumb = null;              // 允许重新走加载状态机
+        en.img.style.visibility = '';
+        en.img.dataset.src = en.url;           // 存回懒加载地址
+        en.img.removeAttribute('src');
+        en.wrap.classList.remove('done', 'broken', 'near');
+        cardLoader.observe(en.card);           // 重新挂懒加载
+      }
+    }
+  }
 
   // IO 回调会分多批到达：统一在下一帧合并成一个大批次再做行优先调度，
   // 否则每批单独 flush 会把首屏拆成"每行一张卡"，退化回按列加载
@@ -191,7 +287,14 @@
     if (img.dataset.src) {
       img.src = img.dataset.src;
       delete img.dataset.src;
-      PoseThumb.watch(img, wrap, function () { reveal(card); finish(); });
+      PoseThumb.watch(img, wrap, function () {
+        reveal(card);
+        if (img.classList.contains('loaded') && img.src) {
+          loadedStack.push({ card: card, img: img, wrap: wrap, url: img.src });
+          if (loadedStack.length > MAX_LOADED) recallOldest();
+        }
+        finish();
+      });
       // 兜底：极端情况下 watch 不触发（如图片被中断），别让后续行永久等待
       setTimeout(finish, 4000);
     } else {
@@ -262,6 +365,13 @@
         var t = ctx.g ? groupName(ctx.g) : (ctx.c ? catName(ctx.c) : '');
         viewer.open(list, byId[pid] || 0, t);
       });
+      // 收藏爱心：拦截冒泡，不触发大图浏览
+      var favEl = card.querySelector('.pc-fav');
+      if (favEl) favEl.addEventListener('click', function (e) {
+        e.stopPropagation();
+        toggleFav(pid);
+        syncFavUI(pid);
+      });
       lazyLoadCard(card);
     });
   }
@@ -288,6 +398,7 @@
       var m;
       if ((m = h.match(/^\/c\/([^/]+)(?:\/([^/]+))?$/))) return { view: 'cat', cat: decodeURIComponent(m[1]), group: m[2] ? decodeURIComponent(m[2]) : '' };
       if ((m = h.match(/^\/s\/(.+)$/))) return { view: 'search', kw: decodeURIComponent(m[1]) };
+      if (h === '/favs') return { view: 'favs' };
       return { view: 'home' };
     },
     render: function () {
@@ -295,9 +406,10 @@
       viewer.close(true);
       if (route.view === 'home') renderHome();
       else if (route.view === 'cat') renderCat(route.cat, route.group);
+      else if (route.view === 'favs') renderFavs();
       else renderSearch(route.kw);
-      // 分类页不显示顶栏，返回/搜索入口由页面内元素承担
-      document.body.classList.toggle('cat-page', route.view === 'cat');
+      // 分类/收藏页不显示顶栏，返回/搜索入口由页面内元素承担
+      document.body.classList.toggle('cat-page', route.view === 'cat' || route.view === 'favs');
       window.scrollTo(0, 0);
     }
   };
@@ -336,7 +448,7 @@
     // 清理上一轮幻灯片定时器
     homeSlide.forEach(function (c) {
       if (c.iv) clearInterval(c.iv);
-      c.tos.forEach(clearTimeout);
+      if (c.resumeTo) clearTimeout(c.resumeTo);
     });
     homeSlide = [];
 
@@ -371,8 +483,13 @@
     }
 
     html += '</div></div>';
+    // 收藏入口：左下角固定圆形按钮（黑底白心），带收藏数量角标
+    html += '<button class="fav-fab" id="favFab" aria-label="我的收藏">' + HEART_SVG +
+      (favs.length ? '<i class="fav-badge">' + favs.length + '</i>' : '') + '</button>';
     app.innerHTML = html;
 
+    var fab = $('favFab');
+    if (fab) fab.addEventListener('click', function () { router.go('/favs'); });
     app.querySelectorAll('[data-cm]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var id = btn.dataset.cm;
@@ -502,23 +619,23 @@
       if (!gl.length) return;
       var img = card.querySelector('.sc-img');
       var cur = Math.floor(Math.random() * gl.length);
-      var ctrl = { iv: null, tos: [] };
+      var ctrl = { iv: null, resumeTo: null };
       homeSlide.push(ctrl);
 
       function tick() {
         // 不在可视区域 / 页面切到后台时不请求新图，省带宽
         if (gl.length < 2 || !slidesVisible || document.hidden) return;
-        var next = cur;
-        while (next === cur) next = Math.floor(Math.random() * gl.length);
+        // 算术取"另一个随机下标"，不用 while 重试循环（防御 gl.length 异常时死循环）
+        var next = (cur + 1 + Math.floor(Math.random() * (gl.length - 1))) % gl.length;
         // 先预加载下一张（浏览器缓存 + 解码），就绪后再闪光换图，避免换图瞬间的解码卡顿
         var pre = new Image();
         pre.onload = function () {
           card.classList.add('flashing');
-          ctrl.tos.push(setTimeout(function () {
+          setTimeout(function () {
             cur = next;
             img.src = pre.src;
-          }, 70));
-          ctrl.tos.push(setTimeout(function () { card.classList.remove('flashing'); }, 360));
+          }, 70);
+          setTimeout(function () { card.classList.remove('flashing'); }, 360);
         };
         pre.onerror = function () { /* 加载失败保持原图，下轮再换 */ };
         pre.src = thumb(gl[next].url);
@@ -526,16 +643,17 @@
       function start() { if (!ctrl.iv) ctrl.iv = setInterval(tick, 3000); }
       function stop() { if (ctrl.iv) { clearInterval(ctrl.iv); ctrl.iv = null; } }
 
-      // 悬浮 / 触摸时暂停切换
+      // 悬浮 / 触摸时暂停切换（恢复定时器只保留最新一个，避免句柄累积）
       card.addEventListener('mouseenter', stop);
       card.addEventListener('mouseleave', start);
       card.addEventListener('touchstart', stop, { passive: true });
       card.addEventListener('touchend', function () {
-        ctrl.tos.push(setTimeout(start, 3000));
+        if (ctrl.resumeTo) clearTimeout(ctrl.resumeTo);
+        ctrl.resumeTo = setTimeout(start, 3000);
       }, { passive: true });
 
       // 每张卡初始延时随机 0~3 秒：有的立即开始轮换，有的 3 秒后才动
-      ctrl.tos.push(setTimeout(start, Math.random() * 3000));
+      ctrl.resumeTo = setTimeout(start, Math.random() * 3000);
 
       PoseThumb.watch(card.querySelector('.sc-img'));
 
@@ -549,6 +667,7 @@
 
   function listForCtx(ctx) {
     if (!ctx) return state.images;
+    if (ctx.fav) return favList();
     if (ctx.t === 'latest') return state.images.slice(-8).reverse();
     if (ctx.c) {
       return state.images.filter(function (p) {
@@ -592,7 +711,7 @@
         '<aside class="cat-side">' +
           '<button class="side-item' + (!groupId ? ' active' : '') + (catHasCover ? '' : ' no-cover') + '" data-g="">' + catIm +
             (catHasCover ? '' : '<span class="si-name">全部</span>') + '</button>' +
-          '<button class="side-home" aria-label="返回主页">←回主页</button>' +
+          '<button class="side-home" aria-label="返回主页">返回主页</button>' +
           '<div class="side-list"><div class="side-list-in">' +
           groups.map(function (g) {
             var im = g.cover ? '<img src="' + esc(thumb(g.cover)) + '" alt="" />' : '';
@@ -652,6 +771,86 @@
       pendingView = null;
       viewer.open(pv.list, pv.idx, pv.t);
     }
+  }
+
+  function groupById(id) {
+    for (var i = 0; i < state.groups.length; i++) if (state.groups[i].id === id) return state.groups[i];
+    return null;
+  }
+
+  /* ---------- 我的收藏页（与分类页同构，小组按最近收藏时间排序） ---------- */
+  function renderFavs() {
+    var list = favList(); // 已按收藏时间倒序
+    var groups = [];
+    var gTs = {};
+    list.forEach(function (p) {
+      if (!p.groupId || !groupById(p.groupId)) return;
+      if (!gTs[p.groupId]) { gTs[p.groupId] = 0; groups.push(p.groupId); }
+      var f = null;
+      for (var i = 0; i < favs.length; i++) if (favs[i].id === p.id) { f = favs[i]; break; }
+      if (f && f.ts > gTs[p.groupId]) gTs[p.groupId] = f.ts; // 该小组最近一次收藏的时间
+    });
+    groups = groups.map(function (gid) { return { g: groupById(gid), ts: gTs[gid] }; })
+      .sort(function (a, b) { return b.ts - a.ts; }) // 最近收藏的小组排最前
+      .map(function (x) { return x.g; });
+
+    function gridHtmlFor(shown, emptyText) {
+      return shown.length
+        ? '<div class="masonry" id="catGrid">' +
+          shown.map(function (p) { return poseCardHTML(p, { fav: 1 }); }).join('') +
+          '</div>'
+        : '<div class="empty"><div class="glyph">♡</div><p>' + emptyText + '</p></div>';
+    }
+    var gridHtml = gridHtmlFor(list, '还没有收藏任何姿势<br>看到喜欢的图片，点右下角的小心心收藏它');
+
+    var html = '<div class="view"><div class="view-panel">' +
+      '<div class="crumb"><h2>我的收藏</h2><span class="cnt">' + list.length + ' 张</span></div>' +
+      '<div class="cat-layout">' +
+      '<aside class="cat-side">' +
+      '<button class="side-item" data-g=""><img src="fav.webp" alt="我的收藏" /></button>' +
+      '<button class="side-home" aria-label="返回主页">返回主页</button>' +
+      '<div class="side-list"><div class="side-list-in">' +
+      groups.map(function (g) {
+        var im = g.cover ? '<img src="' + esc(thumb(g.cover)) + '" alt="" />' : '';
+        return '<button class="side-item' + (g.cover ? '' : ' no-cover') + '" data-g="' + esc(g.id) + '">' + im +
+          '<span class="si-name">' + esc(g.name) + '</span></button>';
+      }).join('') +
+      '</div></div>' +
+      '</aside>' +
+      '<div class="cat-main"><div class="cat-body">' + gridHtml + '</div><div class="cat-mask"></div></div>' +
+      '</div>';
+
+    app.innerHTML = html;
+
+    app.querySelectorAll('.side-item').forEach(function (item) {
+      item.addEventListener('click', function () {
+        var gid = item.dataset.g || '';
+        if (item.classList.contains('active')) return;
+        var main = app.querySelector('.cat-main');
+        if (!main || main.classList.contains('swapping')) return;
+        // 软切换：白幕过渡（与分类页一致），收藏列表实时取最新值
+        app.querySelectorAll('.side-item').forEach(function (b) { b.classList.toggle('active', b === item); });
+        main.classList.add('swapping');
+        window.scrollTo({
+          top: Math.max(0, main.getBoundingClientRect().top + window.scrollY - 72),
+          behavior: 'smooth'
+        });
+        setTimeout(function () {
+          var body = main.querySelector('.cat-body');
+          var cur = favList();
+          var shown = gid ? cur.filter(function (p) { return p.groupId === gid; }) : cur;
+          body.innerHTML = gridHtmlFor(shown, '这个分组还没有收藏');
+          var g2 = body.querySelector('#catGrid');
+          if (g2) bindPoseCards(g2, { fav: 1 });
+          setTimeout(function () { main.classList.remove('swapping'); }, 260);
+        }, 380);
+      });
+    });
+    var homeBtn = app.querySelector('.side-home');
+    if (homeBtn) homeBtn.addEventListener('click', function () { router.go('/'); });
+    app.querySelectorAll('.side-item img').forEach(function (img) { PoseThumb.watch(img); });
+    var grid = $('catGrid');
+    if (grid) bindPoseCards(grid, { fav: 1 });
   }
 
   function renderSearch(kw) {
@@ -763,6 +962,7 @@
       if (!cur) return;
       // 标题：当前图片所属小组名（无分组时退回分类名/图片名）
       $('vTitle').textContent = this.title || (cur.groupId ? groupName(cur.groupId) : '') || cur.name || 'POSE';
+      setVFavUI(isFav(cur.id));
       $('vDesc').textContent = cur.description || '';
       $('vDesc').style.display = cur.description ? '' : 'none';
       $('vIdx').textContent = (this.idx + 1) + ' / ' + this.list.length;
@@ -794,6 +994,134 @@
     }, 1600);
   }
   $('vAuto').addEventListener('click', toggleAuto);
+
+  // 大图弹窗收藏：切换图片时按钮状态跟随当前图
+  $('vFav').addEventListener('click', function () {
+    var cur = viewer.list[viewer.idx];
+    if (!cur) return;
+    toggleFav(cur.id);
+    syncFavUI(cur.id);
+  });
+
+  /* ---------- 对照拍照模式 ---------- */
+  var camEl = $('cam'), camVideo = $('camVideo'), camRef = $('camRef'), camRefImg = $('camRefImg');
+  var cam = { stream: null, facing: 'environment', idx: 0, scale: 1, on: false, tipTo: null };
+  var IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent);
+
+  function camStart(facing) {
+    camStopStream();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      camEl.classList.add('cam-error');
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({
+      video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: false
+    }).then(function (s) {
+      cam.stream = s;
+      camVideo.srcObject = s;
+      camVideo.style.transform = facing === 'user' ? 'scaleX(-1)' : ''; // 前置镜像预览
+      camEl.classList.remove('cam-error');
+    }).catch(function () {
+      camEl.classList.add('cam-error');
+    });
+  }
+  function camStopStream() {
+    if (cam.stream) { cam.stream.getTracks().forEach(function (t) { t.stop(); }); cam.stream = null; }
+  }
+  function camOpen() {
+    cam.idx = viewer.idx;
+    var p = viewer.list[cam.idx];
+    if (!p) return;
+    camRefImg.src = p.url;                    // 原图线稿，作为姿势参考卡
+    camRef.style.left = ''; camRef.style.top = '';
+    camRef.style.right = ''; camRef.style.bottom = ''; // 清掉上次拖动留下的定位，回到默认右下角
+    cam.scale = 1; camRef.style.transform = 'scale(1)';
+    camEl.classList.add('open');
+    cam.on = true;
+    camStart(cam.facing);
+  }
+  function camClose() {
+    cam.on = false;
+    camStopStream();
+    camVideo.srcObject = null;
+    camEl.classList.remove('open', 'cam-error');
+    clearTimeout(cam.tipTo);
+    $('camSaved').classList.remove('show');
+  }
+  function camGo(d) {
+    if (!viewer.list.length) return;
+    cam.idx = (cam.idx + d + viewer.list.length) % viewer.list.length;
+    var p = viewer.list[cam.idx];
+    if (p) camRefImg.src = p.url;
+  }
+  function camShot() {
+    if (!cam.stream || !camVideo.videoWidth) return;
+    var w = camVideo.videoWidth, h = camVideo.videoHeight;
+    var c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    var ctx = c.getContext('2d');
+    if (cam.facing === 'user') { ctx.translate(w, 0); ctx.scale(-1, 1); } // 前置拍摄与预览一致
+    ctx.drawImage(camVideo, 0, 0, w, h); // 纯照片：画面里没有任何 UI 元素
+    if (!c.toBlob) return;
+    c.toBlob(function (blob) {
+      if (!blob) return;
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'pose_' + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '') + '.jpg';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+      // iOS Safari 不支持直接下载：图会全屏打开，提示长按存储
+      $('camSavedTxt').textContent = IS_IOS ? '图片已打开，长按它存入相册' : '已保存相册';
+      $('camSaved').classList.add('show');
+      clearTimeout(cam.tipTo);
+      cam.tipTo = setTimeout(function () { $('camSaved').classList.remove('show'); }, 3200);
+    }, 'image/jpeg', 0.92);
+  }
+  $('vCam').addEventListener('click', camOpen);
+  $('camExit').addEventListener('click', camClose);
+  $('camFlip').addEventListener('click', function () {
+    cam.facing = cam.facing === 'user' ? 'environment' : 'user';
+    camStart(cam.facing);
+  });
+  $('camPrev').addEventListener('click', function () { camGo(-1); });
+  $('camNext').addEventListener('click', function () { camGo(1); });
+  $('camShot').addEventListener('click', camShot);
+
+  // 姿势参考卡：拖动 + 把手等比例缩放
+  (function () {
+    var drag = null;
+    camRef.addEventListener('pointerdown', function (e) {
+      if (!cam.on && !camEl.classList.contains('open')) return;
+      var r = camRef.getBoundingClientRect();
+      if (e.target.closest('.cam-ref-handle')) {
+        var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        drag = { mode: 'scale', cx: cx, cy: cy, d0: Math.hypot(e.clientX - cx, e.clientY - cy) || 1, s0: cam.scale };
+      } else {
+        drag = { mode: 'move', px: e.clientX, py: e.clientY, l: camRef.offsetLeft, t: camRef.offsetTop };
+      }
+      try { camRef.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    });
+    camRef.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      if (drag.mode === 'move') {
+        // 默认定位走 right/bottom，一旦开始移动就改成 left/top 定位，bottom/right 必须置 auto，否则双向约束会互相打架
+        if (camRef.style.bottom !== 'auto') { camRef.style.bottom = 'auto'; camRef.style.right = 'auto'; }
+        camRef.style.left = (drag.l + e.clientX - drag.px) + 'px';
+        camRef.style.top = (drag.t + e.clientY - drag.py) + 'px';
+      } else {
+        var d = Math.hypot(e.clientX - drag.cx, e.clientY - drag.cy);
+        cam.scale = Math.min(2.5, Math.max(0.35, drag.s0 * d / drag.d0)); // 等比例，不变形
+        camRef.style.transform = 'scale(' + cam.scale.toFixed(3) + ')';
+      }
+    });
+    function endDrag() { drag = null; }
+    camRef.addEventListener('pointerup', endDrag);
+    camRef.addEventListener('pointercancel', endDrag);
+  })();
+
 
   // 点空白处关闭
   $('v3d').addEventListener('click', function (e) {

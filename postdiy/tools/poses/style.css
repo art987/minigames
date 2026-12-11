@@ -157,12 +157,167 @@ body.cat-page .cat-side { top: 14px; }
   display: block;
   opacity: 0;
   transform: translateY(16px);
-  transition: transform .35s var(--ease), box-shadow .35s var(--ease);
+  /* 注意：不给未入场卡片挂 transition —— 长列表几百张卡同时带动画声明，
+     滚动时会反复创建/销毁合成层，低端手机可能卡死。入场动画只在 .in 上生效 */
 }
 @media (max-width: 640px) { .pose-card {margin-bottom: 20px;} }
+/* ---------- 收藏 ---------- */
+/* 首页左下角固定入口 */
+.fav-fab {
+  position: fixed; left: 16px; bottom: max(16px, env(safe-area-inset-bottom));
+  width: 52px; height: 52px; border-radius: 50%; z-index: 45;
+  background: #111; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 8px 22px rgba(0,0,0,.28);
+  transition: transform .25s var(--ease);
+}
+.fav-fab:active { transform: scale(.92); }
+.fav-fab svg { width: 22px; height: 22px; fill: #fff; }
+.fav-badge {
+  position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px;
+  border-radius: 9px; background: #fff; border: 1.5px solid #111; color: #111;
+  font-size: 11px; line-height: 15px; text-align: center; font-style: normal;
+  padding: 0 3px; box-sizing: border-box;
+}
+/* 缩略图右下角爱心 */
+.pc-fav {
+  position: absolute; right: 7px; bottom: 7px; z-index: 3;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: rgba(255,255,255,.94); 
+  display: flex; align-items: center; justify-content: center;
+  transition: transform .2s var(--ease);
+}
+.pc-fav:active { transform: scale(.85); }
+.pc-fav svg { width: 16px; height: 16px; fill: none; stroke: #111; stroke-width: 2; transition: fill .2s; }
+.pc-fav.on svg { fill: #111; }
+/* 收藏页侧栏「全部」配图（fav.webp 由 .side-item img 通用样式接管） */
+/* 大图弹窗收藏按钮：播放控件上方，纯爱心圆形 */
+.viewer-fav {display: flex;align-items: center;justify-content: center;gap: 18px;padding: 2px 0 0;z-index: 5;margin-bottom: 28px;}
+.viewer-top { justify-content: flex-start; }
+/* 图标+文字 竖排按钮（拍同款 / 收藏） */
+.v-fav {
+  width: auto; height: auto; padding: 0;
+  background: none; border: none; color: #111;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+}
+.vf-ic {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: #fff; border: 1px solid #111; color: #111;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .2s, transform .2s var(--ease);
+}
+.v-fav:active .vf-ic { transform: scale(.88); }
+.vf-ic svg { width: 18px; height: 18px; fill: none; stroke: #111; stroke-width: 2; }
+.v-fav.on .vf-ic { background: #111; }
+.v-fav.on .vf-ic svg { fill: #fff; stroke: #fff; }
+.vf-txt { font-size: 10px; color: #111; letter-spacing: 2px; line-height: 1; white-space: nowrap; }
+/* 拍同款相机图标为填充型（iconfont 风格），不走描边 */
+#vCam .vf-ic svg { stroke: none; fill: #111; }
+
+/* ---------- 对照拍照模式 ---------- */
+.cam {
+  position: fixed; inset: 0; z-index: 120;
+  background: #000;
+  display: none;
+}
+.cam.open { display: block; }
+.cam video {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; pointer-events: none;
+}
+/* 姿势参考卡：默认右下角，可拖动、等比例缩放，不透明 */
+.cam-ref {
+  position: absolute;
+  left: 20px;
+  bottom: 80px;
+  border: 2px solid #000000;
+  width: 103px;
+  height: auto;
+  padding: 7px 7px 9px;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.4);
+  touch-action: none;
+  cursor: move;
+  user-select: none;
+}
+.cam-ref img {
+  display: block; width: 100%;
+  pointer-events: none; -webkit-user-drag: none;
+  border-radius: 6px; background: #f6f5f2;
+}
+.cam-ref-handle {
+  position: absolute;
+  top: -11px;
+  right: -11px;
+  width: 24px;
+  border: 2px solid #000;
+  height: 24px;
+  border-radius: 50%;
+  background: #fefefe;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.cam-ref-handle svg {width: 13px;height: 13px;stroke: #000000;fill: none;stroke-width: 2;}
+.cam-error-tip {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 14px; letter-spacing: 1px;
+  background: rgba(0,0,0,.72);
+  opacity: 0; pointer-events: none; transition: opacity .3s;
+}
+.cam.cam-error .cam-error-tip { opacity: 1; }
+.cam-exit, .cam-flip {
+  position: absolute; top: max(14px, env(safe-area-inset-top)); z-index: 3;
+  width: 40px; height: 40px; border-radius: 50%;
+  background: rgba(0,0,0,.5); color: #fff;
+  border: 1px solid rgba(255,255,255,.35);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px;
+}
+.cam-exit {
+  right: 14px; background: #e5484d; border: none;
+  box-shadow: 0 4px 16px rgba(229,72,77,.42);
+}
+.cam-flip { left: 14px; }
+.cam-flip svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 2; }
+.cam-bottom {
+  position: absolute; left: 0; right: 0;
+  bottom: max(18px, env(safe-area-inset-bottom)); z-index: 3;
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+}
+.cam-nav {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: rgba(255,255,255,.92); color: #111; font-size: 15px;
+  display: flex; align-items: center; justify-content: center;
+}
+.cam-nav:active { transform: scale(.92); }
+.cam-shot {
+  height: 52px; min-width: 122px; padding: 0 26px;
+  border-radius: 26px;
+  background: #fff; color: #111;
+  font-size: 17px; font-weight: 700; letter-spacing: 2px;
+  box-shadow: 0 8px 24px rgba(255,255,255,.22);
+}
+.cam-shot:active { transform: scale(.95); }
+.cam-saved {
+  color: #fff; font-size: 13px; letter-spacing: 1px;
+  opacity: 0; transition: opacity .3s; white-space: nowrap;
+}
+.cam-saved.show { opacity: 1; }
+.cam-saved i { font-style: normal; }
+
 .pose-card.in { opacity: 1; transform: none; transition: opacity .5s var(--ease), transform .5s var(--ease), box-shadow .35s var(--ease); }
 .pose-card:hover { box-shadow: 0 10px 26px rgba(0,0,0,.1); }
 .pose-card:active { transform: scale(.985); }
+/* 移动端去掉顶栏毛玻璃：backdrop-filter 在低端手机的滚动渲染里开销极大，是卡顿/冻结常见诱因 */
+@media (max-width: 640px) {
+  .topbar { backdrop-filter: none; -webkit-backdrop-filter: none; background: #fbfbf9; }
+}
 .pose-card .imgwrap { display: block; position: relative; background: #fff; aspect-ratio: 3 / 4; /* 加载前固定占位高度，防止布局抖动 */ }
 .pose-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; border: 1px solid #000; transition: opacity .45s; }
 .pose-card img.loaded { opacity: 1; }
@@ -408,16 +563,32 @@ body.bar-hide .cat-side > .side-item {
 }
 .viewer.open { opacity: 1; pointer-events: auto; }
 .viewer-top {
-  display: flex; align-items: center; justify-content: space-between;
+  display: flex; flex-direction: column; align-items: flex-start;
   padding: max(14px, env(safe-area-inset-top)) 18px 4px; z-index: 5;
 }
 .viewer-top .v-title {
   font-size: 19px; font-weight: 800; letter-spacing: 2px; color: #111;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+.v-slogan {
+  font-size: 12px;
+  color: #b5b5b0;
+  letter-spacing: 10px;
+  margin-top: 10px;
+  user-select: none;
+  text-align: center;
+  width: 100%;
+}
 .viewer-close {
-  width: 40px; height: 40px; border-radius: 50%; background: #e5484d; color: #fff;
-  display: flex; align-items: center; justify-content: center; font-size: 17px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #000000;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
   box-shadow: 0 4px 16px rgba(229,72,77,.42);
   transition: background .25s, transform .25s var(--ease);
 }
@@ -428,18 +599,26 @@ body.bar-hide .cat-side > .side-item {
   min-height: 0; touch-action: none;
 }
 .v-card {
-  position: absolute; left: 50%; top: 50%; width: min(72vw, 380px);
-  background: #fff; border-radius: 14px; padding: 10px 10px 12px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: fit-content; /* 卡片宽度贴合图片实际宽度：竖图不再两侧留白 */
+  max-width: 84vw;
+  background: #fff;
+  border-radius: 14px;
+  padding: 10px 10px 12px;
   box-shadow: 0 24px 60px rgba(0,0,0,.22), 0 4px 14px rgba(0,0,0,.1);
   transform: translate(-50%, -50%) translateX(var(--tx, 0px)) rotateY(var(--ry, 0deg)) translateZ(var(--tz, 0px)) scale(var(--sc, 1));
   transition: transform .42s var(--ease), filter .42s, opacity .42s;
-  will-change: transform; cursor: pointer;
+  will-change: transform;
+  cursor: pointer;
 }
 .v-card.center { z-index: 10; cursor: grab; }
 .v-card.center:active { cursor: grabbing; }
 .v-card.dragging { transition: none; }
 .v-card img {
-  display: block; width: 100%; max-height: 60vh; object-fit: contain;
+  display: block; width: auto; height: auto;
+  max-width: calc(84vw - 20px); max-height: 60vh; object-fit: contain;
   background: #f6f5f2; border-radius: 8px; pointer-events: none; -webkit-user-drag: none;
 }
 .v-card .vc-name {
@@ -452,11 +631,18 @@ body.bar-hide .cat-side > .side-item {
   padding: 4px 18px 2px; z-index: 5;
 }
 .v-btn {
-  min-width: 92px; height: 40px; padding: 0 20px; border-radius: 22px;
-  background: #111; color: #fff; font-size: 14px; letter-spacing: 2px;
+  min-width: 92px;
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 22px;
+  background: #ffffff;
+  color: #000000;
+  font-size: 14px;
+  border: 1px solid #000;
+  letter-spacing: 2px;
   transition: background .25s, transform .25s var(--ease), opacity .25s;
 }
-.v-btn:hover { background: #000; transform: translateY(-1px); }
+.v-btn:hover { background: #ffffff; transform: translateY(-1px); }
 .v-btn:active { transform: scale(.96); }
 .v-btn.dim { opacity: .25; pointer-events: none; }
 .v-btn.v-auto { background: #fff; color: #111; border: 1px solid #111; }
@@ -500,7 +686,7 @@ body.bar-hide .cat-side > .side-item {
 
 @media (max-width: 640px) {
   .topbar-inner { padding: 12px 14px; }
-  .view { padding: 0 14px; }
+  .view { padding: 26px 14px; }
   .hero {padding: 1px 0 22px;}
   .brand-sub { display: none; }
   .searchbox { max-width: none; }
@@ -521,8 +707,8 @@ body.bar-hide .cat-side > .side-item {
   .side-item.active { font-size: 12.5px; }
   .side-item.active .si-name { font-size: 14px; }
   .side-item.no-cover {padding: 10px 4px 5px;}
-  .v-card { width: min(80vw, 380px); padding: 8px 8px 10px; }
-  .v-card img { max-height: 50vh; }
+  .v-card { width: fit-content; max-width: 88vw; padding: 8px 8px 10px; }
+  .v-card img { max-width: calc(88vw - 16px); max-height: 50vh; }
   .viewer-ctrl { gap: 10px; }
   .v-btn { min-width: 78px; height: 36px; font-size: 13px; padding: 0 14px; letter-spacing: 1px; }
   .viewer-top .v-title { font-size: 16px; }
