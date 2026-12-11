@@ -310,6 +310,46 @@ body.cat-page .cat-side { top: 14px; }
 }
 .cam-saved.show { opacity: 1; }
 .cam-saved i { font-style: normal; }
+/* GL 渲染画布：瘦脸引擎就绪后接管画面（object-fit cover 行为与 video 一致） */
+#camGL { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; pointer-events: none; }
+.cam.gl-on #camGL { display: block; }
+/* 注意不能用 display:none —— 部分浏览器会停止给隐藏视频产帧，导致检测永不触发；
+   visibility:hidden 保持解码出帧，且 GL 画布按 DOM 顺序盖在视频上方 */
+.cam.gl-on video { visibility: hidden; }
+/* 瘦脸按钮：独立于底栏，屏幕右侧、拍照行上方；面板弹在按钮左侧 */
+.cam-slim {
+  position: absolute;
+  right: 16px;
+  bottom: 96px;
+  z-index: 3;
+  border: 1px solid #ffffff87;
+  height: 44px;
+  min-width: 68px;
+  padding: 0 18px;
+  border-radius: 22px;
+  background: rgb(0 0 0 / 26%);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.25);
+}
+.cam-slim:active { transform: scale(.95); }
+.cam-slim-panel { position: absolute; right: 106px; bottom: 98px; z-index: 4; display: none; }
+.cam-slim-panel.open { display: block; }
+.cs-load, .cs-ctl {
+  padding: 10px 14px;
+  background: rgb(255 255 255 / 32%);
+  border-radius: 12px;
+  box-shadow: 0 6px 20px rgba(0,0,0,.35);
+}
+.cs-load { display: flex; flex-direction: column; gap: 8px; min-width: 180px; }
+.cs-load span { font-size: 12px; color: #111; letter-spacing: 1px; }
+.cs-bar { height: 4px; border-radius: 2px; background: #e2e2e2; overflow: hidden; }
+.cs-bar i { display: block; height: 100%; width: 0; background: #111; transition: width .2s; }
+.cs-ctl { display: flex; align-items: center; gap: 10px; }
+.cs-ctl input[type=range] { width: 160px; accent-color: #111; }
+.cs-ctl span { font-size: 13px; color: #111; min-width: 1.6em; text-align: right; }
 
 .pose-card.in { opacity: 1; transform: none; transition: opacity .5s var(--ease), transform .5s var(--ease), box-shadow .35s var(--ease); }
 .pose-card:hover { box-shadow: 0 10px 26px rgba(0,0,0,.1); }
@@ -446,9 +486,9 @@ img.thumb-broken {
   gap: 6px;
   max-height: calc(100vh - 96px);
   overflow: auto;
-  padding: 8px;
+  /* padding: 8px; */
   background: #fff;
-  border: 1px solid var(--line);
+  /* border: 1px solid var(--line); */
   border-radius: 14px;
   box-shadow: 0 6px 24px rgb(0 0 0 / 29%);
   animation: fadeIn .4s .05s var(--ease) both;
@@ -461,10 +501,10 @@ img.thumb-broken {
   align-items: center;
   justify-content: center;
   border-radius: 9px;
-  background: #ffffff;
-  color: #000000;
+  background: #000000;
+  color: #ffffff;
   font-size: 12px;
-  border: 1px solid;
+  border: 1px solid #000;
   font-weight: 900;
   letter-spacing: 2px;
   margin-top: 4px;
@@ -477,7 +517,7 @@ img.thumb-broken {
   display: grid; grid-template-rows: 1fr;
   transition: grid-template-rows .32s var(--ease), opacity .25s, transform .3s var(--ease);
 }
-.side-list-in { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 6px; }
+.side-list-in {min-height: 0;overflow: hidden;display: flex;flex-direction: column;gap: 6px;padding: 0 10px;}
 body.bar-hide .side-list { grid-template-rows: 0fr; opacity: 0; transform: translateY(-6px); pointer-events: none; }
 /* 上滑收起时，「全部」封面图一并隐藏，侧栏只留返回主页按钮 */
 .cat-side > .side-item {
@@ -702,14 +742,39 @@ body.bar-hide .cat-side > .side-item {
   .sc-tag {font-size: 16px;}
   .sc-sub { font-size: 11px; }
   .cat-layout { gap: 10px; }
-  .cat-side {left: 12px;top: 65px;width: 96px;padding: 6px;gap: 4px;max-height: calc(100vh - 76px);}
+  .cat-side {left: 12px;top: 65px;width: 96px;/* padding: 6px; */gap: 4px;max-height: calc(100vh - 76px);}
   .side-item {padding: 0px 4px;font-size: 11px;gap: 5px;}
   .side-item.active { font-size: 12.5px; }
   .side-item.active .si-name { font-size: 14px; }
-  .side-item.no-cover {padding: 10px 4px 5px;}
+  .side-item.no-cover {padding: 3px 4px 11px;}
   .v-card { width: fit-content; max-width: 88vw; padding: 8px 8px 10px; }
   .v-card img { max-width: calc(88vw - 16px); max-height: 50vh; }
   .viewer-ctrl { gap: 10px; }
   .v-btn { min-width: 78px; height: 36px; font-size: 13px; padding: 0 14px; letter-spacing: 1px; }
   .viewer-top .v-title { font-size: 16px; }
+  /* 相机底栏窄屏收紧，防止溢出 */
+  .cam-bottom { gap: 10px; }
+  .cam-nav { width: 40px; height: 40px; }
+  .cam-shot { min-width: 100px; padding: 0 18px; font-size: 15px; }
+  .cam-slim {right: 12px;bottom: 119px;min-width: 35px;padding: 0 14px;font-size: 13px;}
+  .cam-slim-panel {right: 80px;bottom: 123px;}
+  .cs-ctl input[type=range] { width: 130px; }
+  /* 移动端：返回主页固定在屏幕底部水平居中；上滑浏览隐藏，下滑回看浮现 */
+  .side-home {
+    position: fixed;
+    left: 50%;
+    bottom: max(68px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    height: 35px;
+    padding: 0 20px;
+    margin-top: 0;
+    z-index: 70;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 43%);
+    transition: opacity .25s, transform .3s var(--ease);
+  }
+  body.bar-hide .side-home {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(-50%) translateY(12px);
+  }
 }

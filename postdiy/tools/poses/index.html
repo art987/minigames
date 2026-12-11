@@ -62,9 +62,11 @@
 <div class="toast" id="toast"></div>
 
 <script src="./thumb-loader.js"></script>
+<script src="./cam-beauty.js"></script>
 <!-- 对照拍照模式 -->
 <div class="cam" id="cam">
   <video id="camVideo" playsinline autoplay muted></video>
+  <canvas id="camGL"></canvas>
   <div class="cam-ref" id="camRef">
     <img id="camRefImg" alt="姿势参考" draggable="false" />
     <button class="cam-ref-handle" aria-label="缩放参考图"><svg viewBox="0 0 1024 1024"><path d="M916 380c-26.4 0-48-21.6-48-48v-108.8l-254.4 254.4c-18.4 18.4-48.8 18.4-68 0-18.4-18.4-18.4-48.8 0-68L800 156h-108c-26.4 0-48-21.6-48-48s21.6-48 48-48h224c26.4 0 48 21.6 48 48v224c0 26.4-21.6 48-48 48z m-684.8 480h108.8c26.4 0 48 21.6 48 48s-21.6 48-48 48h-224c-26.4 0-48-21.6-48-48v-224c0-26.4 21.6-48 48-48s48 21.6 48 48v108l253.6-253.6c18.4-18.4 48.8-18.4 68 0 18.4 18.4 18.4 48.8 0 68l-254.4 253.6z" fill="#070707"></path></svg></button>
@@ -72,11 +74,23 @@
   <div class="cam-error-tip">无法访问摄像头，请检查权限后重试</div>
   <button class="cam-exit" id="camExit" aria-label="退出拍照">✕</button>
   <button class="cam-flip" id="camFlip" aria-label="翻转镜头"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.6-5.7L20 8.5"/><path d="M20 3.5v5h-5"/><path d="M20 12a8 8 0 0 1-13.6 5.7L4 15.5"/><path d="M4 20.5v-5h5"/></svg></button>
+  <button class="cam-slim" id="camSlim" aria-label="瘦脸">瘦脸</button>
   <div class="cam-bottom">
     <button class="cam-nav" id="camPrev" aria-label="上一张">◀</button>
     <button class="cam-nav" id="camNext" aria-label="下一张">▶</button>
     <button class="cam-shot" id="camShot">拍照</button>
     <span class="cam-saved" id="camSaved"><i id="camSavedTxt">已保存相册</i></span>
+  </div>
+  <!-- 瘦脸弹出面板：未加载引擎时显示进度条，加载完切换为滑杆 -->
+  <div class="cam-slim-panel" id="camSlimPanel">
+    <div class="cs-load" id="csLoad">
+      <span id="csLoadTxt">加载中 0%</span>
+      <div class="cs-bar"><i id="csBarFill"></i></div>
+    </div>
+    <div class="cs-ctl" id="csCtl" style="display:none">
+      <input type="range" id="csSlim" min="0" max="20" value="10" />
+      <span id="csSlimVal">10</span>
+    </div>
   </div>
 </div>
 
@@ -1040,12 +1054,18 @@
     camEl.classList.add('open');
     cam.on = true;
     camStart(cam.facing);
+    // 瘦脸引擎已就绪：GL 画布接管画面
+    if (window.CamBeauty && CamBeauty.loaded && CamBeauty.start(camVideo, cam.facing === 'user')) {
+      camEl.classList.add('gl-on');
+    }
   }
   function camClose() {
     cam.on = false;
     camStopStream();
     camVideo.srcObject = null;
-    camEl.classList.remove('open', 'cam-error');
+    camEl.classList.remove('open', 'cam-error', 'gl-on');
+    if (window.CamBeauty) CamBeauty.stop();
+    $('camSlimPanel').classList.remove('open');
     clearTimeout(cam.tipTo);
     $('camSaved').classList.remove('show');
   }
@@ -1055,8 +1075,24 @@
     var p = viewer.list[cam.idx];
     if (p) camRefImg.src = p.url;
   }
+  function camSaveBlob(blob) {
+    if (!blob) return;
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'pose_' + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '') + '.jpg';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    // iOS Safari 不支持直接下载：图会全屏打开，提示长按存储
+    $('camSavedTxt').textContent = IS_IOS ? '图片已打开，长按它存入相册' : '已保存相册';
+    $('camSaved').classList.add('show');
+    clearTimeout(cam.tipTo);
+    cam.tipTo = setTimeout(function () { $('camSaved').classList.remove('show'); }, 3200);
+  }
   function camShot() {
     if (!cam.stream || !camVideo.videoWidth) return;
+    // 瘦脸引擎已加载：从 GL 输出导出（含瘦脸效果）
+    if (window.CamBeauty && CamBeauty.loaded) { CamBeauty.shot(camSaveBlob); return; }
     var w = camVideo.videoWidth, h = camVideo.videoHeight;
     var c = document.createElement('canvas');
     c.width = w; c.height = h;
@@ -1064,30 +1100,54 @@
     if (cam.facing === 'user') { ctx.translate(w, 0); ctx.scale(-1, 1); } // 前置拍摄与预览一致
     ctx.drawImage(camVideo, 0, 0, w, h); // 纯照片：画面里没有任何 UI 元素
     if (!c.toBlob) return;
-    c.toBlob(function (blob) {
-      if (!blob) return;
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'pose_' + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '') + '.jpg';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-      // iOS Safari 不支持直接下载：图会全屏打开，提示长按存储
-      $('camSavedTxt').textContent = IS_IOS ? '图片已打开，长按它存入相册' : '已保存相册';
-      $('camSaved').classList.add('show');
-      clearTimeout(cam.tipTo);
-      cam.tipTo = setTimeout(function () { $('camSaved').classList.remove('show'); }, 3200);
-    }, 'image/jpeg', 0.92);
+    c.toBlob(camSaveBlob, 'image/jpeg', 0.92);
   }
   $('vCam').addEventListener('click', camOpen);
   $('camExit').addEventListener('click', camClose);
   $('camFlip').addEventListener('click', function () {
     cam.facing = cam.facing === 'user' ? 'environment' : 'user';
     camStart(cam.facing);
+    if (window.CamBeauty && CamBeauty.loaded) CamBeauty.setMirror(cam.facing === 'user');
   });
   $('camPrev').addEventListener('click', function () { camGo(-1); });
   $('camNext').addEventListener('click', function () { camGo(1); });
   $('camShot').addEventListener('click', camShot);
+
+  /* 瘦脸：点按钮弹出面板 —— 首次先加载引擎（进度条），完成后切换为滑杆 */
+  var slimLoading = false;
+  $('camSlim').addEventListener('click', function () {
+    var panel = $('camSlimPanel');
+    var open = panel.classList.toggle('open');
+    if (!open || !window.CamBeauty) return;
+    if (CamBeauty.loaded) { // 已就绪：直接给滑杆
+      $('csLoad').style.display = 'none';
+      $('csCtl').style.display = '';
+      return;
+    }
+    if (slimLoading) return;
+    slimLoading = true;
+    $('csLoad').style.display = '';
+    $('csCtl').style.display = 'none';
+    $('csLoadTxt').textContent = '加载中 0%';
+    $('csBarFill').style.width = '0%';
+    CamBeauty.init(function (pct) {
+      $('csLoadTxt').textContent = pct >= 100 ? '初始化引擎…' : '加载中 ' + pct + '%';
+      $('csBarFill').style.width = pct + '%';
+    }).then(function () {
+      slimLoading = false;
+      $('csLoad').style.display = 'none';
+      $('csCtl').style.display = '';
+      if (cam.on && CamBeauty.start(camVideo, cam.facing === 'user')) camEl.classList.add('gl-on');
+    }).catch(function (e) {
+      slimLoading = false;
+      $('csLoadTxt').textContent = '加载失败：' + (e.message || '请重试');
+      $('csBarFill').style.width = '0%';
+    });
+  });
+  $('csSlim').addEventListener('input', function () {
+    if (window.CamBeauty) CamBeauty.setStrength(+this.value);
+    $('csSlimVal').textContent = this.value;
+  });
 
   // 姿势参考卡：拖动 + 把手等比例缩放
   (function () {
