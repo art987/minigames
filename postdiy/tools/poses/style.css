@@ -773,7 +773,7 @@ body.bar-hide .cat-side > .side-item {
     transition: opacity .25s, transform .3s var(--ease);
   }
   body.bar-hide .side-home {
-    opacity: 0;
+    opacity: 0; 
     pointer-events: none;
     transform: translateX(-50%) translateY(12px);
   }
