@@ -67,13 +67,19 @@
 <div class="cam" id="cam">
   <video id="camVideo" playsinline autoplay muted></video>
   <canvas id="camGL"></canvas>
+  <!-- 取景框遮罩：框外全黑（尺寸由 camLayout 控制，带过渡动画） -->
+  <div class="cam-mask" id="cmT"></div><div class="cam-mask" id="cmB"></div>
+  <div class="cam-mask" id="cmL"></div><div class="cam-mask" id="cmR"></div>
   <div class="grid-lines cam-grid"><i class="h h1"></i><i class="h h2"></i><i class="v v1"></i><i class="v v2"></i></div>
+  <div class="cam-ratios" id="camRatios"></div>
   <div class="cam-ref" id="camRef">
     <img id="camRefImg" alt="姿势参考" draggable="false" />
     <span class="grid-lines cam-ref-grid"><i class="h h1"></i><i class="h h2"></i><i class="v v1"></i><i class="v v2"></i></span>
     <button class="cam-ref-handle" aria-label="缩放参考图"><svg viewBox="0 0 1024 1024"><path d="M916 380c-26.4 0-48-21.6-48-48v-108.8l-254.4 254.4c-18.4 18.4-48.8 18.4-68 0-18.4-18.4-18.4-48.8 0-68L800 156h-108c-26.4 0-48-21.6-48-48s21.6-48 48-48h224c26.4 0 48 21.6 48 48v224c0 26.4-21.6 48-48 48z m-684.8 480h108.8c26.4 0 48 21.6 48 48s-21.6 48-48 48h-224c-26.4 0-48-21.6-48-48v-224c0-26.4 21.6-48 48-48s48 21.6 48 48v108l253.6-253.6c18.4-18.4 48.8-18.4 68 0 18.4 18.4 18.4 48.8 0 68l-254.4 253.6z" fill="#070707"></path></svg></button>
   </div>
   <div class="cam-error-tip">无法访问摄像头，请检查权限后重试</div>
+  <div class="cam-level" id="camLevelLine"><i></i></div>
+  <button class="cam-level-btn" id="camLevel" aria-label="水平仪">水平仪</button>
   <button class="cam-exit" id="camExit" aria-label="退出拍照">✕</button>
   <button class="cam-flip" id="camFlip" aria-label="翻转镜头"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.6-5.7L20 8.5"/><path d="M20 3.5v5h-5"/><path d="M20 12a8 8 0 0 1-13.6 5.7L4 15.5"/><path d="M4 20.5v-5h5"/></svg></button>
   <button class="cam-slim" id="camSlim" aria-label="瘦脸">瘦脸</button>
@@ -1078,6 +1084,7 @@
     cam.scale = 1; camRef.style.transform = 'scale(1)';
     camEl.classList.add('open');
     cam.on = true;
+    camLayout();
     camStart(cam.facing);
     // 瘦脸引擎已就绪：GL 画布接管画面
     if (window.CamBeauty && CamBeauty.loaded && CamBeauty.start(camVideo, cam.facing === 'user')) {
@@ -1091,8 +1098,138 @@
     camEl.classList.remove('open', 'cam-error', 'gl-on');
     if (window.CamBeauty) CamBeauty.stop();
     $('camSlimPanel').classList.remove('open');
+    levelStop(); // 相机关闭时一并停掉水平仪监听
     clearTimeout(cam.tipTo);
     $('camSaved').classList.remove('show');
+  }
+
+  /* ---------- 水平仪（构图防倾斜，纯本地传感器，不进拍照成图） ---------- */
+  var camLevelLine = $('camLevelLine'), camLevelBtn = $('camLevel');
+  var level = { on: false, x: 0, y: 0, got: false, lastTm: 0 };
+  function levelMotion(e) {
+    var a = e.accelerationIncludingGravity;
+    if (!a || a.x == null) return;
+    level.got = true;
+    // 屏幕方向修正（拍照场景以竖屏为主，横屏也保持正确）
+    var ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    var gx = a.x, gy = a.y;
+    if (ang === 90) { gx = a.y; gy = -a.x; }
+    else if (ang === 270 || ang === -90) { gx = -a.y; gy = a.x; }
+    else if (ang === 180) { gx = -a.x; gy = -a.y; }
+    // 低通滤波抑制手抖（motion 事件频率高，滤波后 ~30fps 更新足够）
+    level.x = level.x * 0.85 + gx * 0.15;
+    level.y = level.y * 0.85 + gy * 0.15;
+    var now = Date.now();
+    if (now - level.lastTm < 33) return;
+    level.lastTm = now;
+    var roll = Math.atan2(-level.x, level.y) * 180 / Math.PI;
+    var locked = Math.abs(roll) <= 2; // ±2° 吸附：手持自然晃动范围内
+    camLevelLine.querySelector('i').style.transform = 'rotate(' + (locked ? 0 : roll).toFixed(1) + 'deg)';
+    camLevelLine.classList.toggle('locked', locked);
+  }
+  function levelStart() {
+    level.on = true; level.x = 0; level.y = 0; level.got = false;
+    camLevelLine.classList.add('on');
+    camLevelBtn.classList.add('on');
+    window.addEventListener('devicemotion', levelMotion);
+    setTimeout(function () { // 1.6s 内收不到传感器事件 = 设备无陀螺仪
+      if (level.on && !level.got) { levelStop(); toast('当前设备不支持水平仪'); }
+    }, 1600);
+  }
+  function levelStop() {
+    if (!level.on) return;
+    level.on = false;
+    camLevelLine.classList.remove('on', 'locked');
+    camLevelBtn.classList.remove('on');
+    window.removeEventListener('devicemotion', levelMotion);
+  }
+  camLevelBtn.addEventListener('click', function () {
+    if (level.on) { levelStop(); return; }
+    var DME = window.DeviceMotionEvent;
+    if (!DME) { toast('当前设备不支持水平仪'); return; }
+    if (typeof DME.requestPermission === 'function') { // iOS 13+ 需用户手势授权
+      DME.requestPermission().then(function (s) {
+        if (s === 'granted') levelStart(); else toast('未获得动作传感器权限');
+      }).catch(function () { toast('未获得动作传感器权限'); });
+    } else levelStart();
+  });
+
+  /* ---------- 取景框：比例可选，框外全黑，拍照只取框内 ---------- */
+  var CAM_RATIOS = [
+    { k: '3:4', r: 3 / 4 },
+    { k: '1:1', r: 1 },
+    { k: '9:16', r: 9 / 16 },
+    { k: '16:9', r: 16 / 9 }
+  ];
+  cam.ratio = CAM_RATIOS[0];
+  cam.frame = null; // 屏幕坐标 {x,y,w,h}
+
+  // 在可用区域内求该比例的最大内接框，水平居中、垂直居中略偏上（底部留给操作按钮）
+  function camLayout() {
+    if (!camEl.classList.contains('open')) return;
+    var W = window.innerWidth, H = window.innerHeight;
+    var topPad = 100;                                    // 顶部按钮 + 比例选择行
+    var botPad = 124 + (IS_IOS ? 16 : 0);                // 底部操作区
+    var availH = Math.max(80, H - topPad - botPad);
+    var availW = Math.max(80, W - 12);
+    var r = cam.ratio.r;
+    var w = Math.min(availW, availH * r);
+    var h = w / r;
+    var x = (W - w) / 2;
+    var y = topPad + (availH - h) * 0.42;
+    cam.frame = { x: x, y: y, w: w, h: h };
+    // 四块遮罩盖住框外（transition 让比例切换有滑动过渡）
+    setMask($('cmT'), 0, 0, W, y);
+    setMask($('cmB'), 0, y + h, W, H - y - h);
+    setMask($('cmL'), 0, y, x, h);
+    setMask($('cmR'), x + w, y, W - x - w, h);
+    // 九宫格贴框
+    var g = document.querySelector('.cam-grid');
+    g.style.left = x + 'px'; g.style.top = y + 'px';
+    g.style.width = w + 'px'; g.style.height = h + 'px';
+    // 水平仪参考线移到框中心
+    camLevelLine.style.top = (y + h / 2) + 'px';
+  }
+  function setMask(el, x, y, w, h) {
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    el.style.width = Math.max(0, w) + 'px'; el.style.height = Math.max(0, h) + 'px';
+  }
+  // 比例选择按钮
+  (function () {
+    var box = $('camRatios');
+    CAM_RATIOS.forEach(function (it, i) {
+      var b = document.createElement('button');
+      b.className = 'cam-ratio' + (i === 0 ? ' on' : '');
+      b.textContent = it.k;
+      b.addEventListener('click', function () {
+        cam.ratio = it;
+        box.querySelectorAll('.cam-ratio').forEach(function (el) { el.classList.remove('on'); });
+        b.classList.add('on');
+        camLayout();
+      });
+      box.appendChild(b);
+    });
+  })();
+  window.addEventListener('resize', camLayout);
+
+  // 取景框 → 视频源像素裁切区域。屏幕所见（前置为镜像画面）映射回源帧；
+  // 返回"真实方向"的源矩形（成片统一真实方向，与瘦脸导出一致）
+  function frameCrop() {
+    var vw = camVideo.videoWidth, vh = camVideo.videoHeight;
+    var sw = window.innerWidth, sh = window.innerHeight;
+    var s = Math.max(sw / vw, sh / vh); // cover 缩放
+    var offX = (vw * s - sw) / 2, offY = (vh * s - sh) / 2;
+    var f = cam.frame;
+    var w = f.w / s, h = f.h / s;
+    var mirrored = cam.facing === 'user';
+    var sx = mirrored ? (vw * s - f.x - f.w - offX) / s : (f.x + offX) / s;
+    if (mirrored) sx = vw - sx - w; // 镜像所见 → 真实源坐标
+    var sy = (f.y + offY) / s;
+    return {
+      x: Math.max(0, Math.min(sx, vw - w)),
+      y: Math.max(0, Math.min(sy, vh - h)),
+      w: w, h: h
+    };
   }
   function camGo(d) {
     if (!viewer.list.length) return;
@@ -1115,15 +1252,17 @@
     cam.tipTo = setTimeout(function () { $('camSaved').classList.remove('show'); }, 3200);
   }
   function camShot() {
-    if (!cam.stream || !camVideo.videoWidth) return;
-    // 瘦脸引擎已加载：从 GL 输出导出（含瘦脸效果）
-    if (window.CamBeauty && CamBeauty.loaded) { CamBeauty.shot(camSaveBlob); return; }
-    var w = camVideo.videoWidth, h = camVideo.videoHeight;
+    if (!cam.stream || !camVideo.videoWidth || !cam.frame) return;
+    // 瘦脸引擎已加载：从 GL 输出导出（含瘦脸效果），同样只取框内
+    if (window.CamBeauty && CamBeauty.loaded) {
+      var cp0 = frameCrop();
+      CamBeauty.shot(camSaveBlob, cp0);
+      return;
+    }
+    var cp = frameCrop(); // 真实方向的源矩形（成片不镜像，与瘦脸导出一致）
     var c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    var ctx = c.getContext('2d');
-    if (cam.facing === 'user') { ctx.translate(w, 0); ctx.scale(-1, 1); } // 前置拍摄与预览一致
-    ctx.drawImage(camVideo, 0, 0, w, h); // 纯照片：画面里没有任何 UI 元素
+    c.width = Math.round(cp.w); c.height = Math.round(cp.h);
+    c.getContext('2d').drawImage(camVideo, cp.x, cp.y, cp.w, cp.h, 0, 0, c.width, c.height);
     if (!c.toBlob) return;
     c.toBlob(camSaveBlob, 'image/jpeg', 0.92);
   }

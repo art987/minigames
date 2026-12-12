@@ -330,16 +330,23 @@
     setMirror: function (m) { state.mirror = !!m; },
     setStrength: function (v) { state.strength = Math.max(0, Math.min(20, +v || 0)); },
     /* 拍照：从 GL 输出导出（含瘦脸）。前置摄像头成片用真实方向（预览仍镜像），
-       快照先画到离屏 canvas，避免导出期间 rAF 重绘预览帧造成竞争 */
-    shot: function (cb) {
+       快照先画到离屏 canvas，避免导出期间 rAF 重绘预览帧造成竞争。
+       crop 可选：GL 画布（=视频源像素）坐标下的裁切矩形（取景框模式） */
+    shot: function (cb, crop) {
       if (!state.loaded || !state.cv || !state.gl) { cb(null); return; }
       var prevMirror = state.mirror;
       state.mirror = false; // 成片不镜像
       renderGL();
       state.mirror = prevMirror;
+      var cw = state.cv.width, ch = state.cv.height;
+      var cx = crop && crop.w > 0 && crop.h > 0 ? {
+        x: Math.max(0, Math.min(crop.x, cw - 1)),
+        y: Math.max(0, Math.min(crop.y, ch - 1)),
+        w: Math.min(crop.w, cw), h: Math.min(crop.h, ch)
+      } : { x: 0, y: 0, w: cw, h: ch };
       var snap = document.createElement('canvas');
-      snap.width = state.cv.width; snap.height = state.cv.height;
-      snap.getContext('2d').drawImage(state.cv, 0, 0);
+      snap.width = Math.round(cx.w); snap.height = Math.round(cx.h);
+      snap.getContext('2d').drawImage(state.cv, cx.x, cx.y, cx.w, cx.h, 0, 0, snap.width, snap.height);
       snap.toBlob(function (blob) { cb(blob || null); }, 'image/jpeg', 0.92);
     }
   };

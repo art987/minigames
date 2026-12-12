@@ -227,7 +227,6 @@ body.cat-page .cat-side { top: 14px; }
 /* 大图预览：参考线贴住图片本体（不含卡片白边和标题） */
 .vc-imgbox { display: block; position: relative; }
 /* 拍照取景：白色加粗取景线，低于参考卡和所有按钮 */
-.cam-grid { z-index: 1; }
 .cam-grid i.h { border-top-width: 2px; border-top-color: rgba(255,255,255,.8); }
 .cam-grid i.v { border-left-width: 2px; border-left-color: rgba(255,255,255,.8); }
 /* 姿势参考卡内：灰色虚线贴住图片区域（避开 7px/9px 内边距），随卡片缩放 */
@@ -259,6 +258,7 @@ body.cat-page .cat-side { top: 14px; }
   touch-action: none;
   cursor: move;
   user-select: none;
+  z-index: 30;
 }
 .cam-ref img {
   display: block; width: 100%;
@@ -289,6 +289,44 @@ body.cat-page .cat-side { top: 14px; }
   background: rgba(0,0,0,.72);
   opacity: 0; pointer-events: none; transition: opacity .3s;
 }
+/* ---------- 水平仪：中央参考线随倾斜旋转，±2° 内吸附锁定 ---------- */
+.cam-level {
+  position: absolute; left: 50%; top: 50%; z-index: 2;
+  width: 56vw; height: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none; opacity: 0; transition: opacity .3s;
+}
+.cam-level.on { opacity: 1; }
+.cam-level i {
+  display: block; width: 100%; height: 0; position: relative;
+  border-top: 2px dashed rgba(255,255,255,.55);
+  transition: border-color .2s;
+}
+/* 端点竖线：方便肉眼对齐 */
+.cam-level i::before, .cam-level i::after {
+  content: ''; position: absolute; top: -7px; width: 2px; height: 14px;
+  background: rgba(255,255,255,.55); transition: background .2s;
+}
+.cam-level i::before { left: 0; }
+.cam-level i::after { right: 0; }
+/* 已水平：虚线吸附为白色实线 */
+.cam-level.locked i { border-top-style: solid; border-top-color: #fff; }
+.cam-level.locked i::before, .cam-level.locked i::after { background: #fff; }
+.cam-level-btn {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  z-index: 3;
+  height: 34px;
+  padding: 0 5px;
+  border-radius: 17px;
+  background: rgba(0,0,0,.5);
+  color: #fff;
+  font-size: 12px;
+  letter-spacing: 1px;
+  border: 1px solid rgba(255,255,255,.35);
+}
+.cam-level-btn.on { background: #fff; color: #111; border-color: #fff; }
 .cam.cam-error .cam-error-tip { opacity: 1; }
 .cam-exit, .cam-flip {
   position: absolute; top: max(14px, env(safe-area-inset-top)); z-index: 3;
@@ -304,10 +342,36 @@ body.cat-page .cat-side { top: 14px; }
 }
 .cam-flip { left: 14px; }
 .cam-flip svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 2; }
+/* ---------- 取景框：框外全黑，比例可选（3:4 / 1:1 / 9:16 / 16:9） ---------- */
+.cam-mask {
+  position: absolute; z-index: 2; background: #000;
+  transition: top .35s var(--ease), left .35s var(--ease),
+              width .35s var(--ease), height .35s var(--ease);
+}
+/* 九宫格贴取景框（矩形由 camLayout 控制） */
+.cam-grid { inset: auto; z-index: 2; }
+.cam-ratios {
+  position: absolute; top: 23px; left: 0; right: 0; z-index: 3;
+  display: flex; justify-content: center; gap: 8px;
+}
+.cam-ratio {
+  height: 28px; padding: 0 12px; border-radius: 14px;
+  background: rgba(0,0,0,.5); color: rgba(255,255,255,.85);
+  font-size: 12px; letter-spacing: 1px;
+  border: 1px solid rgba(255,255,255,.3);
+}
+.cam-ratio.on { background: #fff; color: #111; border-color: #fff; font-weight: 600; }
+
 .cam-bottom {
-  position: absolute; left: 0; right: 0;
-  bottom: max(18px, env(safe-area-inset-bottom)); z-index: 3;
-  display: flex; align-items: center; justify-content: center; gap: 14px;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(35px, env(safe-area-inset-bottom));
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
 }
 .cam-nav {
   width: 44px; height: 44px; border-radius: 50%;
