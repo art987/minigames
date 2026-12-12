@@ -192,6 +192,7 @@ body.cat-page .cat-side { top: 14px; }
 .pc-fav.on svg { fill: #111; }
 /* 收藏页侧栏「全部」配图（fav.webp 由 .side-item img 通用样式接管） */
 /* 大图弹窗收藏按钮：播放控件上方，纯爱心圆形 */
+/* 底部控件行：返回列表（白底黑描边竖排）+ 对照拍摄（红底白图标竖排） */
 .viewer-fav {display: flex;align-items: center;justify-content: center;gap: 18px;padding: 2px 0 0;z-index: 5;margin-bottom: 28px;}
 .viewer-top { justify-content: flex-start; }
 /* 图标+文字 竖排按钮（拍同款 / 收藏） */
@@ -213,6 +214,24 @@ body.cat-page .cat-side { top: 14px; }
 .vf-txt { font-size: 10px; color: #111; letter-spacing: 2px; line-height: 1; white-space: nowrap; }
 /* 拍同款相机图标为填充型（iconfont 风格），不走描边 */
 #vCam .vf-ic svg { stroke: none; fill: #111; }
+
+/* ---------- 三分构图参考线（列表卡 / 大图预览 / 拍照取景共用） ---------- */
+.grid-lines { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.grid-lines i { position: absolute; border: 0 dashed rgba(90,90,90,.8); }
+.grid-lines i.h { left: 0; right: 0; border-top-width: 1px; }
+.grid-lines i.h1 { top: 33.333%; }
+.grid-lines i.h2 { top: 66.666%; }
+.grid-lines i.v { top: 0; bottom: 0; border-left-width: 1px; }
+.grid-lines i.v1 { left: 33.333%; }
+.grid-lines i.v2 { left: 66.666%; }
+/* 大图预览：参考线贴住图片本体（不含卡片白边和标题） */
+.vc-imgbox { display: block; position: relative; }
+/* 拍照取景：白色加粗取景线，低于参考卡和所有按钮 */
+.cam-grid { z-index: 1; }
+.cam-grid i.h { border-top-width: 2px; border-top-color: rgba(255,255,255,.8); }
+.cam-grid i.v { border-left-width: 2px; border-left-color: rgba(255,255,255,.8); }
+/* 姿势参考卡内：灰色虚线贴住图片区域（避开 7px/9px 内边距），随卡片缩放 */
+.cam-ref-grid { inset: 7px 7px 9px; }
 
 /* ---------- 对照拍照模式 ---------- */
 .cam {
@@ -614,25 +633,34 @@ body.bar-hide .cat-side > .side-item {
   font-size: 12px;
   color: #b5b5b0;
   letter-spacing: 10px;
-  margin-top: 10px;
+  margin-top: -17px;
   user-select: none;
   text-align: center;
   width: 100%;
 }
+/* 关闭钮：白底黑描边圆钮黑图标，下方竖排「返回列表」，在底部控件行内 */
 .viewer-close {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: #000000;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 17px;
-  box-shadow: 0 4px 16px rgba(229,72,77,.42);
+  width: auto; height: auto; border-radius: 0; background: none; box-shadow: none;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.viewer-close:hover { background: none; transform: none; }
+.viewer-close:active .vc-x { transform: scale(.9); }
+.vc-x {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: #fff; color: #111; font-size: 17px;
+  border: 2px solid #111;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 14px rgba(0,0,0,.14);
   transition: background .25s, transform .25s var(--ease);
 }
-.viewer-close:hover { background: #d63c41; transform: rotate(90deg); }
+.viewer-close:hover .vc-x { background: #f2f1ee; }
+.vc-txt { font-size: 10px; color: #111; letter-spacing: 1px; line-height: 1; white-space: nowrap; }
+/* 对照拍摄：红底白图标 */
+#vCam .vf-ic { background: #e5484d; border-color: #e5484d; }
+#vCam .vf-ic svg { stroke: none; fill: #fff; }
+#vCam .vf-txt { color: #e5484d; }
+/* 收藏爱心贴在当前大图右上角 */
+.vc-imgbox .v-fav { position: absolute; top: 10px; right: 10px; z-index: 3; padding: 0; }
 .v3d-wrap {
   flex: 1; position: relative; perspective: 1400px;
   display: flex; align-items: center; justify-content: center;
@@ -644,7 +672,7 @@ body.bar-hide .cat-side > .side-item {
   top: 50%;
   width: fit-content; /* 卡片宽度贴合图片实际宽度：竖图不再两侧留白 */
   max-width: 84vw;
-  background: #fff;
+  background: #000000;
   border-radius: 14px;
   padding: 10px 10px 12px;
   box-shadow: 0 24px 60px rgba(0,0,0,.22), 0 4px 14px rgba(0,0,0,.1);
@@ -659,7 +687,8 @@ body.bar-hide .cat-side > .side-item {
 .v-card img {
   display: block; width: auto; height: auto;
   max-width: calc(84vw - 20px); max-height: 60vh; object-fit: contain;
-  background: #f6f5f2; border-radius: 8px; pointer-events: none; -webkit-user-drag: none;
+  background: #f6f5f2; border-radius: 0; pointer-events: none; -webkit-user-drag: none;
+  border: 2px solid #141414; /* 照片黑色描边 */
 }
 .v-card .vc-name {
   margin-top: 8px; font-size: 13px; color: var(--ink-2); text-align: center;

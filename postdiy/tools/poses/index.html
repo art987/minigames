@@ -43,10 +43,10 @@
     <div class="v-slogan">你也可以很不一样</div>
   </div>
   <div class="v3d-wrap" id="v3d"></div>
-  <div class="viewer-fav">
-    <button class="v-fav" id="vCam" aria-label="拍同款"><span class="vf-ic"><svg viewBox="0 0 1024 1024"><path d="M864 224l-96 0-22.4-67.2c-6.4-16-25.6-28.8-41.6-28.8l-384 0c-19.2 0-35.2 12.8-41.6 28.8l-22.4 67.2-96 0c-54.4 0-96 41.6-96 96l0 448c0 54.4 44.8 96 96 96l704 0c54.4 0 96-41.6 96-96l0-448C960 265.6 918.4 224 864 224zM912 768c0 25.6-22.4 48-48 48l-704 0c-25.6 0-48-22.4-48-48l0-448c0-25.6 22.4-48 48-48l96 0 35.2 0 9.6-32 22.4-64 377.6 0 22.4 64 9.6 32 35.2 0 96 0c25.6 0 48 22.4 48 48L912 768z"></path><path d="M512 288c-124.8 0-224 99.2-224 224s99.2 224 224 224 224-99.2 224-224S636.8 288 512 288zM512 688c-96 0-176-80-176-176s80-176 176-176 176 80 176 176S608 688 512 688z"></path><path d="M768 371.2a1.6 1.6 0 1 0 102.4 0 1.6 1.6 0 1 0-102.4 0Z"></path></svg></span><span class="vf-txt">拍同款</span></button>
-    <button class="v-fav" id="vFav" aria-label="收藏"><span class="vf-ic"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span><span class="vf-txt">收藏</span></button>
-    <button class="viewer-close" id="vClose" aria-label="关闭">✕</button>
+  <div class="viewer-fav" id="viewerFavRow">
+    <button class="v-fav" id="vFav" aria-label="收藏"><span class="vf-ic"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span></button>
+    <button class="v-fav" id="vCam" aria-label="对照拍摄"><span class="vf-ic"><svg viewBox="0 0 1024 1024"><path d="M864 224l-96 0-22.4-67.2c-6.4-16-25.6-28.8-41.6-28.8l-384 0c-19.2 0-35.2 12.8-41.6 28.8l-22.4 67.2-96 0c-54.4 0-96 41.6-96 96l0 448c0 54.4 44.8 96 96 96l704 0c54.4 0 96-41.6 96-96l0-448C960 265.6 918.4 224 864 224zM912 768c0 25.6-22.4 48-48 48l-704 0c-25.6 0-48-22.4-48-48l0-448c0-25.6 22.4-48 48-48l96 0 35.2 0 9.6-32 22.4-64 377.6 0 22.4 64 9.6 32 35.2 0 96 0c25.6 0 48 22.4 48 48L912 768z"></path><path d="M512 288c-124.8 0-224 99.2-224 224s99.2 224 224 224 224-99.2 224-224S636.8 288 512 288zM512 688c-96 0-176-80-176-176s80-176 176-176 176 80 176 176S608 688 512 688z"></path><path d="M768 371.2a1.6 1.6 0 1 0 102.4 0 1.6 1.6 0 1 0-102.4 0Z"></path></svg></span><span class="vf-txt">对照拍摄</span></button>
+    <button class="viewer-close" id="vClose" aria-label="返回列表"><span class="vc-x">✕</span><span class="vc-txt">返回列表</span></button>
   </div>
   <div class="viewer-ctrl">
     <button class="v-btn" id="vPrev" aria-label="上一张">上一张</button>
@@ -67,8 +67,10 @@
 <div class="cam" id="cam">
   <video id="camVideo" playsinline autoplay muted></video>
   <canvas id="camGL"></canvas>
+  <div class="grid-lines cam-grid"><i class="h h1"></i><i class="h h2"></i><i class="v v1"></i><i class="v v2"></i></div>
   <div class="cam-ref" id="camRef">
     <img id="camRefImg" alt="姿势参考" draggable="false" />
+    <span class="grid-lines cam-ref-grid"><i class="h h1"></i><i class="h h2"></i><i class="v v1"></i><i class="v v2"></i></span>
     <button class="cam-ref-handle" aria-label="缩放参考图"><svg viewBox="0 0 1024 1024"><path d="M916 380c-26.4 0-48-21.6-48-48v-108.8l-254.4 254.4c-18.4 18.4-48.8 18.4-68 0-18.4-18.4-18.4-48.8 0-68L800 156h-108c-26.4 0-48-21.6-48-48s21.6-48 48-48h224c26.4 0 48 21.6 48 48v224c0 26.4-21.6 48-48 48z m-684.8 480h108.8c26.4 0 48 21.6 48 48s-21.6 48-48 48h-224c-26.4 0-48-21.6-48-48v-224c0-26.4 21.6-48 48-48s48 21.6 48 48v108l253.6-253.6c18.4-18.4 48.8-18.4 68 0 18.4 18.4 18.4 48.8 0 68l-254.4 253.6z" fill="#070707"></path></svg></button>
   </div>
   <div class="cam-error-tip">无法访问摄像头，请检查权限后重试</div>
@@ -243,9 +245,12 @@
     b.setAttribute('aria-label', on ? '取消收藏' : '收藏');
   }
 
+  /* 三分构图参考线（列表卡 / 大图预览 / 拍照取景共用） */
+  var GRID_HTML = '<span class="grid-lines"><i class="h h1"></i><i class="h h2"></i><i class="v v1"></i><i class="v v2"></i></span>';
+
   function poseCardHTML(p, ctx) {
     return '<button class="pose-card" data-pid="' + esc(p.id) + '" data-ctx="' + esc(ctx) + '">' +
-      '<span class="imgwrap"><img data-src="' + esc(thumb(p.url)) + '" alt="' + esc(p.name) + '" />' +
+      '<span class="imgwrap"><img data-src="' + esc(thumb(p.url)) + '" alt="' + esc(p.name) + '" />' + GRID_HTML +
       '<span class="pc-fav' + (isFav(p.id) ? ' on' : '') + '" data-fav="' + esc(p.id) + '" aria-label="收藏">' + HEART_SVG + '</span></span>' +
       (p.name ? '<span class="pc-name">' + esc(p.name) + '</span>' : '') +
       '</button>';
@@ -916,6 +921,8 @@
       this.preload();
     },
     clearEls: function () {
+      // 爱心先收回底栏，避免随卡片一起被移除
+      $('viewerFavRow').insertBefore($('vFav'), $('vCam'));
       $('v3d').querySelectorAll('.v-card').forEach(function (el) { el.remove(); });
       this.els = {};
     },
@@ -955,7 +962,7 @@
           el = document.createElement('div');
           el.className = 'v-card' + (r === 0 ? ' center' : ' side') + (Math.abs(r) === 2 ? ' far2' : '');
           var p = this.list[i];
-          el.innerHTML = '<img src="' + esc(p.url) + '" alt="' + esc(p.name || '') + '" draggable="false" />' +
+          el.innerHTML = '<span class="vc-imgbox"><img src="' + esc(p.url) + '" alt="' + esc(p.name || '') + '" draggable="false" />' + GRID_HTML + '</span>' +
             (p.name ? '<div class="vc-name">' + esc(p.name) + '</div>' : '');
           el.addEventListener('click', (function (ii) {
             return function () { if (self.dragMoved) return; self.goto(ii); };
@@ -964,6 +971,7 @@
           $('v3d').appendChild(el);
         }
         var st = v3dPos(r);
+        el.className = 'v-card' + (r === 0 ? ' center' : ' side') + (Math.abs(r) === 2 ? ' far2' : ''); // 复用卡也要同步位置语义
         el.style.setProperty('--tx', st.tx);
         el.style.setProperty('--ry', st.ry);
         el.style.setProperty('--tz', st.tz);
@@ -972,6 +980,8 @@
         el.style.opacity = Math.abs(r) === 2 ? '.9' : '1';
         el.style.pointerEvents = Math.abs(r) <= 1 ? 'auto' : 'none';
       }
+      // 收藏爱心安置：手机端留在底栏（对照拍摄左侧），桌面端贴在当前大图右上角
+      placeFav();
       var cur = this.list[this.idx];
       if (!cur) return;
       // 标题：当前图片所属小组名（无分组时退回分类名/图片名）
@@ -1010,12 +1020,27 @@
   $('vAuto').addEventListener('click', toggleAuto);
 
   // 大图弹窗收藏：切换图片时按钮状态跟随当前图
-  $('vFav').addEventListener('click', function () {
+  var favBtn = $('vFav');
+  // 指针事件全部拦截冒泡：把爱心彻底隔离出大图卡片的拖拽/切图/关闭体系
+  // （否则手机端轻拍带微动时，pointerdown 会进入卡片拖拽，click 合成目标偏移导致误触）
+  ['pointerdown', 'pointerup', 'touchstart', 'touchend'].forEach(function (ev) {
+    favBtn.addEventListener(ev, function (e) { e.stopPropagation(); });
+  });
+  favBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
     var cur = viewer.list[viewer.idx];
     if (!cur) return;
     toggleFav(cur.id);
     syncFavUI(cur.id);
   });
+
+  // 收藏爱心安置：贴在当前大图的图片右上角
+  function placeFav() {
+    var fav = $('vFav');
+    var centerEl = viewer.els[viewer.idx];
+    var box = centerEl && centerEl.querySelector('.vc-imgbox');
+    if (box && fav.parentElement !== box) box.appendChild(fav);
+  }
 
   /* ---------- 对照拍照模式 ---------- */
   var camEl = $('cam'), camVideo = $('camVideo'), camRef = $('camRef'), camRefImg = $('camRefImg');
