@@ -443,6 +443,11 @@ body.cat-page .cat-side { top: 14px; }
   max-height: 40vh;
   overflow: hidden;
 }
+/* 顶部固定区禁止 flex 收缩：否则限高时胶囊行被压扁，被强度滑杆叠住 */
+.cam-filter-panel > .cf-head,
+.cam-filter-panel > .cf-list,
+.cam-filter-panel > .cf-ctl,
+.cam-filter-panel > .cx-fixed { flex: 0 0 auto; }
 /* 上下滑动只滚容器不调滑杆：竖向手势交给滚动，只有横向拖才改值 */
 .cam-filter-panel input[type=range] {touch-action: pan-y;}
 .cf-head {
@@ -460,10 +465,10 @@ body.cat-page .cat-side { top: 14px; }
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  border: 1px solid rgb(255 71 71 / 40%);
-  background: rgb(229 58 58 / 12%);
-  color: #ff7979;
-  font-size: 12px;
+  /* border: 1px solid rgb(138 138 138 / 40%); */
+  background: rgb(0 0 0 / 12%);
+  color: #ffffff;
+  font-size: 20px;
   line-height: 1;
   display: flex;
   align-items: center;
@@ -519,7 +524,7 @@ body.cat-page .cat-side { top: 14px; }
   position: relative; /* 作为胶囊 offsetLeft 的基准，点击居中计算才准确 */
   display: flex;
   gap: 8px;
-  /* overflow-x: auto; */ /* 胶囊溢出横向滚动，点击后才能滚到可视区中间 */
+  overflow-x: auto; /* 胶囊溢出横向滚动，点击后才能滚到可视区中间（勿注释，否则点击居中失效） */
   padding-bottom: 2px;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
@@ -967,8 +972,8 @@ body.bar-hide .cat-side > .side-item {
   .cam-shot { min-width: 100px; padding: 0 18px; font-size: 15px; }
   .cam-slim {right: 12px;bottom: 119px;min-width: 35px;padding: 0 14px;font-size: 13px;}
   .cam-slim-panel {right: 80px;bottom: 123px;}
-  #camFilter {right: 12px;left: auto;bottom: 187px;}
-  #camFx {right: 12px;left: auto;bottom: 255px;}
+  #camFilter {right: 12px;left: auto;bottom: 175px;}
+  #camFx {right: 12px;left: auto;bottom: 229px;}
   .cs-ctl input[type=range] { width: 130px; }
   /* 移动端：返回主页固定在屏幕底部水平居中；上滑浏览隐藏，下滑回看浮现 */
   .side-home {

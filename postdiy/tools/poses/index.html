@@ -1593,7 +1593,12 @@
       var drag = null;
       head.addEventListener('pointerdown', function (e) {
         if (e.target.closest('.cf-close')) return;
+        // 先按当前视觉位置读 offset（含默认 left:50%+负 margin 的效果），
+        // 再一次性改写为 left/top 定位并清掉 margin——顺序错了面板会在按下瞬间跳位
         drag = { px: e.clientX, py: e.clientY, l: panel.offsetLeft, t: panel.offsetTop };
+        panel.style.marginLeft = '0px';
+        panel.style.left = drag.l + 'px';
+        panel.style.top = drag.t + 'px';
         if (panel.style.bottom !== 'auto') panel.style.bottom = 'auto';
         try { head.setPointerCapture(e.pointerId); } catch (err) {}
         e.preventDefault();
