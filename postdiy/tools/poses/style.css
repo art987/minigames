@@ -421,21 +421,30 @@ body.cat-page .cat-side { top: 14px; }
 /* 滤镜/特效按钮：与瘦脸右侧竖排（瘦脸最下，往上依次滤镜、特效） */
 #camFilter {right: 16px;left: auto;bottom: 159px;}
 #camFx {right: 16px;left: auto;bottom: 222px;}
-/* 滤镜/特效面板：左下弹出，标题栏可拖动 + 右上角圆形关闭 */
+/* 滤镜/特效面板：屏幕水平居中、垂直居中偏下，整体限高 40vh；
+   打开后为纵向 flex：标题/胶囊/强度固定在顶部，调参区占余下空间内部滚动 */
 .cam-filter-panel {
   position: absolute;
-  left: 106px;
-  bottom: 98px;
-  z-index: 4;
-  width: min(86vw, 86%);
+  left: 50%;
+  top: 52%;
+  bottom: auto;
+  z-index: 80;
+  width: min(86vw, 440px);
+  margin-left: calc(min(86vw, 440px) / -2); /* 水平居中（胶囊列表需溢出滚动，宽屏不能铺满） */
   padding: 10px 12px 12px;
   background: rgba(20,20,20,.92);
   border: 1px solid rgba(255,255,255,.16);
   border-radius: 14px;
   display: none;
 }
-.cam-filter-panel.open { display: block; max-height: calc(100vh - 320px); overflow-y: auto; scrollbar-width: none; }
-.cam-filter-panel.open::-webkit-scrollbar { display: none; }
+.cam-filter-panel.open {
+  display: flex;
+  flex-direction: column;
+  max-height: 40vh;
+  overflow: hidden;
+}
+/* 上下滑动只滚容器不调滑杆：竖向手势交给滚动，只有横向拖才改值 */
+.cam-filter-panel input[type=range] {touch-action: pan-y;}
 .cf-head {
   display: flex;
   align-items: center;
@@ -451,9 +460,9 @@ body.cat-page .cat-side { top: 14px; }
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  border: 1px solid rgba(255,255,255,.4);
-  background: rgba(255,255,255,.12);
-  color: #fff;
+  border: 1px solid rgb(255 71 71 / 40%);
+  background: rgb(229 58 58 / 12%);
+  color: #ff7979;
   font-size: 12px;
   line-height: 1;
   display: flex;
@@ -463,7 +472,8 @@ body.cat-page .cat-side { top: 14px; }
 /* 特效面板：调色板固定顶部，参数滑杆一行一个、限高上下滚动 */
 .cx-pal { margin-top: 12px; }
 .cx-scroll {
-  max-height: min(38vh, 320px);
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   scrollbar-width: none;
 }
@@ -471,7 +481,15 @@ body.cat-page .cat-side { top: 14px; }
 .cx-scroll .cf-ctl { margin-top: 22px; }
 .cx-scroll .cf-ctl:first-child { margin-top: 14px; }
 /* 滤镜调参区：当前滤镜参数实时预览，「复制全部参数」导出整段 FILTERS 代码 */
-.cf-tune { margin-top: 14px; border-top: 1px solid rgba(255,255,255,.16); }
+.cf-tune {
+  margin-top: 14px;
+  border-top: 1px solid rgba(255,255,255,.16);
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.cf-tune::-webkit-scrollbar { display: none; }
 .cf-tune-head { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
 .cf-tune-name { color: rgba(255,255,255,.85); font-size: 12px; letter-spacing: 1px; }
 .cf-mini {
@@ -498,8 +516,13 @@ body.cat-page .cat-side { top: 14px; }
   resize: vertical;
 }
 .cf-list {
-  display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px;
-  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  position: relative; /* 作为胶囊 offsetLeft 的基准，点击居中计算才准确 */
+  display: flex;
+  gap: 8px;
+  /* overflow-x: auto; */ /* 胶囊溢出横向滚动，点击后才能滚到可视区中间 */
+  padding-bottom: 2px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
 }
 .cf-list::-webkit-scrollbar { display: none; }
 .cf-chip {
@@ -946,7 +969,6 @@ body.bar-hide .cat-side > .side-item {
   .cam-slim-panel {right: 80px;bottom: 123px;}
   #camFilter {right: 12px;left: auto;bottom: 187px;}
   #camFx {right: 12px;left: auto;bottom: 255px;}
-  .cam-filter-panel {left: 6%;bottom: 316px;}
   .cs-ctl input[type=range] { width: 130px; }
   /* 移动端：返回主页固定在屏幕底部水平居中；上滑浏览隐藏，下滑回看浮现 */
   .side-home {

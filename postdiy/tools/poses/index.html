@@ -1119,6 +1119,9 @@
     camRef.style.left = ''; camRef.style.top = '';
     camRef.style.right = ''; camRef.style.bottom = ''; // 清掉上次拖动留下的定位，回到默认右下角
     cam.scale = 1; camRef.style.transform = 'scale(1)';
+    // 每次开启拍照：滤镜/特效一律关闭（回原图/无），参数设置已存 localStorage，重新选择即恢复
+    if (window.CamBeauty && CamBeauty.resetLooks) CamBeauty.resetLooks();
+    levelAuto(); // 水平仪默认开启（无陀螺仪/未授权则静默跳过）
     camEl.classList.add('open');
     cam.on = true;
     camLayout();
@@ -1166,13 +1169,16 @@
     camLevelLine.querySelector('i').style.transform = 'rotate(' + (locked ? 0 : roll).toFixed(1) + 'deg)';
     camLevelLine.classList.toggle('locked', locked);
   }
-  function levelStart() {
+  function levelStart(quiet) {
     level.on = true; level.x = 0; level.y = 0; level.got = false;
     camLevelLine.classList.add('on');
     camLevelBtn.classList.add('on');
     window.addEventListener('devicemotion', levelMotion);
     setTimeout(function () { // 1.6s 内收不到传感器事件 = 设备无陀螺仪
-      if (level.on && !level.got) { levelStop(); toast('当前设备不支持水平仪'); }
+      if (level.on && !level.got) {
+        levelStop();
+        if (!quiet) toast('当前设备不支持水平仪'); // 自动开启时静默跳过，不打扰
+      }
     }, 1600);
   }
   function levelStop() {
@@ -1192,6 +1198,20 @@
       }).catch(function () { toast('未获得动作传感器权限'); });
     } else levelStart();
   });
+  /* 水平仪默认开启：每次开相机自动尝试；仅触摸设备（手机/平板）自动开，
+     桌面无传感器不闪线；iOS 授权失败/无陀螺仪都静默跳过 */
+  function levelAuto() {
+    if (!navigator.maxTouchPoints && !('ontouchstart' in window)) return;
+    var DME = window.DeviceMotionEvent;
+    if (!DME || level.on) return;
+    if (typeof DME.requestPermission === 'function') {
+      try {
+        DME.requestPermission().then(function (s) {
+          if (s === 'granted') levelStart(true);
+        }).catch(function () {});
+      } catch (e) {}
+    } else levelStart(true);
+  }
 
   /* ---------- 取景框：比例可选，框外全黑，拍照只取框内 ---------- */
   var CAM_RATIOS = [
@@ -1352,6 +1372,7 @@
   $('csSlim').addEventListener('input', function () {
     if (window.CamBeauty) CamBeauty.setStrength(+this.value);
     $('csSlimVal').textContent = this.value;
+    if (window.CamBeauty && CamBeauty.saveSettings) CamBeauty.saveSettings();
   });
 
   /* 滤镜/特效面板：滤镜与特效各自独立按钮+独立面板（文字胶囊 + 强度滑条）。
@@ -1359,11 +1380,14 @@
   (function () {
     if (!window.CamBeauty) return;
 
-    // 点击胶囊后把该胶囊平滑滚到列表可视区水平中间，方便继续点相邻项
+    // 点击胶囊后把该胶囊平滑滚向列表可视区水平中间；受滚动边界限制到不了中间的
+    // （首尾项）只尽量靠拢，不加假占位强推，保证初始排版自然、滑动流畅
     function centerChip(box, el) {
       var target = el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2;
-      try { box.scrollTo({ left: Math.max(0, target), behavior: 'smooth' }); }
-      catch (e) { box.scrollLeft = Math.max(0, target); }
+      var max = box.scrollWidth - box.clientWidth;
+      target = Math.max(0, Math.min(target, max));
+      try { box.scrollTo({ left: target, behavior: 'smooth' }); }
+      catch (e) { box.scrollLeft = target; }
     }
 
     function buildList(box, count, nameOf, onPick, firstOn) {
@@ -1387,17 +1411,17 @@
     }
 
     // 滤镜 Tab
-    buildList($('cfList'), CamBeauty.filterCount, CamBeauty.filterName, function (idx) {
+    var filterChips = buildList($('cfList'), CamBeauty.filterCount, CamBeauty.filterName, function (idx) {
       CamBeauty.setFilter(idx);
       tuneIdx = idx;
       loadTune();
     }, true);
     // 特效 Tab（0=无；1~5 为 Glyphbooth 风格 ASCII/抖动/网点/盲文/像素）
-    buildList($('cxList'), CamBeauty.fxCount, CamBeauty.fxName, function (idx) {
+    var fxChips = buildList($('cxList'), CamBeauty.fxCount, CamBeauty.fxName, function (idx) {
       CamBeauty.setFx(idx);
     }, true);
     // 特效调色板 + 反色开关
-    var palBox = $('cxPal'), palChips = [];
+    var palBox = $('cxPal'), palChips = [], palIdx = 0;
     window.CamGlyph.palettes.forEach(function (p, i) {
       var b = document.createElement('button');
       b.type = 'button';
@@ -1405,9 +1429,11 @@
       b.textContent = p.name;
       b.addEventListener('click', function () {
         CamBeauty.setFxPalette(i);
+        palIdx = i;
         palChips.forEach(function (c) { c.classList.remove('on'); });
         b.classList.add('on');
         centerChip(palBox, b);
+        saveSettings();
       });
       palBox.appendChild(b);
       palChips.push(b);
@@ -1421,6 +1447,7 @@
       invChip.classList.toggle('on', on);
       CamBeauty.setFxInvert(on);
       centerChip(palBox, invChip);
+      saveSettings();
     });
     palBox.appendChild(invChip);
     // 特效参数滑条：尺寸 / 亮度 / 对比（后处理走默认值）
@@ -1429,6 +1456,7 @@
       el.addEventListener('input', function () {
         setter(+this.value);
         v.textContent = this.value;
+        saveSettings();
       });
     }
     bindFx('cxSize', function (v) { CamBeauty.setFxSize(v); });
@@ -1458,6 +1486,7 @@
           val2.textContent = this.value;
           if (ti2 === 10) CamBeauty.setFilterBw(tuneIdx, v / 100);
           else CamBeauty.setFilterParam(tuneIdx, ti2, v / 100);
+          saveSettings();
         });
       })(ti, inp, val);
       row.appendChild(lab);
@@ -1477,6 +1506,74 @@
       tuneVals[10].val.textContent = Math.round((f.bw || 0) * 100);
     }
     loadTune();
+
+    /* 设置记忆：调好的参数存 localStorage，刷新/重开相机不丢；
+       开启拍照时滤镜/特效本身强制关闭（camOpen 里重置），重新选择即用回记忆值 */
+    var SET_KEY = 'posesCamSettings';
+    function saveSettings() {
+      try {
+        localStorage.setItem(SET_KEY, JSON.stringify({
+          fStr: +($('cfRange').value || 0),
+          cxSize: +($('cxSize').value || 0),
+          cxBri: +($('cxBri').value || 0),
+          cxCon: +($('cxCon').value || 0),
+          fxPal: palIdx,
+          fxInv: invChip.classList.contains('on'),
+          slim: +($('csSlim') ? $('csSlim').value : 0),
+          fp: CamBeauty.getFilters()
+        }));
+      } catch (e) {}
+    }
+    CamBeauty.saveSettings = saveSettings;
+    (function loadSettings() {
+      var s = null;
+      try { s = JSON.parse(localStorage.getItem(SET_KEY) || 'null'); } catch (e) {}
+      if (!s) return;
+      function apply(id, vid, val, setter) {
+        $(id).value = val;
+        $(vid).textContent = val;
+        setter(+val);
+      }
+      if (s.fStr != null) apply('cfRange', 'cfVal', s.fStr, function (v) { CamBeauty.setFilterStrength(v); });
+      if (s.cxSize != null) apply('cxSize', 'cxSizeV', s.cxSize, function (v) { CamBeauty.setFxSize(v); });
+      if (s.cxBri != null) apply('cxBri', 'cxBriV', s.cxBri, function (v) { CamBeauty.setFxBright(v); });
+      if (s.cxCon != null) apply('cxCon', 'cxConV', s.cxCon, function (v) { CamBeauty.setFxCon(v); });
+      if (s.fxPal != null && palChips[s.fxPal]) {
+        palIdx = +s.fxPal || 0;
+        palChips.forEach(function (c, i) { c.classList.toggle('on', i === palIdx); });
+        CamBeauty.setFxPalette(palIdx);
+      }
+      if (s.fxInv) {
+        invChip.classList.add('on');
+        CamBeauty.setFxInvert(true);
+      }
+      if (s.slim != null && $('csSlim')) {
+        $('csSlim').value = s.slim;
+        $('csSlimVal').textContent = s.slim;
+        CamBeauty.setStrength(+s.slim);
+      }
+      if (s.fp && s.fp.length) {
+        CamBeauty.getFilters().forEach(function (f, i) {
+          var sv = s.fp[i];
+          if (!sv) return;
+          if (sv.p) for (var j = 0; j < 10; j++) CamBeauty.setFilterParam(i, j, sv.p[j]);
+          CamBeauty.setFilterBw(i, sv.bw || 0);
+        });
+        loadTune(); // 调参滑杆对齐恢复后的当前滤镜参数
+      }
+    })();
+
+    /* 相机每次开启时重置：滤镜回原图、特效回无，胶囊高亮与调参区同步；
+       已调的参数记忆（localStorage）不动，重新点选即恢复 */
+    CamBeauty.resetLooks = function () {
+      CamBeauty.setFilter(0);
+      CamBeauty.setFx(0);
+      filterChips.forEach(function (c, i) { c.classList.toggle('on', i === 0); });
+      fxChips.forEach(function (c, i) { c.classList.toggle('on', i === 0); });
+      tuneIdx = 0;
+      loadTune();
+    };
+
     $('cfCopyAll').addEventListener('click', function () {
       var lines = CamBeauty.getFilters().map(function (f) {
         var nums = f.p.map(function (v) { return String(Math.round(v * 100) / 100); }).join(', ');
@@ -1536,6 +1633,7 @@
     $('cfRange').addEventListener('input', function () {
       CamBeauty.setFilterStrength(+this.value);
       $('cfVal').textContent = this.value;
+      saveSettings();
     });
   })();
 
