@@ -462,13 +462,15 @@
             var wrap = $('groupList');
             wrap.innerHTML = '';
             if (!list.length) { wrap.innerHTML = '<div class="pw-hint">该分类暂无分组。</div>'; return; }
-            list.forEach(function (g) {
+            list.forEach(function (g, idx) {
                 var row = document.createElement('div');
                 row.className = 'cat-row';
                 row.innerHTML =
                     '<div class="cat-head">' +
                         '<div class="grow"><div class="cat-name">' + esc(g.name) + (g.enabled ? '' : ' <span class="tag-hidden">已停用</span>') + '</div>' +
                         '<div class="cat-desc">排序 ' + g.sort + ' · 图片数 ' + DATA.images.filter(function (i) { return i.groupId === g.id; }).length + '</div></div>' +
+                        '<button class="pw-btn mini ghost" data-act="up"' + (idx === 0 ? ' disabled title="已经在最上"' : '') + '>上移</button>' +
+                        '<button class="pw-btn mini ghost" data-act="down"' + (idx === list.length - 1 ? ' disabled title="已经在最下"' : '') + '>下移</button>' +
                         '<button class="pw-btn mini ghost" data-act="rename">改名</button>' +
                         '<button class="pw-btn mini ghost" data-act="toggle">' + (g.enabled ? '停用' : '启用') + '</button>' +
                         '<button class="pw-btn mini danger" data-act="del">删除</button>' +
@@ -478,6 +480,25 @@
                         '<label class="pw-btn mini ghost" style="cursor:pointer;">上传/更换封面<input type="file" class="g-cover-file" accept="image/png,image/jpeg,image/webp" style="display:none;" /></label>' +
                         (g.cover ? '<button class="pw-btn mini danger" data-act="clearcover">清除封面</button>' : '') +
                     '</div>';
+                // 上移/下移：以当前显示顺序为准交换位置，然后整组重写 sort = 新下标
+                // （重写整组可顺带修复历史遗留的 sort 重复/跳号问题）
+                function moveGroup(dir) {
+                    var arr = DATA.groups.filter(function (x) { return x.categoryId === cid; })
+                        .sort(function (a, b) { return a.sort - b.sort; });
+                    var i = -1;
+                    arr.forEach(function (x, k) { if (x.id === g.id) i = k; });
+                    var j = i + dir;
+                    if (i < 0 || j < 0 || j >= arr.length) return;
+                    var order = arr.map(function (x) { return x.id; });
+                    order.splice(i, 1);
+                    order.splice(j, 0, g.id);
+                    Promise.all(order.map(function (id, k) {
+                        return manage('group.save', { id: id, sort: k });
+                    })).then(function () { showMsg('排序已更新', true); return loadAll(); })
+                      .catch(function (e) { showMsg(e.message, false); });
+                }
+                row.querySelector('[data-act="up"]').addEventListener('click', function () { moveGroup(-1); });
+                row.querySelector('[data-act="down"]').addEventListener('click', function () { moveGroup(1); });
                 row.querySelector('[data-act="rename"]').addEventListener('click', function () {
                     var name = prompt('新分组名称：', g.name);
                     if (!name || !name.trim()) return;
