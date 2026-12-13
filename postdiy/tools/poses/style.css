@@ -418,6 +418,55 @@ body.cat-page .cat-side { top: 14px; }
   box-shadow: 0 4px 16px rgba(0,0,0,.25);
 }
 .cam-slim:active { transform: scale(.95); }
+/* 滤镜按钮：与瘦脸对称放左下角 */
+#camFilter {right: 16px;left: auto;bottom: 159px;}
+/* 滤镜面板：左下弹出，横向胶囊 + 强度滑条 */
+.cam-filter-panel {
+  position: absolute;
+  left: 106px;
+  bottom: 98px;
+  z-index: 4;
+  width: min(86vw, 86%);
+  padding: 10px 12px 12px;
+  background: rgba(20,20,20,.92);
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 14px;
+  display: none;
+}
+.cam-filter-panel.open { display: block; max-height: calc(100vh - 320px); overflow-y: auto; scrollbar-width: none; }
+.cam-filter-panel.open::-webkit-scrollbar { display: none; }
+/* 特效参数双列行（亮度+对比 / 扫描+颗粒 / 故障+闪白） */
+.cf-row { display: flex; gap: 14px; }
+.cf-row .cf-ctl { flex: 1; min-width: 0; }
+.cf-row .cf-ctl span { flex: 0 0 auto; }
+.cx-pal { margin-top: 12px; }
+/* 滤镜/特效双 Tab */
+.cf-tabs {display: flex;gap: 6px;margin-bottom: 13px;border-bottom: 1px solid #8a8a8a;}
+.cf-tab {
+  height: 26px;
+  padding: 0 14px;
+  border-radius: 8px 8px 0 0;
+  /* background: rgba(255,255,255,.10); */
+  color: rgba(255,255,255,.65);
+  font-size: 12px;
+  letter-spacing: 1px;
+  border: 1px solid rgba(255,255,255,.16);
+}
+.cf-tab.on { background: rgba(255,255,255,.22); color: #fff; border-color: rgba(255,255,255,.45); font-weight: 600; }
+.cf-list {
+  display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px;
+  -webkit-overflow-scrolling: touch; scrollbar-width: none;
+}
+.cf-list::-webkit-scrollbar { display: none; }
+.cf-chip {
+  flex: 0 0 auto; height: 30px; padding: 0 12px; border-radius: 15px;
+  background: rgba(255,255,255,.12); color: rgba(255,255,255,.85);
+  font-size: 12px; letter-spacing: 1px; border: 1px solid rgba(255,255,255,.2);
+}
+.cf-chip.on { background: #fff; color: #111; border-color: #fff; font-weight: 600; }
+.cf-ctl { display: flex; align-items: center; gap: 10px; margin-top: 10px; color: rgba(255,255,255,.8); font-size: 12px; }
+.cf-ctl input[type=range] { flex: 1; }
+.cf-ctl i { font-style: normal; min-width: 28px; text-align: right; color: #fff; }
 .cam-slim-panel { position: absolute; right: 106px; bottom: 98px; z-index: 4; display: none; }
 .cam-slim-panel.open { display: block; }
 .cs-load, .cs-ctl {
@@ -720,9 +769,9 @@ body.bar-hide .cat-side > .side-item {
 .viewer-close:hover .vc-x { background: #f2f1ee; }
 .vc-txt { font-size: 10px; color: #111; letter-spacing: 1px; line-height: 1; white-space: nowrap; }
 /* 对照拍摄：红底白图标 */
-#vCam .vf-ic { background: #e5484d; border-color: #e5484d; }
+#vCam .vf-ic {background: #dc0007;border-color: #8e0206;}
 #vCam .vf-ic svg { stroke: none; fill: #fff; }
-#vCam .vf-txt { color: #e5484d; }
+#vCam .vf-txt {color: #ca0006;}
 /* 收藏爱心贴在当前大图右上角 */
 .vc-imgbox .v-fav { position: absolute; top: 10px; right: 10px; z-index: 3; padding: 0; }
 .v3d-wrap {
@@ -851,6 +900,8 @@ body.bar-hide .cat-side > .side-item {
   .cam-shot { min-width: 100px; padding: 0 18px; font-size: 15px; }
   .cam-slim {right: 12px;bottom: 119px;min-width: 35px;padding: 0 14px;font-size: 13px;}
   .cam-slim-panel {right: 80px;bottom: 123px;}
+  #camFilter {right: 12px;left: auto;bottom: 187px;}
+  .cam-filter-panel {left: 6%;bottom: 248px;}
   .cs-ctl input[type=range] { width: 130px; }
   /* 移动端：返回主页固定在屏幕底部水平居中；上滑浏览隐藏，下滑回看浮现 */
   .side-home {

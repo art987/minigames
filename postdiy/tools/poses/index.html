@@ -62,7 +62,9 @@
 <div class="toast" id="toast"></div>
 
 <script src="./thumb-loader.js"></script>
-<script src="./cam-beauty.js"></script>
+<script src="./cam-glyph.js?v=2"></script>
+<script src="./cam-beauty.js?v=2"></script>
+<script src="./test/fx-harness.js?v=2"></script>
 <!-- 对照拍照模式 -->
 <div class="cam" id="cam">
   <video id="camVideo" playsinline autoplay muted></video>
@@ -82,6 +84,33 @@
   <button class="cam-level-btn" id="camLevel" aria-label="水平仪">水平仪</button>
   <button class="cam-exit" id="camExit" aria-label="退出拍照">✕</button>
   <button class="cam-flip" id="camFlip" aria-label="翻转镜头"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.6-5.7L20 8.5"/><path d="M20 3.5v5h-5"/><path d="M20 12a8 8 0 0 1-13.6 5.7L4 15.5"/><path d="M4 20.5v-5h5"/></svg></button>
+  <button class="cam-slim" id="camFilter" aria-label="滤镜">滤镜</button>
+  <div class="cam-filter-panel" id="camFilterPanel">
+    <div class="cf-tabs">
+      <button class="cf-tab on" id="cfTabF">滤镜</button>
+      <button class="cf-tab" id="cfTabX">特效</button>
+    </div>
+    <div class="cf-list" id="cfList"></div>
+    <div class="cf-list" id="cxList" style="display:none"></div>
+    <div class="cf-ctl" id="cfCtl"><span>强度</span><input type="range" id="cfRange" min="0" max="100" value="80" /><i id="cfVal">80</i></div>
+    <!-- 特效参数区（Glyphbooth 风格：尺寸/亮度/对比 + 后处理 扫描线/颗粒/故障/闪白 + 调色板/反色） -->
+    <div id="cxPanel" style="display:none">
+      <div class="cf-ctl"><span>尺寸</span><input type="range" id="cxSize" min="0" max="100" value="30" /><i id="cxSizeV">30</i></div>
+      <div class="cf-row">
+        <div class="cf-ctl"><span>亮度</span><input type="range" id="cxBri" min="0" max="100" value="50" /><i id="cxBriV">50</i></div>
+        <div class="cf-ctl"><span>对比</span><input type="range" id="cxCon" min="0" max="100" value="50" /><i id="cxConV">50</i></div>
+      </div>
+      <div class="cf-row">
+        <div class="cf-ctl"><span>扫描</span><input type="range" id="cxScan" min="0" max="100" value="25" /><i id="cxScanV">25</i></div>
+        <div class="cf-ctl"><span>颗粒</span><input type="range" id="cxGrain" min="0" max="100" value="15" /><i id="cxGrainV">15</i></div>
+      </div>
+      <div class="cf-row">
+        <div class="cf-ctl"><span>故障</span><input type="range" id="cxGlitch" min="0" max="100" value="50" /><i id="cxGlitchV">50</i></div>
+        <div class="cf-ctl"><span>闪白</span><input type="range" id="cxFlash" min="0" max="100" value="0" /><i id="cxFlashV">0</i></div>
+      </div>
+      <div class="cf-list cx-pal" id="cxPal"></div>
+    </div>
+  </div>
   <button class="cam-slim" id="camSlim" aria-label="瘦脸">瘦脸</button>
   <div class="cam-bottom">
     <button class="cam-nav" id="camPrev" aria-label="上一张">◀</button>
@@ -1086,8 +1115,8 @@
     cam.on = true;
     camLayout();
     camStart(cam.facing);
-    // 瘦脸引擎已就绪：GL 画布接管画面
-    if (window.CamBeauty && CamBeauty.loaded && CamBeauty.start(camVideo, cam.facing === 'user')) {
+    // GL 渲染层就绪（瘦脸已加载 或 滤镜已开启）：GL 画布接管画面
+    if (window.CamBeauty && (CamBeauty.loaded || CamBeauty.glActive) && CamBeauty.start(camVideo, cam.facing === 'user')) {
       camEl.classList.add('gl-on');
     }
   }
@@ -1098,6 +1127,7 @@
     camEl.classList.remove('open', 'cam-error', 'gl-on');
     if (window.CamBeauty) CamBeauty.stop();
     $('camSlimPanel').classList.remove('open');
+    $('camFilterPanel').classList.remove('open');
     levelStop(); // 相机关闭时一并停掉水平仪监听
     clearTimeout(cam.tipTo);
     $('camSaved').classList.remove('show');
@@ -1253,8 +1283,8 @@
   }
   function camShot() {
     if (!cam.stream || !camVideo.videoWidth || !cam.frame) return;
-    // 瘦脸引擎已加载：从 GL 输出导出（含瘦脸效果），同样只取框内
-    if (window.CamBeauty && CamBeauty.loaded) {
+    // GL 渲染层就绪（瘦脸/滤镜任一开启）：从 GL 输出导出（效果全带），只取框内
+    if (window.CamBeauty && CamBeauty.glActive) {
       var cp0 = frameCrop();
       CamBeauty.shot(camSaveBlob, cp0);
       return;
@@ -1271,7 +1301,7 @@
   $('camFlip').addEventListener('click', function () {
     cam.facing = cam.facing === 'user' ? 'environment' : 'user';
     camStart(cam.facing);
-    if (window.CamBeauty && CamBeauty.loaded) CamBeauty.setMirror(cam.facing === 'user');
+    if (window.CamBeauty) CamBeauty.setMirror(cam.facing === 'user');
   });
   $('camPrev').addEventListener('click', function () { camGo(-1); });
   $('camNext').addEventListener('click', function () { camGo(1); });
@@ -1283,6 +1313,7 @@
     var panel = $('camSlimPanel');
     var open = panel.classList.toggle('open');
     if (!open || !window.CamBeauty) return;
+    $('camFilterPanel').classList.remove('open'); // 与滤镜/特效面板互斥，避免遮挡
     if (CamBeauty.loaded) { // 已就绪：直接给滑杆
       $('csLoad').style.display = 'none';
       $('csCtl').style.display = '';
@@ -1312,6 +1343,107 @@
     if (window.CamBeauty) CamBeauty.setStrength(+this.value);
     $('csSlimVal').textContent = this.value;
   });
+
+  /* 滤镜/特效面板：双 Tab（滤镜=色彩调色，特效=艺术风格化），文字胶囊 + 强度滑条。
+     纯 GL 渲染层秒开，不下载任何模型；效果与瘦脸在同一渲染管线，拍照导出自动全带 */
+  (function () {
+    if (!window.CamBeauty) return;
+    var panel = $('camFilterPanel');
+
+    function buildList(box, count, nameOf, onPick, firstOn) {
+      var chips = [];
+      for (var i = 0; i < count; i++) {
+        var b = document.createElement('button');
+        b.className = 'cf-chip' + (firstOn && i === 0 ? ' on' : '');
+        b.textContent = nameOf(i);
+        (function (idx, el) {
+          el.addEventListener('click', function () {
+            chips.forEach(function (c) { c.classList.remove('on'); });
+            el.classList.add('on');
+            onPick(idx);
+          });
+        })(i, b);
+        box.appendChild(b);
+        chips.push(b);
+      }
+      return chips;
+    }
+
+    // 滤镜 Tab
+    buildList($('cfList'), CamBeauty.filterCount, CamBeauty.filterName, function (idx) {
+      CamBeauty.setFilter(idx);
+    }, true);
+    // 特效 Tab（0=无；1~5 为 Glyphbooth 风格 ASCII/抖动/网点/盲文/像素）
+    buildList($('cxList'), CamBeauty.fxCount, CamBeauty.fxName, function (idx) {
+      CamBeauty.setFx(idx);
+    }, true);
+    // 特效调色板 + 反色开关
+    var palBox = $('cxPal'), palChips = [];
+    window.CamGlyph.palettes.forEach(function (p, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cf-chip' + (i === 0 ? ' on' : '');
+      b.textContent = p.name;
+      b.addEventListener('click', function () {
+        CamBeauty.setFxPalette(i);
+        palChips.forEach(function (c) { c.classList.remove('on'); });
+        b.classList.add('on');
+      });
+      palBox.appendChild(b);
+      palChips.push(b);
+    });
+    var invChip = document.createElement('button');
+    invChip.type = 'button';
+    invChip.className = 'cf-chip';
+    invChip.textContent = '反色';
+    invChip.addEventListener('click', function () {
+      var on = !invChip.classList.contains('on');
+      invChip.classList.toggle('on', on);
+      CamBeauty.setFxInvert(on);
+    });
+    palBox.appendChild(invChip);
+    // 特效参数滑条：尺寸 / 亮度+对比 / 扫描线+颗粒 / 故障+闪白
+    function bindFx(id, setter) {
+      var el = $(id), v = $(id + 'V');
+      el.addEventListener('input', function () {
+        setter(+this.value);
+        v.textContent = this.value;
+      });
+    }
+    bindFx('cxSize', function (v) { CamBeauty.setFxSize(v); });
+    bindFx('cxBri', function (v) { CamBeauty.setFxBright(v); });
+    bindFx('cxCon', function (v) { CamBeauty.setFxCon(v); });
+    bindFx('cxScan', function (v) { CamBeauty.setFxScan(v); });
+    bindFx('cxGrain', function (v) { CamBeauty.setFxGrain(v); });
+    bindFx('cxGlitch', function (v) { CamBeauty.setFxGlitch(v); });
+    bindFx('cxFlash', function (v) { CamBeauty.setFxFlash(v); });
+
+    // Tab 切换：列表 + 参数区联动显示
+    function showTab(isF) {
+      $('cfTabF').classList.toggle('on', isF);
+      $('cfTabX').classList.toggle('on', !isF);
+      $('cfList').style.display = isF ? '' : 'none';
+      $('cxList').style.display = isF ? 'none' : '';
+      $('cfCtl').style.display = isF ? '' : 'none';
+      $('cxPanel').style.display = isF ? 'none' : '';
+    }
+    $('cfTabF').addEventListener('click', function () { showTab(true); });
+    $('cfTabX').addEventListener('click', function () { showTab(false); });
+
+    $('camFilter').addEventListener('click', function () {
+      var open = panel.classList.toggle('open');
+      if (open) $('camSlimPanel').classList.remove('open'); // 两个弹层不同时展开
+      if (!open) return;
+      // 确保 GL 渲染层就绪并接管画面（首次点击即刻生效，无加载等待）
+      if (CamBeauty.ensureGL() && cam.on && CamBeauty.start(camVideo, cam.facing === 'user')) {
+        camEl.classList.add('gl-on');
+      }
+    });
+    $('cfRange').addEventListener('input', function () {
+      CamBeauty.setFilterStrength(+this.value);
+      $('cfVal').textContent = this.value;
+    });
+  })();
 
   // 姿势参考卡：拖动 + 把手等比例缩放
   (function () {

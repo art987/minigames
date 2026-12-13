@@ -23,6 +23,25 @@
   var MAX_HANDLES = 8;
   var DETECT_MS = 66; // 检测约 15 次/秒，渲染每帧走 GPU
 
+  /* ---------- 艺术特效（Glyphbooth 风格三 pass：源 → 特效 → 后处理）
+     shader 源码/字形图集/调色板/节拍检测都在 cam-glyph.js；0=无 1=ASCII 2=抖动 3=网点 4=盲文 5=像素 */
+  var FX_NAMES = ['无', 'ASCII', '抖动', '网点', '盲文', '像素'];
+
+  /* ---------- 滤镜预设（参数化 shader，不用 LUT/CSS）
+     p = [曝光, 对比度, 饱和度, 色温, 色调, 褪色, 晕影, 高光, 阴影, 颗粒]（-1~1），bw = 黑白强度 */
+  var FILTERS = [
+    { name: '原图',     p: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+    { name: '小清新',   p: [0.06, 0.08, -0.25, -0.12, 0.02, 0.05, 0, 0.30, -0.05, 0] },
+    { name: '日系',     p: [0.04, -0.12, -0.30, 0.10, 0.03, 0.28, 0, 0.10, 0.18, 0] },
+    { name: '奶油',     p: [0.05, 0.02, -0.15, 0.14, 0.02, 0.18, 0, 0.25, 0.10, 0] },
+    { name: '复古胶片', p: [0, -0.05, -0.15, 0.22, -0.06, 0.22, 0.30, 0.05, 0.15, 0.5], bw: 0 },
+    { name: '文艺',     p: [0.02, -0.18, -0.42, -0.06, 0.14, 0.20, 0, 0.05, 0.10, 0], bw: 0 },
+    { name: '黑白经典', p: [0.02, 0.10, 0, 0, 0, 0, 0.20, 0.10, -0.05, 0], bw: 1 },
+    { name: '黑白艺术', p: [0, 0.30, 0, 0, 0, 0.10, 0.30, 0.15, -0.30, 0], bw: 1 },
+    { name: '暖阳',     p: [0.06, 0.05, -0.08, 0.30, -0.04, 0.05, 0.20, 0.35, 0, 0], bw: 0 },
+    { name: '电影感',   p: [-0.02, 0.12, -0.10, -0.14, -0.06, 0.12, 0.30, 0.10, -0.15, 0.35], bw: 0 }
+  ];
+
   /* ---------- One Euro Filter（关键点平滑，抑制轮廓抖动） ---------- */
   function LowPass() { this.init = false; this.y = 0; }
   LowPass.prototype.filter = function (x, alpha) {
@@ -55,7 +74,12 @@
     video: null, mirror: false, strength: 10,
     raf: 0, lastVideoTime: -1, lastDetectT: 0,
     lastResult: null, lastHandles: [],
-    filters: null, lastDetectWall: 0
+    filters: null, lastDetectWall: 0,
+    filterIdx: 0, filterStrength: 80, // 滤镜：0=原图，强度 0~100
+    fx: 0, // 0=无 1=ASCII 2=抖动 3=网点 4=盲文 5=像素
+    fxSize: 0.3, fxBright: 0, fxCon: 1.15, // 尺寸 0~1 / 亮度 -0.4~0.4 / 对比度 0.3~2.0
+    fxScan: 0.25, fxGrain: 0.15, fxGlitch: 0.5, fxFlash: 0, fxInvert: false, fxPal: 0,
+    fxProg: null, postProg: null, fbo: null, fbo2: null, atlasTex: null, lutTex: null, _atlasRev: -1
   };
   function initFilters() {
     state.filters = TRACK_IDX.map(function () { return [new OneEuro(), new OneEuro()]; });
@@ -90,6 +114,14 @@
     'uniform int uCount;\n' +
     'uniform float uMirror;\n' +
     'uniform vec2 uRes;\n' +
+    'uniform float uFStr;\n' +        // 滤镜强度 0~1
+    'uniform vec3 uF1;\n' +           // 曝光 / 对比度 / 饱和度
+    'uniform vec4 uF2;\n' +           // 色温 / 色调 / 褪色 / 晕影
+    'uniform vec2 uF3;\n' +           // 高光 / 阴影
+    'uniform float uGrain;\n' +       // 颗粒
+    'uniform float uBW;\n' +          // 黑白强度
+    'uniform float uBright;\n' +      // 特效亮度（仅特效管线使用）
+    'uniform float uCon;\n' +         // 特效对比度
     'in vec2 vUV; out vec4 outColor;\n' +
     'void main() {\n' +
     '  vec2 uv = vUV;\n' +
@@ -106,9 +138,40 @@
     '      q -= vec2(h.w, 0.0) * fall;\n' +
     '    }\n' +
     '  }\n' +
-    '  outColor = texture(uTex, q / uRes);\n' +
+    '  vec4 tc = texture(uTex, q / uRes);\n' +
+    '  vec3 c = tc.rgb;\n' +
+    '  float k = uFStr;\n' +
+    '  if (k > 0.001) {\n' +
+    '    c *= (1.0 + uF1.x * k);\n' +                                   // 曝光
+    '    c = (c - 0.5) * (1.0 + uF1.y * k) + 0.5;\n' +                  // 对比度
+    '    float lum = dot(c, vec3(0.299, 0.587, 0.114));\n' +
+    '    c = mix(vec3(lum), c, 1.0 + uF1.z * k);\n' +                   // 饱和度
+    '    c.r += uF2.x * 0.10 * k;\n' +
+    '    c.b -= uF2.x * 0.10 * k;\n' +                                  // 色温（暖+）
+    '    c.g += uF2.y * 0.08 * k;\n' +                                  // 色调（绿+）
+    '    float hi = smoothstep(0.55, 1.0, lum);\n' +
+    '    float lo = smoothstep(0.45, 0.0, lum);\n' +
+    '    c += uF3.x * hi * 0.15 * k;\n' +                                // 高光
+    '    c += uF3.y * lo * 0.20 * k;\n' +                                // 阴影
+    '    c = mix(c, clamp(c * 0.9 + 0.08, 0.0, 1.0), uF2.z * k);\n' +    // 褪色
+    '    vec2 vp = vUV - 0.5;\n' +
+    '    c *= clamp(1.0 - uF2.w * k * dot(vp, vp) * 1.4, 0.0, 1.0);\n' + // 晕影
+    '    float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);\n' +
+    '    c += (n - 0.5) * uGrain * k * 0.18;\n' +                        // 颗粒
+    '    c = mix(c, vec3(lum), uBW * k);\n' +                            // 黑白
+    '  }\n' +
+    '  c = (c - 0.5) * uCon + 0.5 + uBright;\n' +                        // 特效：亮度/对比度（非特效时为 1/0 恒等）
+    '  outColor = vec4(clamp(c, 0.0, 1.0), tc.a);\n' +
     '}';
 
+  /* Pass1 的 UV 已针对视频上传方向翻转 Y；FBO 纹理遵循 GL 渲染坐标，
+     Pass2/Pass3 必须使用不翻转的 V，否则特效画面会上下颠倒（Sobel 也会反向） */
+  var VERT_FX = '#version 300 es\n' +
+    'in vec2 aPos; out vec2 vUV;\n' +
+    'void main() { vUV = vec2(aPos.x * 0.5 + 0.5, aPos.y * 0.5 + 0.5); gl_Position = vec4(aPos, 0.0, 1.0); }';
+  /* 特效/后处理 fragment shader（common+effect+post）在 cam-glyph.js，initGL 里组装编译 */
+
+  /* ---------- 特效 Pass2 shader（读 Pass1 结果做邻域运算） ---------- */
   function initGL() {
     var cv = document.getElementById('camGL');
     if (!cv) return false;
@@ -132,6 +195,7 @@
     var loc = gl.getAttribLocation(prog, 'aPos');
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    state.aLoc = loc;
     var tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -144,9 +208,113 @@
       handles: gl.getUniformLocation(prog, 'uHandles'),
       count: gl.getUniformLocation(prog, 'uCount'),
       mirror: gl.getUniformLocation(prog, 'uMirror'),
-      res: gl.getUniformLocation(prog, 'uRes')
+      res: gl.getUniformLocation(prog, 'uRes'),
+      fstr: gl.getUniformLocation(prog, 'uFStr'),
+      f1: gl.getUniformLocation(prog, 'uF1'),
+      f2: gl.getUniformLocation(prog, 'uF2'),
+      f3: gl.getUniformLocation(prog, 'uF3'),
+      grain: gl.getUniformLocation(prog, 'uGrain'),
+      bw: gl.getUniformLocation(prog, 'uBW'),
+      bright: gl.getUniformLocation(prog, 'uBright'),
+      con: gl.getUniformLocation(prog, 'uCon')
     };
+    // 特效 Pass2/Pass3 程序（Glyphbooth 三 pass 管线，shader 在 cam-glyph.js，共享 buffer/纹理）
+    try {
+      var G = window.CamGlyph;
+      if (!G) throw new Error('cam-glyph.js 未加载');
+      var PRE = '#version 300 es\nprecision highp float;\nprecision highp int;\n';
+      function mkProg(fragSrc) {
+        var p = gl.createProgram();
+        gl.attachShader(p, compile(gl.VERTEX_SHADER, VERT_FX));
+        gl.attachShader(p, compile(gl.FRAGMENT_SHADER, PRE + G.common + '\n' + fragSrc));
+        gl.linkProgram(p);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+        return p;
+      }
+      var eprog = mkProg(G.effect);
+      eprog.u = {
+        src: gl.getUniformLocation(eprog, 'uSrc'),
+        atlas: gl.getUniformLocation(eprog, 'uAtlas'),
+        lut: gl.getUniformLocation(eprog, 'uLut'),
+        res: gl.getUniformLocation(eprog, 'uRes'),
+        srcres: gl.getUniformLocation(eprog, 'uSrcRes'),
+        mode: gl.getUniformLocation(eprog, 'uMode'),
+        cell: gl.getUniformLocation(eprog, 'uCell'),
+        glyphpx: gl.getUniformLocation(eprog, 'uGlyphPx'),
+        atlasgrid: gl.getUniformLocation(eprog, 'uAtlasGrid'),
+        edgebase: gl.getUniformLocation(eprog, 'uEdgeBase'),
+        edges: gl.getUniformLocation(eprog, 'uEdges'),
+        ramp: gl.getUniformLocation(eprog, 'uRamp'),
+        rampn: gl.getUniformLocation(eprog, 'uRampN'),
+        color: gl.getUniformLocation(eprog, 'uColor'),
+        invert: gl.getUniformLocation(eprog, 'uInvert'),
+        dither: gl.getUniformLocation(eprog, 'uDither'),
+        spread: gl.getUniformLocation(eprog, 'uSpread')
+      };
+      gl.useProgram(eprog);
+      gl.uniform1i(eprog.u.src, 0);
+      gl.uniform1i(eprog.u.atlas, 1);
+      gl.uniform1i(eprog.u.lut, 2);
+      state.fxProg = eprog;
+      state.fxAloc = gl.getAttribLocation(eprog, 'aPos');
+      var pprog = mkProg(G.post);
+      pprog.u = {
+        image: gl.getUniformLocation(pprog, 'uImage'),
+        res: gl.getUniformLocation(pprog, 'uRes'),
+        time: gl.getUniformLocation(pprog, 'uTime'),
+        scan: gl.getUniformLocation(pprog, 'uScan'),
+        grain: gl.getUniformLocation(pprog, 'uGrain'),
+        glitch: gl.getUniformLocation(pprog, 'uGlitch'),
+        beat: gl.getUniformLocation(pprog, 'uBeat'),
+        flash: gl.getUniformLocation(pprog, 'uFlash')
+      };
+      gl.useProgram(pprog);
+      gl.uniform1i(pprog.u.image, 0);
+      state.postProg = pprog;
+      state.postAloc = gl.getAttribLocation(pprog, 'aPos');
+      gl.useProgram(prog);
+      // 字形图集（mipmap 采样，cell 缩小后字符仍清晰）+ 256 项亮度 LUT
+      var atlasTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      var lutTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, lutTex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      state.atlasTex = atlasTex; state.lutTex = lutTex;
+      state._atlasRev = -1;
+      G.loadFont(); // JetBrains Mono 后台加载，就绪后重建图集
+    } catch (e) {
+      console.warn('[CamBeauty] 特效着色器初始化失败：', e && e.message); // 特效不可用但滤镜/瘦脸不受影响
+      state.fxProg = null; state.postProg = null;
+    }
     return true;
+  }
+
+  /* 离屏帧缓冲：key 区分 Pass1 源（mip=true，建 mipmap 供 textureLod 取 cell 均色）与 Pass2 特效输出 */
+  function ensureFBO(key, w, h, mip) {
+    var gl = state.gl;
+    var cur = state[key];
+    if (cur && cur.w === w && cur.h === h) return cur;
+    if (cur) { gl.deleteTexture(cur.tex); gl.deleteFramebuffer(cur.fb); }
+    var tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    var fb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    state[key] = { tex: tex, fb: fb, w: w, h: h };
+    return state[key];
   }
 
   function renderGL() {
@@ -160,8 +328,16 @@
       return;
     }
     var gl = state.gl, W = video.videoWidth, H = video.videoHeight;
-    if (state.cv.width !== W || state.cv.height !== H) { state.cv.width = W; state.cv.height = H; gl.viewport(0, 0, W, H); }
+    if (state.cv.width !== W || state.cv.height !== H) { state.cv.width = W; state.cv.height = H; }
+    var useFx = state.fx > 0 && state.fxProg && state.postProg;
+    var glW = W, glH = H;
+    if (useFx) { ensureFBO('fbo', W, H, true); ensureFBO('fbo2', W, H, false); }
+    gl.viewport(0, 0, glW, glH);
+    // Pass 1：瘦脸 warp + 色彩滤镜（有特效时渲染到离屏 FBO）
+    gl.bindFramebuffer(gl.FRAMEBUFFER, useFx ? state.fbo.fb : null);
     gl.useProgram(state.prog);
+    gl.enableVertexAttribArray(state.aLoc);
+    gl.vertexAttribPointer(state.aLoc, 2, gl.FLOAT, false, 0, 0);
     gl.bindTexture(gl.TEXTURE_2D, state.tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
     var packed = new Float32Array(MAX_HANDLES * 4);
@@ -170,7 +346,88 @@
     gl.uniform1i(state.prog.u.count, state.lastHandles.length);
     gl.uniform1f(state.prog.u.mirror, state.mirror ? 1 : 0);
     gl.uniform2f(state.prog.u.res, W, H);
+    // 滤镜参数（uniform 切换，无 shader 重编译）
+    var fp = FILTERS[state.filterIdx] || FILTERS[0];
+    gl.uniform1f(state.prog.u.fstr, state.filterStrength / 100);
+    gl.uniform3f(state.prog.u.f1, fp.p[0], fp.p[1], fp.p[2]);
+    gl.uniform4f(state.prog.u.f2, fp.p[3], fp.p[4], fp.p[5], fp.p[6]);
+    gl.uniform2f(state.prog.u.f3, fp.p[7], fp.p[8]);
+    gl.uniform1f(state.prog.u.grain, fp.p[9]);
+    gl.uniform1f(state.prog.u.bw, fp.bw || 0);
+    gl.uniform1f(state.prog.u.bright, useFx ? state.fxBright : 0);
+    gl.uniform1f(state.prog.u.con, useFx ? state.fxCon : 1);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    // Pass 2：Glyphbooth 特效（源 FBO 建 mipmap → textureLod 一次取 cell 均色）→ 特效 FBO
+    if (useFx) {
+      var G = window.CamGlyph;
+      gl.bindTexture(gl.TEXTURE_2D, state.fbo.tex);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      var atlas = G.ensureAtlas();
+      if (atlas.rev !== state._atlasRev) {
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        gl.bindTexture(gl.TEXTURE_2D, state.atlasTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas.canvas);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.bindTexture(gl.TEXTURE_2D, state.lutTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 1, 0, gl.RED, gl.UNSIGNED_BYTE, atlas.lut);
+        state._atlasRev = atlas.rev;
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, state.fbo2.fb);
+      gl.viewport(0, 0, W, H);
+      gl.useProgram(state.fxProg);
+      gl.enableVertexAttribArray(state.fxAloc);
+      gl.vertexAttribPointer(state.fxAloc, 2, gl.FLOAT, false, 0, 0);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, state.fbo.tex);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, state.atlasTex);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, state.lutTex);
+      var u = state.fxProg.u;
+      var pal = G.palettes[state.fxPal] || G.palettes[0];
+      var cs = G.cellSize(state.fx - 1, state.fxSize);
+      var cellW = cs, cellH = state.fx === 1 ? cs * 80 / 48 : cs; // ASCII 字形 48x80，cell 竖向拉高
+      gl.uniform2f(u.res, W, H);
+      gl.uniform2f(u.srcres, W, H);
+      gl.uniform1i(u.mode, state.fx - 1);
+      gl.uniform2f(u.cell, cellW, cellH);
+      gl.uniform2f(u.glyphpx, 48, 80);
+      gl.uniform2f(u.atlasgrid, 16, Math.ceil(atlas.glyphs.length / 16));
+      gl.uniform1i(u.edgebase, atlas.edgeBase);
+      gl.uniform1i(u.edges, 1);
+      var ramp = new Float32Array(24);
+      var palCols = pal.src ? [] : pal.colors;
+      for (var ri = 0; ri < palCols.length && ri < 8; ri++) {
+        var rgb = G.hexToRgb(palCols[ri]);
+        ramp[ri * 3] = rgb[0]; ramp[ri * 3 + 1] = rgb[1]; ramp[ri * 3 + 2] = rgb[2];
+      }
+      gl.uniform3fv(u.ramp, ramp);
+      gl.uniform1i(u.rampn, Math.max(1, Math.min(8, palCols.length)));
+      gl.uniform1i(u.color, pal.src ? 1 : 0);
+      // 浅底调色板（如纸墨）对摄像头画面自动反转墨量：暗部出墨，像纸上印刷
+      gl.uniform1f(u.invert, (state.fxInvert !== !!pal.light) ? 1 : 0);
+      gl.uniform1i(u.dither, 0); // bayer8
+      gl.uniform1f(u.spread, 1);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      // Pass 3：后处理（色差/切片故障/扫描线/暗角/颗粒/节拍闪白）→ 屏幕
+      var nowMs2 = performance.now();
+      var dt = Math.min(0.05, Math.max(0.001, (nowMs2 - (state._lastFxT || nowMs2)) / 1000));
+      state._lastFxT = nowMs2;
+      var bt = G.beat.update(dt, nowMs2);
+      if (state.fxFlash > 0) G.beat.ensureAudio();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.useProgram(state.postProg);
+      gl.enableVertexAttribArray(state.postAloc);
+      gl.vertexAttribPointer(state.postAloc, 2, gl.FLOAT, false, 0, 0);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, state.fbo2.tex);
+      var pu = state.postProg.u;
+      gl.uniform2f(pu.res, W, H);
+      gl.uniform1f(pu.time, nowMs2 / 1000);
+      gl.uniform1f(pu.scan, state.fxScan);
+      gl.uniform1f(pu.grain, state.fxGrain);
+      gl.uniform1f(pu.glitch, state.fxGlitch);
+      gl.uniform1f(pu.beat, bt);
+      gl.uniform1f(pu.flash, state.fxFlash * bt);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.activeTexture(gl.TEXTURE0); // 归位，Pass1 默认用单元 0
+    }
   }
 
   /* ---------- 检测 + 渲染循环 ---------- */
@@ -179,7 +436,7 @@
     var video = state.video;
     if (!video || !video.videoWidth) return;
     var nowMs = performance.now();
-    if (video.currentTime !== state.lastVideoTime && nowMs - state.lastDetectT > DETECT_MS) {
+    if (state.landmarker && video.currentTime !== state.lastVideoTime && nowMs - state.lastDetectT > DETECT_MS) {
       state.lastVideoTime = video.currentTime;
       state.lastDetectT = nowMs;
       try {
@@ -302,21 +559,24 @@
     get loading() { return state.loading; },
     set loading(v) { state.loading = v; },
     init: init,
-    /* 跟随相机开关：start 后 GL canvas 接管画面（页面给 .cam 加 gl-on 类） */
+    /* 跟随相机开关：start 后 GL canvas 接管画面（页面给 .cam 加 gl-on 类）。
+       GL 渲染层是滤镜/瘦脸共用的：只要 GL 就绪即可启动（纯滤镜模式无需检测器） */
     start: function (video, mirror) {
       state.video = video;
       state.mirror = !!mirror;
-      if (!state.loaded) return false;
-      if (!state.landmarker) {
+      var slimOk = !!state.loaded;
+      if (state.loaded && !state.landmarker) {
         // 状态不一致兜底：标记已加载但检测器缺失 → 重置，允许重新初始化
         state.loaded = false;
         state._p = null;
         console.error('[CamBeauty] 状态不一致（loaded=true 但无检测器），已重置');
-        return false;
+        slimOk = false;
       }
       if (!state.cv && !initGL()) return false; // GL 兜底：画布缺失时重建，失败则回退原相机路径
-      state.lastVideoTime = -1; state.lastDetectT = 0;
-      state._lastFaceT = performance.now(); state._faceWarned = false; state._detWarned = false;
+      if (slimOk) {
+        state.lastVideoTime = -1; state.lastDetectT = 0;
+        state._lastFaceT = performance.now(); state._faceWarned = false; state._detWarned = false;
+      }
       cancelAnimationFrame(state.raf);
       loop();
       return true;
@@ -329,11 +589,42 @@
     },
     setMirror: function (m) { state.mirror = !!m; },
     setStrength: function (v) { state.strength = Math.max(0, Math.min(20, +v || 0)); },
-    /* 拍照：从 GL 输出导出（含瘦脸）。前置摄像头成片用真实方向（预览仍镜像），
+    /* ---------- 滤镜（纯 GL 渲染层，不依赖检测器/模型） ---------- */
+    get glActive() { return !!(state.cv && state.gl && state.prog); },
+    get filterCount() { return FILTERS.length; },
+    filterName: function (i) { return FILTERS[i] ? FILTERS[i].name : ''; },
+    get filterIdx() { return state.filterIdx; },
+    ensureGL: function () { // 点滤镜时调用：只初始化渲染层，不下载模型
+      if (!state.cv && !initGL()) return false;
+      return true;
+    },
+    setFilter: function (idx) { state.filterIdx = Math.max(0, Math.min(FILTERS.length - 1, +idx || 0)); },
+    setFilterStrength: function (v) { state.filterStrength = Math.max(0, Math.min(100, +v || 0)); },
+    /* ---------- 艺术特效（Glyphbooth 三 pass，可与滤镜/瘦脸叠加） ---------- */
+    get fxCount() { return FX_NAMES.length; },
+    fxName: function (i) { return FX_NAMES[i] || ''; },
+    get fx() { return state.fx; },
+    setFx: function (i) { state.fx = Math.max(0, Math.min(FX_NAMES.length - 1, +i || 0)); },
+    setFxSize: function (v) { state.fxSize = Math.max(0, Math.min(100, +v || 0)) / 100; },
+    setFxBright: function (v) { state.fxBright = (Math.max(0, Math.min(100, +v || 0)) - 50) / 125; }, // ±0.4
+    setFxCon: function (v) { state.fxCon = 0.3 + Math.max(0, Math.min(100, +v || 0)) / 100 * 1.7; },  // 0.3~2.0
+    setFxScan: function (v) { state.fxScan = Math.max(0, Math.min(100, +v || 0)) / 100; },
+    setFxGrain: function (v) { state.fxGrain = Math.max(0, Math.min(100, +v || 0)) / 100; },
+    setFxGlitch: function (v) { state.fxGlitch = Math.max(0, Math.min(100, +v || 0)) / 100; },
+    setFxFlash: function (v) {
+      state.fxFlash = Math.max(0, Math.min(100, +v || 0)) / 100;
+      if (state.fxFlash > 0 && window.CamGlyph) window.CamGlyph.beat.ensureAudio(); // 节拍：优先麦克风，失败退化为内置节拍器
+    },
+    setFxInvert: function (b) { state.fxInvert = !!b; },
+    setFxPalette: function (i) {
+      var n = window.CamGlyph ? window.CamGlyph.palettes.length : 1;
+      state.fxPal = Math.max(0, Math.min(n - 1, +i || 0));
+    },
+    /* 拍照：从 GL 输出导出（含瘦脸+滤镜）。前置摄像头成片用真实方向（预览仍镜像），
        快照先画到离屏 canvas，避免导出期间 rAF 重绘预览帧造成竞争。
        crop 可选：GL 画布（=视频源像素）坐标下的裁切矩形（取景框模式） */
     shot: function (cb, crop) {
-      if (!state.loaded || !state.cv || !state.gl) { cb(null); return; }
+      if (!state.cv || !state.gl) { cb(null); return; }
       var prevMirror = state.mirror;
       state.mirror = false; // 成片不镜像
       renderGL();
