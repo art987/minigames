@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="description" content="POSE — 拍照姿势参考：单人、情侣、闺蜜、亲子、多人合影姿势灵感">
 <title>拍照姿势大全</title>
-<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./style.css?v=20261214a">
 </head>
 <body>
 
@@ -75,8 +75,11 @@
   <div class="grid-lines cam-grid"><i class="h h1"></i><i class="h h2"></i><i class="v v1"></i><i class="v v2"></i></div>
   <div class="cam-ratios" id="camRatios"></div>
   <div class="cam-ref" id="camRef">
-    <img id="camRefImg" alt="姿势参考" draggable="false" />
-    <span class="grid-lines cam-ref-grid"><i class="h h1"></i><i class="h h2"></i><i class="v v1"></i><i class="v v2"></i></span>
+    <div class="cam-ref-under"><img id="camRefImgNext" alt="下一张姿势" draggable="false" /></div>
+    <div class="cam-ref-top">
+      <img id="camRefImg" alt="姿势参考" draggable="false" />
+      <span class="grid-lines cam-ref-grid"><i class="h h1"></i><i class="h h2"></i><i class="v v1"></i><i class="v v2"></i></span>
+    </div>
     <button class="cam-ref-handle" aria-label="缩放参考图"><svg viewBox="0 0 1024 1024"><path d="M916 380c-26.4 0-48-21.6-48-48v-108.8l-254.4 254.4c-18.4 18.4-48.8 18.4-68 0-18.4-18.4-18.4-48.8 0-68L800 156h-108c-26.4 0-48-21.6-48-48s21.6-48 48-48h224c26.4 0 48 21.6 48 48v224c0 26.4-21.6 48-48 48z m-684.8 480h108.8c26.4 0 48 21.6 48 48s-21.6 48-48 48h-224c-26.4 0-48-21.6-48-48v-224c0-26.4 21.6-48 48-48s48 21.6 48 48v108l253.6-253.6c18.4-18.4 48.8-18.4 68 0 18.4 18.4 18.4 48.8 0 68l-254.4 253.6z" fill="#070707"></path></svg></button>
   </div>
   <div class="cam-error-tip">无法访问摄像头，请检查权限后重试</div>
@@ -638,17 +641,41 @@
       }
       return '<div class="empty"><div class="glyph">POSE</div><p>「' + esc(cat.name) + '」的小组还在准备中</p></div>';
     }
-    return '<div class="slide-grid">' + cards.map(function (cd) {
-      var start = Math.floor(Math.random() * cd.list.length);
-      return '<button class="slide-card" data-g="' + esc(cd.g.id) + '">' +
-        '<span class="sc-frame">' +
-          '<img class="sc-img" src="' + esc(thumb(cd.list[start].url)) + '" alt="' + esc(cd.g.name) + '" draggable="false" />' +
-          '<span class="sc-flash"></span>' +
-        '</span>' +
-        '<span class="sc-tag">#' + esc(cd.g.name) + '</span>' +
-        '<span class="sc-sub">' + cd.list.length + '个拍照姿势</span>' +
-        '</button>';
-    }).join('') + '</div>';
+    // 首组精选：组名 + 数量 + 全部按钮（进首组列表页），下方一行 3 张照片
+    var first = cards[0];
+    var rest = cards.slice(1);
+    var html = '<div class="home-featured">' +
+      '<div class="hf-head">' +
+        '<h2 class="hf-title">#' + esc(first.g.name) + '</h2>' +
+        '<span class="hf-count">（' + first.list.length + '个拍照姿势）</span>' +
+        '<button class="hf-all" data-g="' + esc(first.g.id) + '">全部</button>' +
+      '</div>' +
+      '<div class="hf-row">' +
+        first.list.slice(0, 3).map(function (p, i) {
+          return '<button class="hf-card" data-g="' + esc(first.g.id) + '" data-i="' + i + '">' +
+            '<span class="sc-frame">' +
+              '<img class="sc-img" src="' + esc(thumb(p.url)) + '" alt="' + esc(first.g.name) + '" draggable="false" />' +
+              '<span class="sc-flash"></span>' +
+            '</span>' +
+          '</button>';
+        }).join('') +
+      '</div>' +
+    '</div>';
+    if (rest.length) {
+      html += '<h2 class="hf-others">#其它小组</h2>' +
+        '<div class="slide-grid">' + rest.map(function (cd) {
+          var start = Math.floor(Math.random() * cd.list.length);
+          return '<button class="slide-card" data-g="' + esc(cd.g.id) + '">' +
+            '<span class="sc-frame">' +
+              '<img class="sc-img" src="' + esc(thumb(cd.list[start].url)) + '" alt="' + esc(cd.g.name) + '" draggable="false" />' +
+              '<span class="sc-flash"></span>' +
+              '<i class="sc-count">' + cd.list.length + 'P</i>' +
+            '</span>' +
+            '<span class="sc-tag">#' + esc(cd.g.name) + '</span>' +
+            '</button>';
+        }).join('') + '</div>';
+    }
+    return html;
   }
 
   /* ---------- 首页幻灯片可视区域感知 ---------- */
@@ -668,19 +695,31 @@
   }
 
   function bindSlides(cat) {
+    if (!cat) return;
     var grid = app.querySelector('.slide-grid');
-    if (!grid) {
+    var hfRow = app.querySelector('.hf-row');
+    if (!grid && !hfRow) {
       var hg = $('homeGrid');
-      if (hg) bindPoseCards(hg, { c: cat ? cat.id : '' });
+      if (hg) bindPoseCards(hg, { c: cat.id });
       return;
     }
-    gateSlides(grid);
-    grid.querySelectorAll('.slide-card').forEach(function (card) {
+    if (grid) gateSlides(grid);
+    // 「全部」按钮：进首组列表页（不开大图）
+    var allBtn = app.querySelector('.hf-all');
+    if (allBtn) allBtn.addEventListener('click', function () {
+      router.go('/c/' + encodeURIComponent(cat.id) + '/' + encodeURIComponent(allBtn.dataset.g));
+    });
+
+    var rotators = [];
+    app.querySelectorAll('.hf-card, .slide-card').forEach(function (card) {
       var gid = card.dataset.g;
       var gl = groupList(gid);
       if (!gl.length) return;
       var img = card.querySelector('.sc-img');
-      var cur = Math.floor(Math.random() * gl.length);
+      // 首组 3 张卡从第 data-i 张起轮；其它卡从随机张起轮
+      var cur = card.classList.contains('hf-card')
+        ? (Number(card.dataset.i) || 0) % gl.length
+        : Math.floor(Math.random() * gl.length);
       var ctrl = { iv: null, resumeTo: null };
       homeSlide.push(ctrl);
 
@@ -702,7 +741,7 @@
         pre.onerror = function () { /* 加载失败保持原图，下轮再换 */ };
         pre.src = thumb(gl[next].url);
       }
-      function start() { if (!ctrl.iv) ctrl.iv = setInterval(tick, 3000); }
+      function start() { if (!ctrl.iv) ctrl.iv = setInterval(tick, 6000); }
       function stop() { if (ctrl.iv) { clearInterval(ctrl.iv); ctrl.iv = null; } }
 
       // 悬浮 / 触摸时暂停切换（恢复定时器只保留最新一个，避免句柄累积）
@@ -714,16 +753,26 @@
         ctrl.resumeTo = setTimeout(start, 3000);
       }, { passive: true });
 
-      // 每张卡初始延时随机 0~3 秒：有的立即开始轮换，有的 3 秒后才动
-      ctrl.resumeTo = setTimeout(start, Math.random() * 3000);
+      rotators.push(function (d) { ctrl.resumeTo = setTimeout(start, d); });
 
-      PoseThumb.watch(card.querySelector('.sc-img'));
+      PoseThumb.watch(img);
 
-      // 点击：进入该小组并定位到当前显示的图片
+      // 图片点击：进该组列表页并定位到当前显示的图（打开大图浏览）
       card.addEventListener('click', function () {
         pendingView = { g: gid, list: gl, idx: cur, t: groupName(gid) };
         router.go('/c/' + encodeURIComponent(cat.id) + '/' + encodeURIComponent(gid));
       });
+      // 组名点击：只进该组列表页，不开大图
+      var tag = card.querySelector('.sc-tag');
+      if (tag) tag.addEventListener('click', function (e) {
+        e.stopPropagation();
+        router.go('/c/' + encodeURIComponent(cat.id) + '/' + encodeURIComponent(gid));
+      });
+    });
+    // 错峰启动：所有卡均分进 6 秒周期，各叠 0~1.5s 随机抖动——翻牌时刻彼此错开，不扎堆也不冷清
+    var n = rotators.length;
+    rotators.forEach(function (sched, i) {
+      sched(Math.round((i * 6000 / Math.max(1, n)) + Math.random() * 1500) % 6000);
     });
   }
 
@@ -783,6 +832,7 @@
           '</div></div>' +
         '</aside>' +
         '<div class="cat-main"><div class="cat-body">' + gridHtml + '</div><div class="cat-mask"></div></div>' +
+        '<button class="cat-top" id="catTop" aria-label="回到顶部">TOP</button>' +
         '</div>';
     } else {
       html += gridHtml;
@@ -793,6 +843,7 @@
     app.querySelectorAll('.side-item').forEach(function (item) {
       item.addEventListener('click', function () {
         var gid = item.dataset.g || '';
+        if (!gid) { router.go('/'); return; } // 点「全部」封面图：返回首页
         if (gid === (groupId || '')) return;
         var main = app.querySelector('.cat-main');
         // 切换动画进行中忽略点击，防止队列错乱
@@ -823,6 +874,8 @@
     });
     var homeBtn = app.querySelector('.side-home');
     if (homeBtn) homeBtn.addEventListener('click', function () { router.go('/'); });
+    var catTopBtn = $('catTop');
+    if (catTopBtn) catTopBtn.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
     app.querySelectorAll('.side-item img').forEach(function (img) { PoseThumb.watch(img); });
     var grid = $('catGrid');
     if (grid) bindPoseCards(grid, { c: catId, g: groupId || '' });
@@ -1086,7 +1139,7 @@
   }
 
   /* ---------- 对照拍照模式 ---------- */
-  var camEl = $('cam'), camVideo = $('camVideo'), camRef = $('camRef'), camRefImg = $('camRefImg');
+  var camEl = $('cam'), camVideo = $('camVideo'), camRef = $('camRef'), camRefImg = $('camRefImg'), camRefImgNext = $('camRefImgNext');
   var cam = { stream: null, facing: 'environment', idx: 0, scale: 1, on: false, tipTo: null };
   var IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent);
 
@@ -1115,7 +1168,7 @@
     cam.idx = viewer.idx;
     var p = viewer.list[cam.idx];
     if (!p) return;
-    camRefImg.src = p.url;                    // 原图线稿，作为姿势参考卡
+    camRefUpdate();                           // 参考卡：上层当前姿势 + 下层下一张叠边
     camRef.style.left = ''; camRef.style.top = '';
     camRef.style.right = ''; camRef.style.bottom = ''; // 清掉上次拖动留下的定位，回到默认右下角
     cam.scale = 1; camRef.style.transform = 'scale(1)';
@@ -1292,11 +1345,23 @@
       w: w, h: h
     };
   }
+  function camRefUpdate(fx, dir) {
+    var p = viewer.list[cam.idx];
+    if (p) camRefImg.src = p.url;
+    var n = viewer.list.length > 1 ? viewer.list[(cam.idx + 1) % viewer.list.length] : null;
+    camRefImgNext.parentElement.style.display = n ? '' : 'none'; // 只有一张时不显示叠卡
+    if (n) camRefImgNext.src = n.url;
+    if (fx && n) { // 切换动画：按方向从左/右滑入，与 ◀▶ 按钮呼应
+      camRef.classList.remove('ref-swap', 'ref-swap-l');
+      void camRef.offsetWidth; // 强制回流重置动画
+      camRef.classList.add('ref-swap');
+      if (dir < 0) camRef.classList.add('ref-swap-l');
+    }
+  }
   function camGo(d) {
     if (!viewer.list.length) return;
     cam.idx = (cam.idx + d + viewer.list.length) % viewer.list.length;
-    var p = viewer.list[cam.idx];
-    if (p) camRefImg.src = p.url;
+    camRefUpdate(true, d);
   }
   function camSaveBlob(blob) {
     if (!blob) return;
@@ -1760,6 +1825,9 @@
     var dy = y - lastScrollY;
     lastScrollY = y;
     $('topbar').classList.toggle('scrolled', y > 8);
+    // 分类页 TOP 按钮：滑过超过两屏才浮现（当前路由在分类页时元素才存在）
+    var _ct = document.getElementById('catTop');
+    if (_ct) _ct.classList.toggle('show', y > window.innerHeight * 2);
     // 接近页顶：顶栏与侧栏全部展开
     if (y <= 80) {
       $('topbar').classList.remove('hide');
