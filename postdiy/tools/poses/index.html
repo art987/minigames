@@ -85,30 +85,38 @@
   <button class="cam-exit" id="camExit" aria-label="退出拍照">✕</button>
   <button class="cam-flip" id="camFlip" aria-label="翻转镜头"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.6-5.7L20 8.5"/><path d="M20 3.5v5h-5"/><path d="M20 12a8 8 0 0 1-13.6 5.7L4 15.5"/><path d="M4 20.5v-5h5"/></svg></button>
   <button class="cam-slim" id="camFilter" aria-label="滤镜">滤镜</button>
+  <button class="cam-slim" id="camFx" aria-label="特效">特效</button>
+  <!-- 滤镜面板：标题栏可拖动，右上角圆形关闭 -->
   <div class="cam-filter-panel" id="camFilterPanel">
-    <div class="cf-tabs">
-      <button class="cf-tab on" id="cfTabF">滤镜</button>
-      <button class="cf-tab" id="cfTabX">特效</button>
+    <div class="cf-head" id="cfHead">
+      <span class="cf-title">滤镜</span>
+      <button class="cf-close" id="cfClose" aria-label="关闭面板">✕</button>
     </div>
     <div class="cf-list" id="cfList"></div>
-    <div class="cf-list" id="cxList" style="display:none"></div>
     <div class="cf-ctl" id="cfCtl"><span>强度</span><input type="range" id="cfRange" min="0" max="100" value="80" /><i id="cfVal">80</i></div>
-    <!-- 特效参数区（Glyphbooth 风格：尺寸/亮度/对比 + 后处理 扫描线/颗粒/故障/闪白 + 调色板/反色） -->
-    <div id="cxPanel" style="display:none">
+    <!-- 滤镜调参：改当前滤镜参数实时预览，「复制全部参数」一次性导出全部滤镜覆盖 FILTERS -->
+    <div class="cf-tune" id="cfTune">
+      <div class="cf-tune-head">
+        <span class="cf-tune-name" id="cfTuneName">调参 · 原图</span>
+        <button class="cf-mini" id="cfCopyAll" type="button">复制全部参数</button>
+      </div>
+      <div id="cfTuneSliders"></div>
+      <textarea class="cf-export" id="cfExport" rows="8" spellcheck="false" readonly style="display:none"></textarea>
+    </div>
+  </div>
+  <!-- 特效面板：调色板固定顶部，滑杆区一行一个、可上下滚动查看 -->
+  <div class="cam-filter-panel cam-fx-panel" id="camFxPanel">
+    <div class="cf-head" id="cxFxHead">
+      <span class="cf-title">特效</span>
+      <button class="cf-close" id="cxFxClose" aria-label="关闭面板">✕</button>
+    </div>
+    <div class="cf-list" id="cxList"></div>
+    <div class="cx-fixed"><div class="cf-list cx-pal" id="cxPal"></div></div>
+    <!-- 特效参数区（尺寸/亮度/对比，后处理扫描/颗粒/故障/闪白用默认值不开放） -->
+    <div class="cx-scroll" id="cxPanel">
       <div class="cf-ctl"><span>尺寸</span><input type="range" id="cxSize" min="0" max="100" value="30" /><i id="cxSizeV">30</i></div>
-      <div class="cf-row">
-        <div class="cf-ctl"><span>亮度</span><input type="range" id="cxBri" min="0" max="100" value="50" /><i id="cxBriV">50</i></div>
-        <div class="cf-ctl"><span>对比</span><input type="range" id="cxCon" min="0" max="100" value="50" /><i id="cxConV">50</i></div>
-      </div>
-      <div class="cf-row">
-        <div class="cf-ctl"><span>扫描</span><input type="range" id="cxScan" min="0" max="100" value="25" /><i id="cxScanV">25</i></div>
-        <div class="cf-ctl"><span>颗粒</span><input type="range" id="cxGrain" min="0" max="100" value="15" /><i id="cxGrainV">15</i></div>
-      </div>
-      <div class="cf-row">
-        <div class="cf-ctl"><span>故障</span><input type="range" id="cxGlitch" min="0" max="100" value="50" /><i id="cxGlitchV">50</i></div>
-        <div class="cf-ctl"><span>闪白</span><input type="range" id="cxFlash" min="0" max="100" value="0" /><i id="cxFlashV">0</i></div>
-      </div>
-      <div class="cf-list cx-pal" id="cxPal"></div>
+      <div class="cf-ctl"><span>亮度</span><input type="range" id="cxBri" min="0" max="100" value="50" /><i id="cxBriV">50</i></div>
+      <div class="cf-ctl"><span>对比</span><input type="range" id="cxCon" min="0" max="100" value="50" /><i id="cxConV">50</i></div>
     </div>
   </div>
   <button class="cam-slim" id="camSlim" aria-label="瘦脸">瘦脸</button>
@@ -1128,6 +1136,7 @@
     if (window.CamBeauty) CamBeauty.stop();
     $('camSlimPanel').classList.remove('open');
     $('camFilterPanel').classList.remove('open');
+    $('camFxPanel').classList.remove('open');
     levelStop(); // 相机关闭时一并停掉水平仪监听
     clearTimeout(cam.tipTo);
     $('camSaved').classList.remove('show');
@@ -1314,6 +1323,7 @@
     var open = panel.classList.toggle('open');
     if (!open || !window.CamBeauty) return;
     $('camFilterPanel').classList.remove('open'); // 与滤镜/特效面板互斥，避免遮挡
+    $('camFxPanel').classList.remove('open');
     if (CamBeauty.loaded) { // 已就绪：直接给滑杆
       $('csLoad').style.display = 'none';
       $('csCtl').style.display = '';
@@ -1344,11 +1354,17 @@
     $('csSlimVal').textContent = this.value;
   });
 
-  /* 滤镜/特效面板：双 Tab（滤镜=色彩调色，特效=艺术风格化），文字胶囊 + 强度滑条。
+  /* 滤镜/特效面板：滤镜与特效各自独立按钮+独立面板（文字胶囊 + 强度滑条）。
      纯 GL 渲染层秒开，不下载任何模型；效果与瘦脸在同一渲染管线，拍照导出自动全带 */
   (function () {
     if (!window.CamBeauty) return;
-    var panel = $('camFilterPanel');
+
+    // 点击胶囊后把该胶囊平滑滚到列表可视区水平中间，方便继续点相邻项
+    function centerChip(box, el) {
+      var target = el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2;
+      try { box.scrollTo({ left: Math.max(0, target), behavior: 'smooth' }); }
+      catch (e) { box.scrollLeft = Math.max(0, target); }
+    }
 
     function buildList(box, count, nameOf, onPick, firstOn) {
       var chips = [];
@@ -1360,6 +1376,7 @@
           el.addEventListener('click', function () {
             chips.forEach(function (c) { c.classList.remove('on'); });
             el.classList.add('on');
+            centerChip(box, el);
             onPick(idx);
           });
         })(i, b);
@@ -1372,6 +1389,8 @@
     // 滤镜 Tab
     buildList($('cfList'), CamBeauty.filterCount, CamBeauty.filterName, function (idx) {
       CamBeauty.setFilter(idx);
+      tuneIdx = idx;
+      loadTune();
     }, true);
     // 特效 Tab（0=无；1~5 为 Glyphbooth 风格 ASCII/抖动/网点/盲文/像素）
     buildList($('cxList'), CamBeauty.fxCount, CamBeauty.fxName, function (idx) {
@@ -1388,6 +1407,7 @@
         CamBeauty.setFxPalette(i);
         palChips.forEach(function (c) { c.classList.remove('on'); });
         b.classList.add('on');
+        centerChip(palBox, b);
       });
       palBox.appendChild(b);
       palChips.push(b);
@@ -1400,9 +1420,10 @@
       var on = !invChip.classList.contains('on');
       invChip.classList.toggle('on', on);
       CamBeauty.setFxInvert(on);
+      centerChip(palBox, invChip);
     });
     palBox.appendChild(invChip);
-    // 特效参数滑条：尺寸 / 亮度+对比 / 扫描线+颗粒 / 故障+闪白
+    // 特效参数滑条：尺寸 / 亮度 / 对比（后处理走默认值）
     function bindFx(id, setter) {
       var el = $(id), v = $(id + 'V');
       el.addEventListener('input', function () {
@@ -1413,32 +1434,105 @@
     bindFx('cxSize', function (v) { CamBeauty.setFxSize(v); });
     bindFx('cxBri', function (v) { CamBeauty.setFxBright(v); });
     bindFx('cxCon', function (v) { CamBeauty.setFxCon(v); });
-    bindFx('cxScan', function (v) { CamBeauty.setFxScan(v); });
-    bindFx('cxGrain', function (v) { CamBeauty.setFxGrain(v); });
-    bindFx('cxGlitch', function (v) { CamBeauty.setFxGlitch(v); });
-    bindFx('cxFlash', function (v) { CamBeauty.setFxFlash(v); });
 
-    // Tab 切换：列表 + 参数区联动显示
-    function showTab(isF) {
-      $('cfTabF').classList.toggle('on', isF);
-      $('cfTabX').classList.toggle('on', !isF);
-      $('cfList').style.display = isF ? '' : 'none';
-      $('cxList').style.display = isF ? 'none' : '';
-      $('cfCtl').style.display = isF ? '' : 'none';
-      $('cxPanel').style.display = isF ? 'none' : '';
+    // 滤镜调参：曝光/对比度/饱和度/色温/色调/褪色/晕影/高光/阴影/颗粒 + 黑白，
+    // 改动实时写回引擎预览；「复制全部参数」把所有滤镜的参数一次性生成整段 FILTERS 代码
+    var P_NAMES = ['曝光', '对比度', '饱和度', '色温', '色调', '褪色', '晕影', '高光', '阴影', '颗粒'];
+    var tuneIdx = 0, tuneVals = [];
+    var tuneBox = $('cfTuneSliders');
+    for (var ti = 0; ti <= 10; ti++) {
+      var isBw = ti === 10;
+      var row = document.createElement('div');
+      row.className = 'cf-ctl';
+      var lab = document.createElement('span');
+      lab.textContent = isBw ? '黑白' : P_NAMES[ti];
+      var inp = document.createElement('input');
+      inp.type = 'range';
+      inp.min = isBw ? 0 : -100;
+      inp.max = 100;
+      inp.value = 0;
+      var val = document.createElement('i');
+      (function (ti2, inp2, val2) {
+        inp2.addEventListener('input', function () {
+          var v = +this.value;
+          val2.textContent = this.value;
+          if (ti2 === 10) CamBeauty.setFilterBw(tuneIdx, v / 100);
+          else CamBeauty.setFilterParam(tuneIdx, ti2, v / 100);
+        });
+      })(ti, inp, val);
+      row.appendChild(lab);
+      row.appendChild(inp);
+      row.appendChild(val);
+      tuneBox.appendChild(row);
+      tuneVals.push({ inp: inp, val: val });
     }
-    $('cfTabF').addEventListener('click', function () { showTab(true); });
-    $('cfTabX').addEventListener('click', function () { showTab(false); });
+    function loadTune() {
+      var f = CamBeauty.getFilters()[tuneIdx] || CamBeauty.getFilters()[0];
+      $('cfTuneName').textContent = '调参 · ' + f.name;
+      for (var i = 0; i < 10; i++) {
+        tuneVals[i].inp.value = Math.round(f.p[i] * 100);
+        tuneVals[i].val.textContent = Math.round(f.p[i] * 100);
+      }
+      tuneVals[10].inp.value = Math.round((f.bw || 0) * 100);
+      tuneVals[10].val.textContent = Math.round((f.bw || 0) * 100);
+    }
+    loadTune();
+    $('cfCopyAll').addEventListener('click', function () {
+      var lines = CamBeauty.getFilters().map(function (f) {
+        var nums = f.p.map(function (v) { return String(Math.round(v * 100) / 100); }).join(', ');
+        return "    { name: '" + f.name + "', p: [" + nums + '], bw: ' + (f.bw || 0) + ' }';
+      });
+      var text = '  var FILTERS = [\n' + lines.join(',\n') + '\n  ];';
+      var box = $('cfExport');
+      box.value = text;
+      box.style.display = '';
+      try { navigator.clipboard.writeText(text); } catch (e) {}
+      box.focus();
+      box.select();
+    });
 
-    $('camFilter').addEventListener('click', function () {
-      var open = panel.classList.toggle('open');
-      if (open) $('camSlimPanel').classList.remove('open'); // 两个弹层不同时展开
-      if (!open) return;
-      // 确保 GL 渲染层就绪并接管画面（首次点击即刻生效，无加载等待）
+    // 面板通用：右上角圆形关闭 + 按住标题栏拖动（拖动时改写 left/top，解除 bottom 定位）
+    function makeDraggable(panel, head) {
+      var drag = null;
+      head.addEventListener('pointerdown', function (e) {
+        if (e.target.closest('.cf-close')) return;
+        drag = { px: e.clientX, py: e.clientY, l: panel.offsetLeft, t: panel.offsetTop };
+        if (panel.style.bottom !== 'auto') panel.style.bottom = 'auto';
+        try { head.setPointerCapture(e.pointerId); } catch (err) {}
+        e.preventDefault();
+      });
+      head.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        panel.style.left = (drag.l + e.clientX - drag.px) + 'px';
+        panel.style.top = (drag.t + e.clientY - drag.py) + 'px';
+      });
+      var end = function () { drag = null; };
+      head.addEventListener('pointerup', end);
+      head.addEventListener('pointercancel', end);
+    }
+    makeDraggable($('camFilterPanel'), $('cfHead'));
+    makeDraggable($('camFxPanel'), $('cxFxHead'));
+    $('cfClose').addEventListener('click', function () { $('camFilterPanel').classList.remove('open'); });
+    $('cxFxClose').addEventListener('click', function () { $('camFxPanel').classList.remove('open'); });
+
+    // 独立触发按钮：滤镜 / 特效各自面板，三个弹层（含瘦脸）互斥不同时展开
+    function ensureGLon() {
       if (CamBeauty.ensureGL() && cam.on && CamBeauty.start(camVideo, cam.facing === 'user')) {
         camEl.classList.add('gl-on');
       }
-    });
+    }
+    function bindPanelToggle(btnId, panelId) {
+      $(btnId).addEventListener('click', function () {
+        var open = $(panelId).classList.toggle('open');
+        if (!open) return;
+        ['camSlimPanel', 'camFilterPanel', 'camFxPanel'].forEach(function (id) {
+          if (id !== panelId) $(id).classList.remove('open');
+        });
+        ensureGLon(); // 确保 GL 渲染层就绪并接管画面（首次点击即刻生效，无加载等待）
+      });
+    }
+    bindPanelToggle('camFilter', 'camFilterPanel');
+    bindPanelToggle('camFx', 'camFxPanel');
     $('cfRange').addEventListener('input', function () {
       CamBeauty.setFilterStrength(+this.value);
       $('cfVal').textContent = this.value;

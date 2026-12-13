@@ -29,18 +29,17 @@
 
   /* ---------- 滤镜预设（参数化 shader，不用 LUT/CSS）
      p = [曝光, 对比度, 饱和度, 色温, 色调, 褪色, 晕影, 高光, 阴影, 颗粒]（-1~1），bw = 黑白强度 */
+  
   var FILTERS = [
-    { name: '原图',     p: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
-    { name: '小清新',   p: [0.06, 0.08, -0.25, -0.12, 0.02, 0.05, 0, 0.30, -0.05, 0] },
-    { name: '日系',     p: [0.04, -0.12, -0.30, 0.10, 0.03, 0.28, 0, 0.10, 0.18, 0] },
-    { name: '奶油',     p: [0.05, 0.02, -0.15, 0.14, 0.02, 0.18, 0, 0.25, 0.10, 0] },
-    { name: '复古胶片', p: [0, -0.05, -0.15, 0.22, -0.06, 0.22, 0.30, 0.05, 0.15, 0.5], bw: 0 },
-    { name: '文艺',     p: [0.02, -0.18, -0.42, -0.06, 0.14, 0.20, 0, 0.05, 0.10, 0], bw: 0 },
-    { name: '黑白经典', p: [0.02, 0.10, 0, 0, 0, 0, 0.20, 0.10, -0.05, 0], bw: 1 },
-    { name: '黑白艺术', p: [0, 0.30, 0, 0, 0, 0.10, 0.30, 0.15, -0.30, 0], bw: 1 },
-    { name: '暖阳',     p: [0.06, 0.05, -0.08, 0.30, -0.04, 0.05, 0.20, 0.35, 0, 0], bw: 0 },
-    { name: '电影感',   p: [-0.02, 0.12, -0.10, -0.14, -0.06, 0.12, 0.30, 0.10, -0.15, 0.35], bw: 0 }
+    { name: '原图', p: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], bw: 0 },
+    { name: '小清新', p: [0.93, 0.31, 0.3, -0.25, -0.14, -1, -0.19, 0.74, 0.09, 0], bw: 0.2 },
+    { name: '奶油', p: [0.49, -0.04, 0.3, -0.04, -0.24, 0.34, -0.51, 0.12, 0.03, 0], bw: 0.18 },
+    { name: '复古胶片', p: [0.07, 0.13, 0, 0.32, 0.14, -0.12, 0.3, 0.01, -0.22, 0.02], bw: 0 },
+    { name: '文艺', p: [0.28, 0.06, -0.17, -0.61, 0.34, -0.34, -0.33, 0.07, -0.63, -0.1], bw: 0.11 },
+    { name: '黑白艺术', p: [0.79, 0.72, -1, -1, -0.29, -0.01, 0.31, -0.07, -0.1, 0.07], bw: 0.6 },
+    { name: '电影感', p: [0.15, 0.19, -0.42, -0.88, -0.02, 0.08, 0.06, 0.07, -0.21, -0.02], bw: 0.18 }
   ];
+
 
   /* ---------- One Euro Filter（关键点平滑，抑制轮廓抖动） ---------- */
   function LowPass() { this.init = false; this.y = 0; }
@@ -600,6 +599,18 @@
     },
     setFilter: function (idx) { state.filterIdx = Math.max(0, Math.min(FILTERS.length - 1, +idx || 0)); },
     setFilterStrength: function (v) { state.filterStrength = Math.max(0, Math.min(100, +v || 0)); },
+    /* 调参：实时改写滤镜预设（renderGL 每帧读取，预览即所见）；getFilters 供导出全部参数 */
+    setFilterParam: function (idx, i, v) {
+      var f = FILTERS[Math.max(0, Math.min(FILTERS.length - 1, +idx || 0))];
+      if (f && i >= 0 && i < 10) f.p[i] = Math.max(-1, Math.min(1, +v || 0));
+    },
+    setFilterBw: function (idx, v) {
+      var f = FILTERS[Math.max(0, Math.min(FILTERS.length - 1, +idx || 0))];
+      if (f) f.bw = Math.max(0, Math.min(1, +v || 0));
+    },
+    getFilters: function () {
+      return FILTERS.map(function (f) { return { name: f.name, p: f.p.slice(), bw: f.bw || 0 }; });
+    },
     /* ---------- 艺术特效（Glyphbooth 三 pass，可与滤镜/瘦脸叠加） ---------- */
     get fxCount() { return FX_NAMES.length; },
     fxName: function (i) { return FX_NAMES[i] || ''; },

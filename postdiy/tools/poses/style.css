@@ -418,9 +418,10 @@ body.cat-page .cat-side { top: 14px; }
   box-shadow: 0 4px 16px rgba(0,0,0,.25);
 }
 .cam-slim:active { transform: scale(.95); }
-/* 滤镜按钮：与瘦脸对称放左下角 */
+/* 滤镜/特效按钮：与瘦脸右侧竖排（瘦脸最下，往上依次滤镜、特效） */
 #camFilter {right: 16px;left: auto;bottom: 159px;}
-/* 滤镜面板：左下弹出，横向胶囊 + 强度滑条 */
+#camFx {right: 16px;left: auto;bottom: 222px;}
+/* 滤镜/特效面板：左下弹出，标题栏可拖动 + 右上角圆形关闭 */
 .cam-filter-panel {
   position: absolute;
   left: 106px;
@@ -435,24 +436,67 @@ body.cat-page .cat-side { top: 14px; }
 }
 .cam-filter-panel.open { display: block; max-height: calc(100vh - 320px); overflow-y: auto; scrollbar-width: none; }
 .cam-filter-panel.open::-webkit-scrollbar { display: none; }
-/* 特效参数双列行（亮度+对比 / 扫描+颗粒 / 故障+闪白） */
-.cf-row { display: flex; gap: 14px; }
-.cf-row .cf-ctl { flex: 1; min-width: 0; }
-.cf-row .cf-ctl span { flex: 0 0 auto; }
-.cx-pal { margin-top: 12px; }
-/* 滤镜/特效双 Tab */
-.cf-tabs {display: flex;gap: 6px;margin-bottom: 13px;border-bottom: 1px solid #8a8a8a;}
-.cf-tab {
+.cf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.cf-title { color: #fff; font-size: 13px; font-weight: 600; letter-spacing: 2px; }
+.cf-close {
+  width: 26px;
   height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.4);
+  background: rgba(255,255,255,.12);
+  color: #fff;
+  font-size: 12px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* 特效面板：调色板固定顶部，参数滑杆一行一个、限高上下滚动 */
+.cx-pal { margin-top: 12px; }
+.cx-scroll {
+  max-height: min(38vh, 320px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.cx-scroll::-webkit-scrollbar { display: none; }
+.cx-scroll .cf-ctl { margin-top: 22px; }
+.cx-scroll .cf-ctl:first-child { margin-top: 14px; }
+/* 滤镜调参区：当前滤镜参数实时预览，「复制全部参数」导出整段 FILTERS 代码 */
+.cf-tune { margin-top: 14px; border-top: 1px solid rgba(255,255,255,.16); }
+.cf-tune-head { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.cf-tune-name { color: rgba(255,255,255,.85); font-size: 12px; letter-spacing: 1px; }
+.cf-mini {
+  height: 28px;
   padding: 0 14px;
-  border-radius: 8px 8px 0 0;
-  /* background: rgba(255,255,255,.10); */
-  color: rgba(255,255,255,.65);
+  border-radius: 14px;
+  background: rgba(255,255,255,.14);
+  color: #fff;
   font-size: 12px;
   letter-spacing: 1px;
-  border: 1px solid rgba(255,255,255,.16);
+  border: 1px solid rgba(255,255,255,.35);
 }
-.cf-tab.on { background: rgba(255,255,255,.22); color: #fff; border-color: rgba(255,255,255,.45); font-weight: 600; }
+#cfTuneSliders .cf-ctl { margin-top: 22px; }
+#cfTuneSliders .cf-ctl:first-child { margin-top: 14px; }
+.cf-export {
+  width: 100%;
+  margin-top: 12px;
+  padding: 8px;
+  background: rgba(0,0,0,.45);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: 8px;
+  font: 11px/1.5 Consolas, monospace;
+  resize: vertical;
+}
 .cf-list {
   display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px;
   -webkit-overflow-scrolling: touch; scrollbar-width: none;
@@ -901,7 +945,8 @@ body.bar-hide .cat-side > .side-item {
   .cam-slim {right: 12px;bottom: 119px;min-width: 35px;padding: 0 14px;font-size: 13px;}
   .cam-slim-panel {right: 80px;bottom: 123px;}
   #camFilter {right: 12px;left: auto;bottom: 187px;}
-  .cam-filter-panel {left: 6%;bottom: 248px;}
+  #camFx {right: 12px;left: auto;bottom: 255px;}
+  .cam-filter-panel {left: 6%;bottom: 316px;}
   .cs-ctl input[type=range] { width: 130px; }
   /* 移动端：返回主页固定在屏幕底部水平居中；上滑浏览隐藏，下滑回看浮现 */
   .side-home {
