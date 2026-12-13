@@ -34,7 +34,7 @@ button { font-family: inherit; border: none; background: none; cursor: pointer; 
 .topbar.hide { transform: translateY(-100%); }
 /* 分类页不显示顶栏：内容顶到最上，悬浮侧栏同步上移 */
 body.cat-page .topbar { display: none; }
-body.cat-page .cat-side { top: 14px; }
+body.cat-page .cat-side {bottom: 39px;}
 .topbar-inner {
   max-width: 1080px; margin: 0 auto; padding: 14px 20px;
   display: flex; align-items: center; justify-content: space-between; gap: 14px;
@@ -202,16 +202,22 @@ body.cat-page .cat-side { top: 14px; }
   display: flex; flex-direction: column; align-items: center; gap: 5px;
 }
 .vf-ic {
-  width: 40px; height: 40px; border-radius: 50%;
-  background: #fff; border: 1px solid #111; color: #111;
-  display: flex; align-items: center; justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #fff;
+  /* border: 1px solid #111; */
+  color: #111;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transition: background .2s, transform .2s var(--ease);
 }
 .v-fav:active .vf-ic { transform: scale(.88); }
-.vf-ic svg { width: 18px; height: 18px; fill: none; stroke: #111; stroke-width: 2; }
+.vf-ic svg {width: 20px;height: 20px;fill: none;stroke: #111;stroke-width: 2;}
 .v-fav.on .vf-ic { background: #111; }
 .v-fav.on .vf-ic svg { fill: #fff; stroke: #fff; }
-.vf-txt { font-size: 10px; color: #111; letter-spacing: 2px; line-height: 1; white-space: nowrap; }
+.vf-txt {font-size: 10px;color: #111;letter-spacing: 2px;margin-top: 5px;line-height: 1;white-space: nowrap;}
 /* 拍同款相机图标为填充型（iconfont 风格），不走描边 */
 #vCam .vf-ic svg { stroke: none; fill: #111; }
 
@@ -247,7 +253,7 @@ body.cat-page .cat-side { top: 14px; }
 .cam-ref {
   position: absolute;
   left: 20px;
-  bottom: 80px;
+  bottom: 88px;
   border: 2px solid #000000;
   width: 103px;
   height: auto;
@@ -351,8 +357,14 @@ body.cat-page .cat-side { top: 14px; }
 /* 九宫格贴取景框（矩形由 camLayout 控制） */
 .cam-grid { inset: auto; z-index: 2; }
 .cam-ratios {
-  position: absolute; top: 23px; left: 0; right: 0; z-index: 3;
-  display: flex; justify-content: center; gap: 8px;
+  position: absolute;
+  top: 42px;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
 }
 .cam-ratio {
   height: 28px; padding: 0 12px; border-radius: 14px;
@@ -364,7 +376,7 @@ body.cat-page .cat-side { top: 14px; }
 
 .cam-bottom {
   position: absolute;
-  left: 0;
+  left: -35px;
   right: 0;
   bottom: max(35px, env(safe-area-inset-bottom));
   z-index: 3;
@@ -380,10 +392,16 @@ body.cat-page .cat-side { top: 14px; }
 }
 .cam-nav:active { transform: scale(.92); }
 .cam-shot {
-  height: 52px; min-width: 122px; padding: 0 26px;
+  height: 52px;
+  min-width: 122px;
+  padding: 0 26px;
   border-radius: 26px;
-  background: #fff; color: #111;
-  font-size: 17px; font-weight: 700; letter-spacing: 2px;
+  background: #fff;
+  color: #111;
+  font-size: 17px;
+  margin-left: 26px;
+  font-weight: 700;
+  letter-spacing: 2px;
   box-shadow: 0 8px 24px rgba(255,255,255,.22);
 }
 .cam-shot:active { transform: scale(.95); }
@@ -410,7 +428,7 @@ body.cat-page .cat-side { top: 14px; }
   min-width: 68px;
   padding: 0 18px;
   border-radius: 22px;
-  background: rgb(0 0 0 / 26%);
+  background: rgb(0 0 0 / 63%);
   color: #ffffff;
   font-size: 14px;
   font-weight: 700;
@@ -426,12 +444,12 @@ body.cat-page .cat-side { top: 14px; }
 .cam-filter-panel {
   position: absolute;
   left: 50%;
-  top: 52%;
+  top: 61%;
   bottom: auto;
   z-index: 80;
   width: min(86vw, 440px);
   margin-left: calc(min(86vw, 440px) / -2); /* 水平居中（胶囊列表需溢出滚动，宽屏不能铺满） */
-  padding: 10px 12px 12px;
+  padding: 7px 12px 18px;
   background: rgba(20,20,20,.92);
   border: 1px solid rgba(255,255,255,.16);
   border-radius: 14px;
@@ -454,7 +472,7 @@ body.cat-page .cat-side { top: 14px; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
+  margin-bottom: 13px;
   cursor: move;
   touch-action: none;
   user-select: none;
@@ -481,6 +499,7 @@ body.cat-page .cat-side { top: 14px; }
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: none;
+  padding-top: 6px;
 }
 .cx-scroll::-webkit-scrollbar { display: none; }
 .cx-scroll .cf-ctl { margin-top: 22px; }
@@ -491,6 +510,7 @@ body.cat-page .cat-side { top: 14px; }
   border-top: 1px solid rgba(255,255,255,.16);
   flex: 1 1 auto;
   min-height: 0;
+  display: none;
   overflow-y: auto;
   scrollbar-width: none;
 }
@@ -682,7 +702,7 @@ img.thumb-broken {
 .cat-side {
   position: fixed;
   left: max(20px, calc((100vw - 1080px) / 2 + 20px));
-  top: 76px;
+  bottom: 76px;
   z-index: 60;
   width: 112px;
   display: flex;
@@ -832,18 +852,52 @@ body.bar-hide .cat-side > .side-item {
 .viewer-close:active .vc-x { transform: scale(.9); }
 .vc-x {
   width: 40px; height: 40px; border-radius: 50%;
-  background: #fff; color: #111; font-size: 17px;
-  border: 2px solid #111;
+  background: #fff; color: #111; font-size: 28px;
+  border: 1px solid #111;
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 4px 14px rgba(0,0,0,.14);
   transition: background .25s, transform .25s var(--ease);
 }
 .viewer-close:hover .vc-x { background: #f2f1ee; }
-.vc-txt { font-size: 10px; color: #111; letter-spacing: 1px; line-height: 1; white-space: nowrap; }
+.vc-txt {font-size: 10px;color: #111;letter-spacing: 1px;line-height: 1;white-space: nowrap;margin-top: 5px;}
 /* 对照拍摄：红底白图标 */
-#vCam .vf-ic {background: #dc0007;border-color: #8e0206;}
-#vCam .vf-ic svg { stroke: none; fill: #fff; }
-#vCam .vf-txt {color: #ca0006;}
+#vCam .vf-ic {background: #000000;border-color: #ffffff;}
+#vCam .vf-ic svg {stroke: none;fill: #fff;height: 25px;width: 25px;}
+#vCam .vf-txt {color: #000000;}
+/* 对照拍摄按钮：柔和脉冲引导点击——主体呼吸（缩放+阴影 2.8s）+ 双层涟漪向外扩散 */
+@keyframes vfBreathe {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(17,17,17,0); }
+  50%      { transform: scale(1.07); box-shadow: 0 3px 14px rgba(17,17,17,.18); }
+}
+@keyframes vfBreatheDark { /* 相机取景深色环境：阴影换白色系 */
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,255,255,0); }
+  50%      { transform: scale(1.07); box-shadow: 0 3px 14px rgba(255,255,255,.22); }
+}
+@keyframes vfRipple {
+  0%   { transform: scale(1); opacity: .32; }
+  70%  { opacity: .12; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+#vCam .vf-ic { position: relative; animation: vfBreathe 2.8s ease-in-out infinite; }
+#vCam .vf-ic::before,
+#vCam .vf-ic::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 1.5px solid rgb(17 17 17 / 71%);       /* 列表白底：深色涟漪 */
+  animation: vfRipple 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+#vCam .vf-ic::after { animation-delay: 1.4s; } /* 错开半周期，涟漪层层递进 */
+body.cam-open #vCam .vf-ic { animation-name: vfBreatheDark; }
+body.cam-open #vCam .vf-ic::before,
+body.cam-open #vCam .vf-ic::after { border-color: rgba(255,255,255,.4); }
+#vCam:active .vf-ic { animation: none; transform: scale(.88); } /* 按压反馈仍保留 */
+@media (prefers-reduced-motion: reduce) {
+  #vCam .vf-ic, #vCam .vf-ic::before, #vCam .vf-ic::after { animation: none; }
+  #vCam .vf-ic::before, #vCam .vf-ic::after { opacity: 0; }
+}
 /* 收藏爱心贴在当前大图右上角 */
 .vc-imgbox .v-fav { position: absolute; top: 10px; right: 10px; z-index: 3; padding: 0; }
 .v3d-wrap {
@@ -854,7 +908,7 @@ body.bar-hide .cat-side > .side-item {
 .v-card {
   position: absolute;
   left: 50%;
-  top: 50%;
+  top: 55%;
   width: fit-content; /* 卡片宽度贴合图片实际宽度：竖图不再两侧留白 */
   max-width: 84vw;
   background: #000000;
@@ -875,7 +929,7 @@ body.bar-hide .cat-side > .side-item {
   background: #f6f5f2; border-radius: 0; pointer-events: none; -webkit-user-drag: none;
   border: 2px solid #141414; /* 照片黑色描边 */
 }
-.v-card .vc-name {
+.v-card .vc-name { display: none;
   margin-top: 8px; font-size: 13px; color: var(--ink-2); text-align: center;
   letter-spacing: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
@@ -892,14 +946,14 @@ body.bar-hide .cat-side > .side-item {
   background: #ffffff;
   color: #000000;
   font-size: 14px;
-  border: 1px solid #000;
+  border: 1px solid #ccc;
   letter-spacing: 2px;
   transition: background .25s, transform .25s var(--ease), opacity .25s;
 }
 .v-btn:hover { background: #ffffff; transform: translateY(-1px); }
 .v-btn:active { transform: scale(.96); }
 .v-btn.dim { opacity: .25; pointer-events: none; }
-.v-btn.v-auto { background: #fff; color: #111; border: 1px solid #111; }
+.v-btn.v-auto {background: #fff;color: #111;border: 1px solid #ccc;}
 .v-btn.v-auto.on { background: #111; color: #fff; }
 .viewer-bottom { padding: 2px 18px max(16px, env(safe-area-inset-bottom)); text-align: center; z-index: 5; }
 .viewer-bottom .v-desc { font-size: 13px; color: var(--ink-3); margin-top: 4px; }
@@ -956,7 +1010,7 @@ body.bar-hide .cat-side > .side-item {
   .sc-tag {font-size: 16px;}
   .sc-sub { font-size: 11px; }
   .cat-layout { gap: 10px; }
-  .cat-side {left: 12px;top: 65px;width: 96px;/* padding: 6px; */gap: 4px;max-height: calc(100vh - 76px);}
+  .cat-side {left: 12px;bottom: 65px;width: 96px;/* padding: 6px; */gap: 4px;max-height: calc(100vh - 76px);}
   .side-item {padding: 0px 4px;font-size: 11px;gap: 5px;}
   .side-item.active { font-size: 12.5px; }
   .side-item.active .si-name { font-size: 14px; }
@@ -979,7 +1033,7 @@ body.bar-hide .cat-side > .side-item {
   .side-home {
     position: fixed;
     left: 50%;
-    bottom: max(68px, env(safe-area-inset-bottom));
+    bottom: max(35px, env(safe-area-inset-bottom));
     transform: translateX(-50%);
     height: 35px;
     padding: 0 20px;

@@ -1123,6 +1123,7 @@
     if (window.CamBeauty && CamBeauty.resetLooks) CamBeauty.resetLooks();
     levelAuto(); // 水平仪默认开启（无陀螺仪/未授权则静默跳过）
     camEl.classList.add('open');
+    document.body.classList.add('cam-open'); // 取景环境：脉冲涟漪切换为白色系
     cam.on = true;
     camLayout();
     camStart(cam.facing);
@@ -1136,6 +1137,7 @@
     camStopStream();
     camVideo.srcObject = null;
     camEl.classList.remove('open', 'cam-error', 'gl-on');
+    document.body.classList.remove('cam-open');
     if (window.CamBeauty) CamBeauty.stop();
     $('camSlimPanel').classList.remove('open');
     $('camFilterPanel').classList.remove('open');
