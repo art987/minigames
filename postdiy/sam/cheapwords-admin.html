@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>平替关键词管理</title>
+    <!-- 统一后台认证与导航 -->
+    <link rel="stylesheet" href="../admin.css">
+    <script src="../admin-auth.js"></script>
+    <script src="../admin-nav.js"></script>
+    <style>
+        body { background: #f5f6fa; }
+        .cfg-wrap { max-width: 860px; margin: 0 auto; padding: 20px 16px 60px; }
+        .cfg-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+        .cfg-toolbar h2 { margin: 0; font-size: 20px; color: #333; }
+        .cfg-toolbar .cfg-sub { font-size: 13px; color: #999; }
+        .cfg-card {
+            background: #fff; border: 1px solid #eee; border-radius: 12px;
+            padding: 18px 20px; margin-bottom: 14px;
+        }
+        .cfg-card h3 { font-size: 15px; margin: 0 0 12px; color: #b41408; }
+        .cfg-card label { display: block; font-size: 13px; color: #666; margin: 12px 0 6px; }
+        .cfg-card label:first-of-type { margin-top: 0; }
+        .cfg-card input[type="text"],
+        .cfg-card input[type="number"] {
+            width: 100%; box-sizing: border-box; border: 1px solid #ddd; border-radius: 8px;
+            padding: 10px 12px; font-size: 14px; outline: none; background: #fafafa; font-family: inherit;
+        }
+        .cfg-card input:focus { border-color: #b41408; background: #fff; }
+        .cfg-card select,
+        .cfg-card textarea {
+            width: 100%; box-sizing: border-box; border: 1px solid #ddd; border-radius: 8px;
+            padding: 10px 12px; font-size: 14px; outline: none; background: #fafafa; font-family: inherit;
+        }
+        .cfg-card select:focus, .cfg-card textarea:focus { border-color: #b41408; background: #fff; }
+        .cfg-card textarea { resize: vertical; min-height: 64px; line-height: 1.6; }
+        .cfg-hint { font-size: 12px; color: #999; margin-top: 10px; line-height: 1.7; }
+        /* 分类行 / 风险等级行 */
+        .cat-row, .risk-row { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 10px; }
+        .cat-row .f1 { flex: 1; min-width: 0; }
+        .cat-row .f2 { flex: 2; min-width: 0; }
+        .risk-row .f1 { flex: 1; min-width: 0; }
+        .risk-row .f2 { flex: 1; min-width: 0; }
+        .row-del-inline {
+            flex-shrink: 0; border: 1px solid #e2b1ad; background: #fff; color: #c0392b;
+            border-radius: 6px; font-size: 12px; padding: 8px 10px; cursor: pointer;
+        }
+        .row-del-inline:active { background: #fdeaea; }
+        /* 词条行 */
+        .entry-row { border: 1px solid #eee; border-radius: 10px; padding: 14px 14px 6px; margin-bottom: 12px; background: #fcfcfc; position: relative; }
+        .entry-row .entry-del { position: absolute; top: 10px; right: 10px; border: 1px solid #e2b1ad; background: #fff; color: #c0392b; border-radius: 6px; font-size: 12px; padding: 4px 10px; cursor: pointer; }
+        .entry-row .entry-del:active { background: #fdeaea; }
+        .e-grid { display: grid; grid-template-columns: 1fr 170px; gap: 0 12px; }
+        .e-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+        .e-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 12px; }
+        @media (max-width: 640px) {
+            .e-grid, .e-grid2, .e-grid3 { grid-template-columns: 1fr; }
+        }
+        /* 标签 checkbox 组 */
+        .e-tags { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 4px 0 2px; }
+        .e-tags label { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: #333; margin: 0 !important; cursor: pointer; }
+        .e-tags input { width: 16px; height: 16px; accent-color: #b41408; }
+        .e-tags-empty { font-size: 12px; color: #999; }
+        .cfg-btns { display: flex; gap: 12px; margin-top: 18px; }
+        .cfg-btns button {
+            flex: 1; height: 44px; border: none; border-radius: 22px;
+            font-size: 15px; cursor: pointer;
+        }
+        .cfg-btn-save { background: linear-gradient(135deg, #b41408, #da4b40); color: #fff; }
+        .cfg-btn-load { background: #fff; color: #555; border: 1px solid #ddd; }
+        .cfg-btn-add { background: #fff; color: #b41408; border: 1px dashed #b41408; width: 100%; height: 40px; border-radius: 10px; cursor: pointer; font-size: 14px; }
+        .cfg-btn-add:active { background: #fdf3f2; }
+        .cfg-btn-import { background: #fff; color: #b41408; border: 1px solid #b41408; height: 40px; border-radius: 10px; cursor: pointer; font-size: 14px; padding: 0 20px; margin-top: 10px; }
+        .cfg-btn-import:active { background: #fdf3f2; }
+        .cfg-btns button:active { opacity: 0.85; }
+        .cfg-btns button:disabled { opacity: 0.5; cursor: default; }
+        .cfg-msg { margin-top: 14px; font-size: 13px; display: none; padding: 10px 12px; border-radius: 8px; line-height: 1.6; }
+        .cfg-msg.ok { display: block; background: #e8f7ee; color: #0a7d43; }
+        .cfg-msg.err { display: block; background: #fdeaea; color: #c0392b; }
+    </style>
+</head>
+<body>
+    <div class="manage-content">
+        <div class="cfg-wrap">
+            <div class="cfg-toolbar">
+                <h2>平替关键词管理</h2>
+                <span class="cfg-sub">保存后小程序端重新进入「平替关键词」页面即生效（云端配置优先于打包内置数据）</span>
+            </div>
+
+            <div class="cfg-card">
+                <h3>分类与子类</h3>
+                <div id="catList"></div>
+                <button class="cfg-btn-add" id="btnAddCat">＋ 添加分类</button>
+                <div class="cfg-hint">子类用逗号分隔（中英文逗号均可），顺序即小程序端分类内小节的展示顺序。</div>
+            </div>
+
+            <div class="cfg-card">
+                <h3>标签选项</h3>
+                <textarea id="tagOptions" rows="4" placeholder="产业带直采&#10;代工厂白牌"></textarea>
+                <div class="cfg-hint">每行一个标签，保存后作为词条「标签」勾选框的选项来源。</div>
+            </div>
+
+            <div class="cfg-card">
+                <h3>风险等级</h3>
+                <div id="riskList"></div>
+                <button class="cfg-btn-add" id="btnAddRisk">＋ 添加风险等级</button>
+                <div class="cfg-hint">key 为英文标识（如 recommended / caution / advanced / not_recommended），label 为展示文案（可含 emoji）。词条保存时按 key 自动取 label 作为 risk_label，无需单独填写。</div>
+            </div>
+
+            <div class="cfg-card">
+                <h3>词条列表</h3>
+                <div id="entryList"></div>
+                <button class="cfg-btn-add" id="btnAddEntry">＋ 添加词条</button>
+                <div class="cfg-hint">
+                    字段说明：<br>
+                    · 分类 / 子类 / 标签 / 风险的选项分别来自上方「分类与子类」「标签选项」「风险等级」卡片（新增词条行时刷新；改了上方配置后，重新添加行即可拿到最新选项）；<br>
+                    · 平替关键词：多个用逗号分隔，每个都会在小程序端渲染为可点击复制的胶囊；<br>
+                    · risk 为 not_recommended 的词条，小程序端置灰禁用复制（仅作避雷存档）；<br>
+                    · dup_group：相同平替关键词的去重组标记，可留空。
+                </div>
+            </div>
+
+            <div class="cfg-card">
+                <h3>导入初始 JSON</h3>
+                <textarea id="importArea" rows="6" placeholder='粘贴完整的词条 JSON（含 schema_version / categories / tag_options / risk_levels / entries）'></textarea>
+                <button class="cfg-btn-import" id="btnImport">导入</button>
+                <div class="cfg-hint">解析成功后填充整个表单（分类 / 标签 / 风险 / 词条全部覆盖），再点击「保存配置」写入云端。</div>
+            </div>
+
+            <div class="cfg-btns">
+                <button class="cfg-btn-load" id="btnLoad">读取当前配置</button>
+                <button class="cfg-btn-save" id="btnSave">保存配置</button>
+            </div>
+            <div class="cfg-msg" id="msg"></div>
+        </div>
+    </div>
+
+    <script>
+        var API_BASE = 'https://api.peacelove.top';
+        var DEFAULT_NOTE = 'price_note 为素材提及的价格，仅作参考，实际以平台实时价为准';
+        var DEFAULT_TITLE = '平替关键词词条数据';
+
+        var $ = function (id) { return document.getElementById(id); };
+        var msgTimer = null;
+        // 页面载入时读到的最新完整配置（保存时与本次改动合并，避免覆盖其它栏目字段）
+        var latestConfig = {};
+        // 从云端/导入得到的 schema_version 与 note（保存时沿用；云端无配置时用默认值）
+        var currentSchema = '';
+        var currentNote = '';
+
+        function showMsg(text, ok) {
+            var el = $('msg');
+            el.className = 'cfg-msg ' + (ok ? 'ok' : 'err');
+            el.textContent = text;
+            clearTimeout(msgTimer);
+            if (ok) msgTimer = setTimeout(function () { el.className = 'cfg-msg'; }, 4000);
+        }
+
+        // 统一后台登录态（admin-auth.js 登录成功后写入），保存配置时作为鉴权凭据
+        function getAdminCreds() {
+            try {
+                return {
+                    adminUserId: localStorage.getItem('postdiy_admin_user_id') || '',
+                    adminPassword: localStorage.getItem('postdiy_admin_password') || ''
+                };
+            } catch (e) { return { adminUserId: '', adminPassword: '' }; }
+        }
+
+        function post(name, data) {
+            return fetch(API_BASE + '/' + name, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data || {})
+            }).then(function (r) { return r.json(); });
+        }
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        // 按中英文逗号拆分为去空数组
+        function splitList(s) {
+            var parts = String(s == null ? '' : s).split(/[,,]/);
+            var out = [];
+            for (var i = 0; i < parts.length; i++) {
+                var t = parts[i].trim();
+                if (t) out.push(t);
+            }
+            return out;
+        }
+
+        // 按行拆分标签选项（每行一个）
+        function splitLines(s) {
+            var parts = String(s == null ? '' : s).split(/\n/);
+            var out = [];
+            for (var i = 0; i < parts.length; i++) {
+                var t = parts[i].trim();
+                if (t) out.push(t);
+            }
+            return out;
+        }
+
+        /* ---------- 分类与子类 ---------- */
+
+        function addCatRow(cat) {
+            var c = cat || { name: '', sub: [] };
+            var row = document.createElement('div');
+            row.className = 'cat-row';
+            row.innerHTML =
+                '<div class="f1"><label>分类名</label><input type="text" class="c-name" maxlength="20" placeholder="如：厨房餐厨" value="' + esc(c.name) + '" /></div>' +
+                '<div class="f2"><label>子类（逗号分隔）</label><input type="text" class="c-subs" maxlength="300" placeholder="收纳扩容,锅具刀具菜板" value="' + esc((c.sub || []).join(',')) + '" /></div>' +
+                '<button type="button" class="row-del-inline">删除</button>';
+            row.querySelector('.row-del-inline').addEventListener('click', function () { row.remove(); });
+            $('catList').appendChild(row);
+        }
+
+        function getCats() {
+            var rows = document.querySelectorAll('#catList .cat-row');
+            var cats = [];
+            for (var i = 0; i < rows.length; i++) {
+                var name = rows[i].querySelector('.c-name').value.trim();
+                if (!name) continue;
+                cats.push({ name: name, sub: splitList(rows[i].querySelector('.c-subs').value) });
+            }
+            return cats;
+        }
+
+        /* ---------- 标签选项 ---------- */
+
+        function getTagOptions() {
+            return splitLines($('tagOptions').value);
+        }
+
+        /* ---------- 风险等级 ---------- */
+
+        function addRiskRow(risk) {
+            var r = risk || { key: '', label: '' };
+            var row = document.createElement('div');
+            row.className = 'risk-row';
+            row.innerHTML =
+                '<div class="f1"><label>key（英文标识）</label><input type="text" class="r-key" maxlength="40" placeholder="如：recommended" value="' + esc(r.key) + '" /></div>' +
+                '<div class="f2"><label>label（emoji+文字）</label><input type="text" class="r-label" maxlength="40" placeholder="如：✅ 推荐" value="' + esc(r.label) + '" /></div>' +
+                '<button type="button" class="row-del-inline">删除</button>';
+            row.querySelector('.row-del-inline').addEventListener('click', function () { row.remove(); });
+            $('riskList').appendChild(row);
+        }
+
+        function getRiskLevels() {
+            var rows = document.querySelectorAll('#riskList .risk-row');
+            var levels = [];
+            for (var i = 0; i < rows.length; i++) {
+                var key = rows[i].querySelector('.r-key').value.trim();
+                if (!key) continue;
+                levels.push({ key: key, label: rows[i].querySelector('.r-label').value.trim() || key });
+            }
+            return levels;
+        }
+
+        /* ---------- 词条行（下拉/勾选选项实时读取上方卡片内容） ---------- */
+
+        function fillCatSelect(sel, selected) {
+            var cats = getCats();
+            sel.innerHTML = '';
+            var blank = document.createElement('option');
+            blank.value = '';
+            blank.textContent = '（未分类）';
+            sel.appendChild(blank);
+            var found = false;
+            cats.forEach(function (c) {
+                var o = document.createElement('option');
+                o.value = c.name;
+                o.textContent = c.name;
+                sel.appendChild(o);
+                if (c.name === selected) found = true;
+            });
+            // 已选分类不在当前分类列表时也保留（避免读取旧配置时丢数据）
+            if (selected && !found) {
+                var o = document.createElement('option');
+                o.value = selected;
+                o.textContent = selected + '（已不在分类列表）';
+                sel.appendChild(o);
+            }
+            sel.value = selected || '';
+        }
+
+        function fillSubSelect(sel, catName, selected) {
+            var subs = [];
+            var cats = getCats();
+            for (var i = 0; i < cats.length; i++) {
+                if (cats[i].name === catName) { subs = cats[i].sub; break; }
+            }
+            sel.innerHTML = '';
+            var blank = document.createElement('option');
+            blank.value = '';
+            blank.textContent = '（未指定子类）';
+            sel.appendChild(blank);
+            var found = false;
+            subs.forEach(function (s) {
+                var o = document.createElement('option');
+                o.value = s;
+                o.textContent = s;
+                sel.appendChild(o);
+                if (s === selected) found = true;
+            });
+            if (selected && !found) {
+                var o = document.createElement('option');
+                o.value = selected;
+                o.textContent = selected + '（已不在子类列表）';
+                sel.appendChild(o);
+            }
+            sel.value = selected || '';
+        }
+
+        function fillRiskSelect(sel, selected) {
+            var levels = getRiskLevels();
+            sel.innerHTML = '';
+            var blank = document.createElement('option');
+            blank.value = '';
+            blank.textContent = levels.length ? '（未指定风险）' : '（先在上方配置风险等级）';
+            sel.appendChild(blank);
+            var found = false;
+            levels.forEach(function (r) {
+                var o = document.createElement('option');
+                o.value = r.key;
+                o.textContent = r.label === r.key ? r.key : r.label + '（' + r.key + '）';
+                sel.appendChild(o);
+                if (r.key === selected) found = true;
+            });
+            if (selected && !found) {
+                var o = document.createElement('option');
+                o.value = selected;
+                o.textContent = selected + '（已不在风险等级列表）';
+                sel.appendChild(o);
+            }
+            sel.value = selected || '';
+        }
+
+        function fillTagChecks(container, selectedTags) {
+            var options = getTagOptions();
+            container.innerHTML = '';
+            if (!options.length) {
+                var hint = document.createElement('span');
+                hint.className = 'e-tags-empty';
+                hint.textContent = '（先在上方「标签选项」填写标签）';
+                container.appendChild(hint);
+                return;
+            }
+            options.forEach(function (t) {
+                var label = document.createElement('label');
+                var input = document.createElement('input');
+                input.type = 'checkbox';
+                input.value = t;
+                input.checked = (selectedTags || []).indexOf(t) >= 0;
+                label.appendChild(input);
+                label.appendChild(document.createTextNode(t));
+                container.appendChild(label);
+            });
+        }
+
+        function addEntryRow(entry) {
+            var e = entry || {};
+            var row = document.createElement('div');
+            row.className = 'entry-row';
+            row.setAttribute('data-entry-id', e.id || '');
+            row.innerHTML =
+                '<button type="button" class="entry-del">删除</button>' +
+                '<div class="e-grid">' +
+                    '<div><label>原标题（想买的贵货）</label><input type="text" class="e-original" maxlength="60" placeholder="如：电脑椅" value="' + esc(e.original) + '" /></div>' +
+                    '<div><label>参考价 price_note（可空）</label><input type="text" class="e-price" maxlength="40" placeholder="如：入门款几块钱起" value="' + esc(e.price_note) + '" /></div>' +
+                '</div>' +
+                '<div class="e-grid3">' +
+                    '<div><label>分类</label><select class="e-cat"></select></div>' +
+                    '<div><label>子类</label><select class="e-sub"></select></div>' +
+                    '<div><label>风险等级</label><select class="e-risk"></select></div>' +
+                '</div>' +
+                '<div><label>平替关键词（多个用逗号分隔）</label><input type="text" class="e-subs" maxlength="200" placeholder="可伸缩水槽挡板,滑轨挂钩" value="' + esc((e.substitutes || []).join(',')) + '" /></div>' +
+                '<div><label>标签（勾选）</label><div class="e-tags"></div></div>' +
+                '<div class="e-grid2">' +
+                    '<div><label>购买提示 tip</label><textarea class="e-tip" rows="3" placeholder="选购前的注意事项">' + esc(e.tip) + '</textarea></div>' +
+                    '<div><label>平替逻辑 logic</label><textarea class="e-logic" rows="3" placeholder="为什么能平替">' + esc(e.logic) + '</textarea></div>' +
+                '</div>' +
+                '<div class="e-grid">' +
+                    '<div><label>去重组 dup_group（可空）</label><input type="text" class="e-dup" maxlength="40" placeholder="相同平替关键词的分组标记" value="' + esc(e.dup_group == null ? '' : e.dup_group) + '" /></div>' +
+                '</div>';
+            row.querySelector('.entry-del').addEventListener('click', function () { row.remove(); });
+
+            var catSel = row.querySelector('.e-cat');
+            var subSel = row.querySelector('.e-sub');
+            // 切换分类时联动刷新子类下拉
+            catSel.addEventListener('change', function () { fillSubSelect(subSel, catSel.value, ''); });
+            fillCatSelect(catSel, e.category || '');
+            fillSubSelect(subSel, e.category || '', e.subcategory || '');
+            fillRiskSelect(row.querySelector('.e-risk'), e.risk || '');
+            fillTagChecks(row.querySelector('.e-tags'), e.tags || []);
+            $('entryList').appendChild(row);
+        }
+
+        $('btnAddCat').addEventListener('click', function () { addCatRow(); });
+        $('btnAddRisk').addEventListener('click', function () { addRiskRow(); });
+        $('btnAddEntry').addEventListener('click', function () { addEntryRow(); });
+
+        /* ---------- 导入 / 读取 / 填充 / 保存 ---------- */
+
+        function fillForm(sub) {
+            $('catList').innerHTML = '';
+            $('riskList').innerHTML = '';
+            $('entryList').innerHTML = '';
+            currentSchema = (sub && sub.schema_version) || '1.0';
+            currentNote = (sub && sub.note) || '';
+            var cats = sub && Array.isArray(sub.categories) ? sub.categories : [];
+            cats.forEach(function (c) { addCatRow(c); });
+            if (!cats.length) addCatRow();
+            $('tagOptions').value = sub && Array.isArray(sub.tag_options) ? sub.tag_options.join('\n') : '';
+            var risks = sub && Array.isArray(sub.risk_levels) ? sub.risk_levels : [];
+            risks.forEach(function (r) { addRiskRow(r); });
+            if (!risks.length) addRiskRow();
+            var entries = sub && Array.isArray(sub.entries) ? sub.entries : [];
+            entries.forEach(function (e) { addEntryRow(e); });
+            if (!entries.length) addEntryRow();
+        }
+
+        $('btnImport').addEventListener('click', function () {
+            var text = $('importArea').value.trim();
+            if (!text) { showMsg('请先粘贴完整的词条 JSON', false); return; }
+            var obj;
+            try {
+                obj = JSON.parse(text);
+            } catch (e) {
+                showMsg('JSON 解析失败：' + e.message, false);
+                return;
+            }
+            if (!obj || !Array.isArray(obj.categories) || !Array.isArray(obj.entries) || !obj.entries.length) {
+                showMsg('JSON 结构不符合要求（需要非空 categories 与 entries 数组）', false);
+                return;
+            }
+            fillForm(obj);
+            showMsg('导入成功：' + obj.categories.length + ' 个分类 / ' + obj.entries.length + ' 个词条，请检查后点击「保存配置」写入云端', true);
+        });
+
+        $('btnLoad').addEventListener('click', function () {
+            var btn = $('btnLoad');
+            btn.disabled = true;
+            btn.textContent = '读取中...';
+            post('get-app-config', {})
+                .then(function (res) {
+                    if (res.success && res.data) {
+                        latestConfig = res.data;
+                        var sub = res.data.subKeywords;
+                        if (sub && Array.isArray(sub.entries) && sub.entries.length) {
+                            fillForm(sub);
+                            showMsg('配置读取成功：' + sub.entries.length + ' 个词条', true);
+                        } else {
+                            fillForm(null);
+                            showMsg('云端暂无平替关键词配置（subKeywords 为空），可先用「导入初始 JSON」灌入初始数据', false);
+                        }
+                    } else {
+                        showMsg(res.message || '读取失败', false);
+                    }
+                })
+                .catch(function () { showMsg('网络异常，读取失败', false); })
+                .finally(function () {
+                    btn.disabled = false;
+                    btn.textContent = '读取当前配置';
+                });
+        });
+
+        $('btnSave').addEventListener('click', function () {
+            var creds = getAdminCreds();
+            if (!creds.adminUserId || !creds.adminPassword) {
+                showMsg('登录状态已失效，请刷新页面重新登录后台', false);
+                return;
+            }
+            var cats = getCats();
+            if (!cats.length) { showMsg('请至少配置一个分类（分类名不能为空）', false); return; }
+            var tagOptions = getTagOptions();
+            var riskLevels = getRiskLevels();
+            if (!riskLevels.length) { showMsg('请至少配置一个风险等级（key 不能为空）', false); return; }
+
+            var rows = document.querySelectorAll('#entryList .entry-row');
+            var entries = [];
+            for (var i = 0; i < rows.length; i++) {
+                var r = rows[i];
+                var original = r.querySelector('.e-original').value.trim();
+                var subs = splitList(r.querySelector('.e-subs').value);
+                if (!original) { showMsg('第 ' + (i + 1) + ' 个词条缺少原标题', false); return; }
+                if (!subs.length) { showMsg('第 ' + (i + 1) + ' 个词条「' + original + '」缺少平替关键词', false); return; }
+                var risk = r.querySelector('.e-risk').value;
+                var riskLabel = '';
+                for (var j = 0; j < riskLevels.length; j++) {
+                    if (riskLevels[j].key === risk) { riskLabel = riskLevels[j].label; break; }
+                }
+                // 收集勾选的标签
+                var checks = r.querySelectorAll('.e-tags input:checked');
+                var tags = [];
+                for (var k = 0; k < checks.length; k++) tags.push(checks[k].value);
+                entries.push({
+                    id: r.getAttribute('data-entry-id') || 'entry_' + Date.now() + '_' + i,
+                    original: original,
+                    substitutes: subs,
+                    category: r.querySelector('.e-cat').value,
+                    subcategory: r.querySelector('.e-sub').value,
+                    tags: tags,
+                    risk: risk,
+                    risk_label: riskLabel,
+                    price_note: r.querySelector('.e-price').value.trim(),
+                    tip: r.querySelector('.e-tip').value.trim(),
+                    logic: r.querySelector('.e-logic').value.trim(),
+                    dup_group: r.querySelector('.e-dup').value.trim() || null
+                });
+            }
+            if (!entries.length) { showMsg('请至少添加一个词条', false); return; }
+
+            // 完整 CheapWordData：risk_label 按 key 从风险等级取 label，title 固定，note 沿用已有或默认文案
+            var data = {
+                schema_version: currentSchema || '1.0',
+                title: DEFAULT_TITLE,
+                note: currentNote || DEFAULT_NOTE,
+                categories: cats,
+                tag_options: tagOptions,
+                risk_levels: riskLevels,
+                entries: entries
+            };
+            // 合并保存：以最新配置为底，仅覆盖 subKeywords 字段，避免抹掉运营配置等其它栏目
+            var merged = Object.assign({}, latestConfig, { subKeywords: data });
+            var btn = $('btnSave');
+            btn.disabled = true;
+            btn.textContent = '保存中...';
+            post('save-app-config', {
+                adminUserId: creds.adminUserId,
+                adminPassword: creds.adminPassword,
+                config: merged
+            })
+                .then(function (res) {
+                    if (res.success) {
+                        latestConfig = res.data || merged;
+                        showMsg('保存成功，小程序端重新进入「平替关键词」页面即生效（云端优先于内置数据）', true);
+                    } else {
+                        showMsg(res.message || '保存失败', false);
+                    }
+                })
+                .catch(function () { showMsg('网络异常，保存失败', false); })
+                .finally(function () {
+                    btn.disabled = false;
+                    btn.textContent = '保存配置';
+                });
+        });
+
+        // 进入页面自动读取一次
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function () { $('btnLoad').click(); });
+        } else {
+            $('btnLoad').click();
+        }
+    </script>
+</body>
+</html>

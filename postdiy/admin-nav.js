@@ -58,6 +58,13 @@
       description: '小程序「小口袋」工具卡片配置与上下架'
     },
     {
+      id: 'cheapwords-admin',
+      name: '平替关键词',
+      icon: 'search',
+      href: 'cheapwords-admin.html',
+      description: '平价关键词词条分类与内容管理'
+    },
+    {
       id: 'news-admin',
       name: '消息资讯',
       icon: 'news',
