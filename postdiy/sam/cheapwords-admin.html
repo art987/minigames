@@ -36,6 +36,60 @@
         .cfg-card select:focus, .cfg-card textarea:focus { border-color: #b41408; background: #fff; }
         .cfg-card textarea { resize: vertical; min-height: 64px; line-height: 1.6; }
         .cfg-hint { font-size: 12px; color: #999; margin-top: 10px; line-height: 1.7; }
+        /* Tab 导航 */
+        .cfg-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+        .cfg-tab-btn {
+            border: 1px solid #ddd; background: #fff; color: #555;
+            border-radius: 20px; padding: 9px 18px; font-size: 14px; cursor: pointer;
+        }
+        .cfg-tab-btn:active { background: #f3f3f3; }
+        .cfg-tab-btn.active {
+            background: linear-gradient(135deg, #b41408, #da4b40); border-color: transparent; color: #fff;
+        }
+        .cfg-tab-panel { display: none; }
+        .cfg-tab-panel.active { display: block; }
+        /* 筛选栏 */
+        .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .filter-bar select, .filter-bar input[type="text"] {
+            width: auto; border: 1px solid #ddd; border-radius: 8px; padding: 8px 10px;
+            font-size: 13px; background: #fafafa; outline: none; font-family: inherit;
+        }
+        .filter-bar select:focus, .filter-bar input[type="text"]:focus { border-color: #b41408; background: #fff; }
+        .filter-bar .f-kw { flex: 1; min-width: 180px; }
+        .filter-bar button {
+            border: 1px solid #ddd; background: #fff; color: #555; border-radius: 8px;
+            padding: 8px 12px; font-size: 13px; cursor: pointer; flex-shrink: 0;
+        }
+        .filter-bar button:active { background: #f3f3f3; }
+        /* 批量工具栏 */
+        .batch-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+        .batch-bar button {
+            border: 1px solid #ddd; background: #fff; color: #555; border-radius: 8px;
+            padding: 8px 14px; font-size: 13px; cursor: pointer;
+        }
+        .batch-bar button:active { background: #f3f3f3; }
+        #btnBatchDel { color: #c0392b; border-color: #e2b1ad; }
+        #btnBatchDel:active { background: #fdeaea; }
+        #btnAddEntry { color: #b41408; border: 1px dashed #b41408; }
+        #btnAddEntry:active { background: #fdf3f2; }
+        .count-info { margin-left: auto; font-size: 12px; color: #999; }
+        /* 词条列表：行多时可滚动 */
+        #entryList { max-height: 60vh; overflow: auto; padding-right: 4px; }
+        /* 词条行 */
+        .entry-row { border: 1px solid #eee; border-radius: 10px; padding: 10px 12px 8px; margin-bottom: 10px; background: #fcfcfc; }
+        .entry-head { display: flex; align-items: center; justify-content: space-between; }
+        .entry-head .e-check { width: 16px; height: 16px; accent-color: #b41408; cursor: pointer; flex-shrink: 0; }
+        .entry-row .entry-del { border: 1px solid #e2b1ad; background: #fff; color: #c0392b; border-radius: 6px; font-size: 12px; padding: 4px 10px; cursor: pointer; }
+        .entry-row .entry-del:active { background: #fdeaea; }
+        .entry-row label { margin: 8px 0 4px; }
+        .entry-row textarea { min-height: 40px; }
+        .e-grid-main { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) 150px; gap: 0 10px; }
+        .e-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+        .e-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 10px; }
+        .e-grid-dup { display: grid; grid-template-columns: 220px; }
+        @media (max-width: 720px) {
+            .e-grid-main, .e-grid2, .e-grid3, .e-grid-dup { grid-template-columns: 1fr; }
+        }
         /* 分类行 / 风险等级行 */
         .cat-row, .risk-row { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 10px; }
         .cat-row .f1 { flex: 1; min-width: 0; }
@@ -47,16 +101,6 @@
             border-radius: 6px; font-size: 12px; padding: 8px 10px; cursor: pointer;
         }
         .row-del-inline:active { background: #fdeaea; }
-        /* 词条行 */
-        .entry-row { border: 1px solid #eee; border-radius: 10px; padding: 14px 14px 6px; margin-bottom: 12px; background: #fcfcfc; position: relative; }
-        .entry-row .entry-del { position: absolute; top: 10px; right: 10px; border: 1px solid #e2b1ad; background: #fff; color: #c0392b; border-radius: 6px; font-size: 12px; padding: 4px 10px; cursor: pointer; }
-        .entry-row .entry-del:active { background: #fdeaea; }
-        .e-grid { display: grid; grid-template-columns: 1fr 170px; gap: 0 12px; }
-        .e-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
-        .e-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 12px; }
-        @media (max-width: 640px) {
-            .e-grid, .e-grid2, .e-grid3 { grid-template-columns: 1fr; }
-        }
         /* 标签 checkbox 组 */
         .e-tags { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 4px 0 2px; }
         .e-tags label { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: #333; margin: 0 !important; cursor: pointer; }
@@ -85,49 +129,93 @@
         <div class="cfg-wrap">
             <div class="cfg-toolbar">
                 <h2>平替关键词管理</h2>
-                <span class="cfg-sub">保存后小程序端重新进入「平替关键词」页面即生效（云端配置优先于打包内置数据）</span>
+                <span class="cfg-sub">按 Tab 分区管理：词条 / 分类 / 标签 / 风险 / 导入。保存后小程序端重新进入「平替关键词」页面即生效（云端配置优先于打包内置数据）</span>
             </div>
 
-            <div class="cfg-card">
-                <h3>分类与子类</h3>
-                <div id="catList"></div>
-                <button class="cfg-btn-add" id="btnAddCat">＋ 添加分类</button>
-                <div class="cfg-hint">子类用逗号分隔（中英文逗号均可），顺序即小程序端分类内小节的展示顺序。</div>
+            <!-- Tab 导航 -->
+            <div class="cfg-tabs">
+                <button type="button" class="cfg-tab-btn active" data-tab="entries">词条管理</button>
+                <button type="button" class="cfg-tab-btn" data-tab="cats">分类与子类</button>
+                <button type="button" class="cfg-tab-btn" data-tab="tags">标签选项</button>
+                <button type="button" class="cfg-tab-btn" data-tab="risks">风险等级</button>
+                <button type="button" class="cfg-tab-btn" data-tab="import">导入 JSON</button>
             </div>
 
-            <div class="cfg-card">
-                <h3>标签选项</h3>
-                <textarea id="tagOptions" rows="4" placeholder="产业带直采&#10;代工厂白牌"></textarea>
-                <div class="cfg-hint">每行一个标签，保存后作为词条「标签」勾选框的选项来源。</div>
-            </div>
-
-            <div class="cfg-card">
-                <h3>风险等级</h3>
-                <div id="riskList"></div>
-                <button class="cfg-btn-add" id="btnAddRisk">＋ 添加风险等级</button>
-                <div class="cfg-hint">key 为英文标识（如 recommended / caution / advanced / not_recommended），label 为展示文案（可含 emoji）。词条保存时按 key 自动取 label 作为 risk_label，无需单独填写。</div>
-            </div>
-
-            <div class="cfg-card">
-                <h3>词条列表</h3>
-                <div id="entryList"></div>
-                <button class="cfg-btn-add" id="btnAddEntry">＋ 添加词条</button>
-                <div class="cfg-hint">
-                    字段说明：<br>
-                    · 分类 / 子类 / 标签 / 风险的选项分别来自上方「分类与子类」「标签选项」「风险等级」卡片（新增词条行时刷新；改了上方配置后，重新添加行即可拿到最新选项）；<br>
-                    · 平替关键词：多个用逗号分隔，每个都会在小程序端渲染为可点击复制的胶囊；<br>
-                    · risk 为 not_recommended 的词条，小程序端置灰禁用复制（仅作避雷存档）；<br>
-                    · dup_group：相同平替关键词的去重组标记，可留空。
+            <!-- Tab1：词条管理（默认选中） -->
+            <div class="cfg-tab-panel active" data-panel="entries">
+                <div class="cfg-card">
+                    <h3>筛选</h3>
+                    <div class="filter-bar">
+                        <select id="fCat"></select>
+                        <select id="fSub"></select>
+                        <select id="fRisk"></select>
+                        <input type="text" id="fKw" class="f-kw" placeholder="搜索：原标题 / 平替关键词 / 购买提示 / 平替逻辑（不区分大小写）" />
+                        <button type="button" id="btnClearFilter">清除筛选</button>
+                    </div>
+                </div>
+                <div class="cfg-card">
+                    <h3>词条列表</h3>
+                    <div class="batch-bar">
+                        <button type="button" id="btnSelAll">全选</button>
+                        <button type="button" id="btnSelNone">取消全选</button>
+                        <button type="button" id="btnBatchDel">批量删除</button>
+                        <button type="button" id="btnAddEntry">＋添加词条</button>
+                        <span class="count-info" id="countInfo">当前显示 0 / 共 0 条</span>
+                    </div>
+                    <div id="entryList"></div>
+                    <div class="cfg-hint">
+                        字段说明：<br>
+                        · 筛选：分类 / 子类 / 风险等级 / 关键词（匹配原标题、平替关键词、购买提示、平替逻辑，不区分大小写），全部实时生效，「清除筛选」一键重置；<br>
+                        · 全选只勾选当前筛选出的可见行；批量删除需二次确认，删除后点「保存配置」才会写入云端；<br>
+                        · 新增行自动带上当前筛选的分类 / 子类 / 风险等级，方便在筛选状态下批量补录；<br>
+                        · 分类 / 子类 / 标签 / 风险的选项分别来自「分类与子类」「标签选项」「风险等级」Tab（切回本 Tab 或保存前会自动刷新选项；旧值不在选项列表中时显示「已不在选项列表」临时项，不会丢数据）；<br>
+                        · 平替关键词：多个用逗号分隔，每个都会在小程序端渲染为可点击复制的胶囊；<br>
+                        · risk 为 not_recommended 的词条，小程序端置灰禁用复制（仅作避雷存档）；<br>
+                        · dup_group：相同平替关键词的去重组标记，可留空。
+                    </div>
                 </div>
             </div>
 
-            <div class="cfg-card">
-                <h3>导入初始 JSON</h3>
-                <textarea id="importArea" rows="6" placeholder='粘贴完整的词条 JSON（含 schema_version / categories / tag_options / risk_levels / entries）'></textarea>
-                <button class="cfg-btn-import" id="btnImport">导入</button>
-                <div class="cfg-hint">解析成功后填充整个表单（分类 / 标签 / 风险 / 词条全部覆盖），再点击「保存配置」写入云端。</div>
+            <!-- Tab2：分类与子类 -->
+            <div class="cfg-tab-panel" data-panel="cats">
+                <div class="cfg-card">
+                    <h3>分类与子类</h3>
+                    <div id="catList"></div>
+                    <button class="cfg-btn-add" id="btnAddCat">＋ 添加分类</button>
+                    <div class="cfg-hint">子类用逗号分隔（中英文逗号均可），顺序即小程序端分类内小节的展示顺序。修改后切回「词条管理」Tab 即可同步到词条的筛选与下拉选项。</div>
+                </div>
             </div>
 
+            <!-- Tab3：标签选项 -->
+            <div class="cfg-tab-panel" data-panel="tags">
+                <div class="cfg-card">
+                    <h3>标签选项</h3>
+                    <textarea id="tagOptions" rows="4" placeholder="产业带直采&#10;代工厂白牌"></textarea>
+                    <div class="cfg-hint">每行一个标签，保存后作为词条「标签」勾选框的选项来源。修改后切回「词条管理」Tab 即可同步到词条的标签勾选框。</div>
+                </div>
+            </div>
+
+            <!-- Tab4：风险等级 -->
+            <div class="cfg-tab-panel" data-panel="risks">
+                <div class="cfg-card">
+                    <h3>风险等级</h3>
+                    <div id="riskList"></div>
+                    <button class="cfg-btn-add" id="btnAddRisk">＋ 添加风险等级</button>
+                    <div class="cfg-hint">key 为英文标识（如 recommended / caution / advanced / not_recommended），label 为展示文案（可含 emoji）。词条保存时按 key 自动取 label 作为 risk_label，无需单独填写。修改后切回「词条管理」Tab 即可同步到词条的风险下拉。</div>
+                </div>
+            </div>
+
+            <!-- Tab5：导入 JSON -->
+            <div class="cfg-tab-panel" data-panel="import">
+                <div class="cfg-card">
+                    <h3>导入初始 JSON</h3>
+                    <textarea id="importArea" rows="6" placeholder='粘贴完整的词条 JSON（含 schema_version / categories / tag_options / risk_levels / entries）'></textarea>
+                    <button class="cfg-btn-import" id="btnImport">导入</button>
+                    <div class="cfg-hint">解析成功后填充整个表单（分类 / 标签 / 风险 / 词条全部覆盖）并自动切到「词条管理」Tab，再点击「保存配置」写入云端。</div>
+                </div>
+            </div>
+
+            <!-- 公共区：读取 / 保存（所有 Tab 之外，始终可见） -->
             <div class="cfg-btns">
                 <button class="cfg-btn-load" id="btnLoad">读取当前配置</button>
                 <button class="cfg-btn-save" id="btnSave">保存配置</button>
@@ -202,6 +290,32 @@
             return out;
         }
 
+        function makeOption(value, text) {
+            var o = document.createElement('option');
+            o.value = value;
+            o.textContent = text;
+            return o;
+        }
+
+        /* ---------- Tab 切换 ---------- */
+
+        function switchTab(name) {
+            var btns = document.querySelectorAll('.cfg-tab-btn');
+            var panels = document.querySelectorAll('.cfg-tab-panel');
+            for (var i = 0; i < btns.length; i++) {
+                btns[i].className = 'cfg-tab-btn' + (btns[i].getAttribute('data-tab') === name ? ' active' : '');
+            }
+            for (var j = 0; j < panels.length; j++) {
+                panels[j].className = 'cfg-tab-panel' + (panels[j].getAttribute('data-panel') === name ? ' active' : '');
+            }
+            // 切回词条 Tab 时重建筛选下拉与词条行选项（分类/标签/风险改动实时反映）
+            if (name === 'entries') {
+                refreshFilterOptions();
+                refreshEntryOptions();
+                applyFilter();
+            }
+        }
+
         /* ---------- 分类与子类 ---------- */
 
         function addCatRow(cat) {
@@ -258,30 +372,19 @@
             return levels;
         }
 
-        /* ---------- 词条行（下拉/勾选选项实时读取上方卡片内容） ---------- */
+        /* ---------- 词条行的下拉/勾选选项（旧值不在选项列表时追加临时项防丢数据） ---------- */
 
         function fillCatSelect(sel, selected) {
             var cats = getCats();
             sel.innerHTML = '';
-            var blank = document.createElement('option');
-            blank.value = '';
-            blank.textContent = '（未分类）';
-            sel.appendChild(blank);
+            sel.appendChild(makeOption('', '（未分类）'));
             var found = false;
             cats.forEach(function (c) {
-                var o = document.createElement('option');
-                o.value = c.name;
-                o.textContent = c.name;
-                sel.appendChild(o);
+                sel.appendChild(makeOption(c.name, c.name));
                 if (c.name === selected) found = true;
             });
             // 已选分类不在当前分类列表时也保留（避免读取旧配置时丢数据）
-            if (selected && !found) {
-                var o = document.createElement('option');
-                o.value = selected;
-                o.textContent = selected + '（已不在分类列表）';
-                sel.appendChild(o);
-            }
+            if (selected && !found) sel.appendChild(makeOption(selected, selected + '（已不在分类列表）'));
             sel.value = selected || '';
         }
 
@@ -292,82 +395,181 @@
                 if (cats[i].name === catName) { subs = cats[i].sub; break; }
             }
             sel.innerHTML = '';
-            var blank = document.createElement('option');
-            blank.value = '';
-            blank.textContent = '（未指定子类）';
-            sel.appendChild(blank);
+            sel.appendChild(makeOption('', '（未指定子类）'));
             var found = false;
             subs.forEach(function (s) {
-                var o = document.createElement('option');
-                o.value = s;
-                o.textContent = s;
-                sel.appendChild(o);
+                sel.appendChild(makeOption(s, s));
                 if (s === selected) found = true;
             });
-            if (selected && !found) {
-                var o = document.createElement('option');
-                o.value = selected;
-                o.textContent = selected + '（已不在子类列表）';
-                sel.appendChild(o);
-            }
+            if (selected && !found) sel.appendChild(makeOption(selected, selected + '（已不在子类列表）'));
             sel.value = selected || '';
         }
 
         function fillRiskSelect(sel, selected) {
             var levels = getRiskLevels();
             sel.innerHTML = '';
-            var blank = document.createElement('option');
-            blank.value = '';
-            blank.textContent = levels.length ? '（未指定风险）' : '（先在上方配置风险等级）';
-            sel.appendChild(blank);
+            sel.appendChild(makeOption('', levels.length ? '（未指定风险）' : '（先在「风险等级」Tab 配置）'));
             var found = false;
             levels.forEach(function (r) {
-                var o = document.createElement('option');
-                o.value = r.key;
-                o.textContent = r.label === r.key ? r.key : r.label + '（' + r.key + '）';
-                sel.appendChild(o);
+                sel.appendChild(makeOption(r.key, r.label === r.key ? r.key : r.label + '（' + r.key + '）'));
                 if (r.key === selected) found = true;
             });
-            if (selected && !found) {
-                var o = document.createElement('option');
-                o.value = selected;
-                o.textContent = selected + '（已不在风险等级列表）';
-                sel.appendChild(o);
-            }
+            if (selected && !found) sel.appendChild(makeOption(selected, selected + '（已不在风险等级列表）'));
             sel.value = selected || '';
+        }
+
+        function addTagCheck(container, tag, checked, orphan) {
+            var label = document.createElement('label');
+            var input = document.createElement('input');
+            input.type = 'checkbox';
+            input.value = tag;
+            input.checked = checked;
+            label.appendChild(input);
+            label.appendChild(document.createTextNode(orphan ? tag + '（已不在标签选项）' : tag));
+            container.appendChild(label);
         }
 
         function fillTagChecks(container, selectedTags) {
             var options = getTagOptions();
+            var sel = (selectedTags || []).slice();
             container.innerHTML = '';
-            if (!options.length) {
+            if (!options.length && !sel.length) {
                 var hint = document.createElement('span');
                 hint.className = 'e-tags-empty';
-                hint.textContent = '（先在上方「标签选项」填写标签）';
+                hint.textContent = '（先在「标签选项」Tab 填写标签）';
                 container.appendChild(hint);
                 return;
             }
+            var seen = {};
             options.forEach(function (t) {
-                var label = document.createElement('label');
-                var input = document.createElement('input');
-                input.type = 'checkbox';
-                input.value = t;
-                input.checked = (selectedTags || []).indexOf(t) >= 0;
-                label.appendChild(input);
-                label.appendChild(document.createTextNode(t));
-                container.appendChild(label);
+                seen[t] = true;
+                addTagCheck(container, t, sel.indexOf(t) >= 0, false);
             });
+            // 已勾选但不在选项列表中的旧标签，追加临时项防止丢数据
+            sel.forEach(function (t) {
+                if (!seen[t]) addTagCheck(container, t, true, true);
+            });
+        }
+
+        /* ---------- 筛选（词条 Tab 顶部，实时生效） ---------- */
+
+        // 重建筛选下拉（分类 / 风险 / 子类），原选中值仍存在时保留，否则重置
+        function refreshFilterOptions() {
+            var fc = $('fCat'), fr = $('fRisk');
+            var curCat = fc.value, curRisk = fr.value;
+            var cats = getCats(), levels = getRiskLevels();
+            fc.innerHTML = '';
+            fc.appendChild(makeOption('', '全部分类'));
+            var catNames = [];
+            cats.forEach(function (c) { catNames.push(c.name); fc.appendChild(makeOption(c.name, c.name)); });
+            if (curCat && catNames.indexOf(curCat) < 0) curCat = '';
+            fc.value = curCat;
+            fr.innerHTML = '';
+            fr.appendChild(makeOption('', '全部等级'));
+            var riskKeys = [];
+            levels.forEach(function (r) {
+                riskKeys.push(r.key);
+                fr.appendChild(makeOption(r.key, r.label === r.key ? r.key : r.label + '（' + r.key + '）'));
+            });
+            if (curRisk && riskKeys.indexOf(curRisk) < 0) curRisk = '';
+            fr.value = curRisk;
+            refreshFilterSubs();
+        }
+
+        // 子类下拉随筛选分类联动
+        function refreshFilterSubs() {
+            var fc = $('fCat'), fs = $('fSub');
+            var catName = fc.value;
+            var subs = [];
+            var cats = getCats();
+            for (var i = 0; i < cats.length; i++) {
+                if (cats[i].name === catName) { subs = cats[i].sub; break; }
+            }
+            var curSub = fs.value;
+            fs.innerHTML = '';
+            fs.appendChild(makeOption('', '全部子类'));
+            var found = false;
+            subs.forEach(function (s) {
+                fs.appendChild(makeOption(s, s));
+                if (s === curSub) found = true;
+            });
+            fs.value = (curSub && found) ? curSub : '';
+        }
+
+        function resetFilters() {
+            $('fCat').value = '';
+            refreshFilterSubs();
+            $('fRisk').value = '';
+            $('fKw').value = '';
+        }
+
+        // 应用筛选：隐藏不匹配的行并更新计数（输入实时触发）
+        function applyFilter() {
+            var rows = document.querySelectorAll('#entryList .entry-row');
+            var fc = $('fCat').value, fs = $('fSub').value, fr = $('fRisk').value;
+            var kw = $('fKw').value.trim().toLowerCase();
+            var shown = 0;
+            for (var i = 0; i < rows.length; i++) {
+                var r = rows[i];
+                var ok = true;
+                if (fc && r.querySelector('.e-cat').value !== fc) ok = false;
+                if (ok && fs && r.querySelector('.e-sub').value !== fs) ok = false;
+                if (ok && fr && r.querySelector('.e-risk').value !== fr) ok = false;
+                if (ok && kw) {
+                    var orig = r.querySelector('.e-original').value;
+                    // 空草稿行（原标题为空）始终显示，保证新增行在关键词筛选下仍可见
+                    if (orig.trim()) {
+                        var hay = (orig + ' ' + r.querySelector('.e-subs').value + ' ' +
+                            r.querySelector('.e-tip').value + ' ' + r.querySelector('.e-logic').value).toLowerCase();
+                        if (hay.indexOf(kw) < 0) ok = false;
+                    }
+                }
+                r.style.display = ok ? '' : 'none';
+                if (ok) shown++;
+            }
+            $('countInfo').textContent = '当前显示 ' + shown + ' / 共 ' + rows.length + ' 条';
+        }
+
+        /* ---------- 词条行 ---------- */
+
+        // 重建所有词条行的选项（切回词条 Tab / 保存前调用），旧值经临时项保留
+        function refreshEntryOptions() {
+            var rows = document.querySelectorAll('#entryList .entry-row');
+            for (var i = 0; i < rows.length; i++) {
+                var r = rows[i];
+                var catSel = r.querySelector('.e-cat');
+                var subSel = r.querySelector('.e-sub');
+                var curCat = catSel.value, curSub = subSel.value;
+                var curRisk = r.querySelector('.e-risk').value;
+                // 收集当前勾选的标签（含已不在选项中的旧标签，防止丢数据）
+                var tags = [];
+                var checks = r.querySelectorAll('.e-tags input:checked');
+                for (var k = 0; k < checks.length; k++) tags.push(checks[k].value);
+                fillCatSelect(catSel, curCat);
+                fillSubSelect(subSel, curCat, curSub);
+                fillRiskSelect(r.querySelector('.e-risk'), curRisk);
+                fillTagChecks(r.querySelector('.e-tags'), tags);
+            }
         }
 
         function addEntryRow(entry) {
             var e = entry || {};
+            // 新增行（无数据）默认带上当前筛选的分类/子类/风险，保证出现在筛选结果中
+            var fCat = $('fCat').value, fSub = $('fSub').value, fRisk = $('fRisk').value;
+            var catVal = (e.category != null && e.category !== '') ? e.category : fCat;
+            var subVal = (e.subcategory != null && e.subcategory !== '') ? e.subcategory : (catVal === fCat ? fSub : '');
+            var riskVal = (e.risk != null && e.risk !== '') ? e.risk : fRisk;
             var row = document.createElement('div');
             row.className = 'entry-row';
             row.setAttribute('data-entry-id', e.id || '');
             row.innerHTML =
-                '<button type="button" class="entry-del">删除</button>' +
-                '<div class="e-grid">' +
+                '<div class="entry-head">' +
+                    '<input type="checkbox" class="e-check" title="勾选该行（用于批量删除）" />' +
+                    '<button type="button" class="entry-del">删除</button>' +
+                '</div>' +
+                '<div class="e-grid-main">' +
                     '<div><label>原标题（想买的贵货）</label><input type="text" class="e-original" maxlength="60" placeholder="如：电脑椅" value="' + esc(e.original) + '" /></div>' +
+                    '<div><label>平替关键词（多个用逗号分隔）</label><input type="text" class="e-subs" maxlength="200" placeholder="可伸缩水槽挡板,滑轨挂钩" value="' + esc((e.substitutes || []).join(',')) + '" /></div>' +
                     '<div><label>参考价 price_note（可空）</label><input type="text" class="e-price" maxlength="40" placeholder="如：入门款几块钱起" value="' + esc(e.price_note) + '" /></div>' +
                 '</div>' +
                 '<div class="e-grid3">' +
@@ -375,31 +577,76 @@
                     '<div><label>子类</label><select class="e-sub"></select></div>' +
                     '<div><label>风险等级</label><select class="e-risk"></select></div>' +
                 '</div>' +
-                '<div><label>平替关键词（多个用逗号分隔）</label><input type="text" class="e-subs" maxlength="200" placeholder="可伸缩水槽挡板,滑轨挂钩" value="' + esc((e.substitutes || []).join(',')) + '" /></div>' +
                 '<div><label>标签（勾选）</label><div class="e-tags"></div></div>' +
                 '<div class="e-grid2">' +
-                    '<div><label>购买提示 tip</label><textarea class="e-tip" rows="3" placeholder="选购前的注意事项">' + esc(e.tip) + '</textarea></div>' +
-                    '<div><label>平替逻辑 logic</label><textarea class="e-logic" rows="3" placeholder="为什么能平替">' + esc(e.logic) + '</textarea></div>' +
+                    '<div><label>购买提示 tip</label><textarea class="e-tip" rows="1" placeholder="选购前的注意事项">' + esc(e.tip) + '</textarea></div>' +
+                    '<div><label>平替逻辑 logic</label><textarea class="e-logic" rows="1" placeholder="为什么能平替">' + esc(e.logic) + '</textarea></div>' +
                 '</div>' +
-                '<div class="e-grid">' +
+                '<div class="e-grid-dup">' +
                     '<div><label>去重组 dup_group（可空）</label><input type="text" class="e-dup" maxlength="40" placeholder="相同平替关键词的分组标记" value="' + esc(e.dup_group == null ? '' : e.dup_group) + '" /></div>' +
                 '</div>';
-            row.querySelector('.entry-del').addEventListener('click', function () { row.remove(); });
+            row.querySelector('.entry-del').addEventListener('click', function () {
+                row.remove();
+                applyFilter();
+            });
 
             var catSel = row.querySelector('.e-cat');
             var subSel = row.querySelector('.e-sub');
             // 切换分类时联动刷新子类下拉
             catSel.addEventListener('change', function () { fillSubSelect(subSel, catSel.value, ''); });
-            fillCatSelect(catSel, e.category || '');
-            fillSubSelect(subSel, e.category || '', e.subcategory || '');
-            fillRiskSelect(row.querySelector('.e-risk'), e.risk || '');
+            fillCatSelect(catSel, catVal);
+            fillSubSelect(subSel, catVal, subVal);
+            fillRiskSelect(row.querySelector('.e-risk'), riskVal);
             fillTagChecks(row.querySelector('.e-tags'), e.tags || []);
             $('entryList').appendChild(row);
+            applyFilter();
         }
 
         $('btnAddCat').addEventListener('click', function () { addCatRow(); });
         $('btnAddRisk').addEventListener('click', function () { addRiskRow(); });
         $('btnAddEntry').addEventListener('click', function () { addEntryRow(); });
+
+        /* ---------- 筛选 / 批量操作 ---------- */
+
+        $('fCat').addEventListener('change', function () { refreshFilterSubs(); applyFilter(); });
+        $('fSub').addEventListener('change', applyFilter);
+        $('fRisk').addEventListener('change', applyFilter);
+        $('fKw').addEventListener('input', applyFilter);
+        $('btnClearFilter').addEventListener('click', function () { resetFilters(); applyFilter(); });
+
+        // 全选 / 取消全选：只作用于当前筛选结果中可见的行
+        function setAllChecks(v) {
+            var rows = document.querySelectorAll('#entryList .entry-row');
+            for (var i = 0; i < rows.length; i++) {
+                if (rows[i].style.display === 'none') continue;
+                rows[i].querySelector('.e-check').checked = v;
+            }
+        }
+        $('btnSelAll').addEventListener('click', function () { setAllChecks(true); });
+        $('btnSelNone').addEventListener('click', function () { setAllChecks(false); });
+
+        // 批量删除所有勾选行（confirm 二次确认，保存后才真正写入云端）
+        $('btnBatchDel').addEventListener('click', function () {
+            var rows = document.querySelectorAll('#entryList .entry-row');
+            var toDel = [];
+            for (var i = 0; i < rows.length; i++) {
+                if (rows[i].querySelector('.e-check').checked) toDel.push(rows[i]);
+            }
+            if (!toDel.length) { showMsg('请先勾选要删除的词条行', false); return; }
+            if (!confirm('确定删除选中的 ' + toDel.length + ' 条词条吗？删除后需点击「保存配置」才会写入云端。')) return;
+            for (var j = 0; j < toDel.length; j++) toDel[j].remove();
+            applyFilter();
+            showMsg('已删除 ' + toDel.length + ' 条词条（尚未保存，点击「保存配置」写入云端）', true);
+        });
+
+        /* ---------- Tab 按钮 ---------- */
+
+        var tabBtns = document.querySelectorAll('.cfg-tab-btn');
+        for (var ti = 0; ti < tabBtns.length; ti++) {
+            (function (btn) {
+                btn.addEventListener('click', function () { switchTab(btn.getAttribute('data-tab')); });
+            })(tabBtns[ti]);
+        }
 
         /* ---------- 导入 / 读取 / 填充 / 保存 ---------- */
 
@@ -419,6 +666,10 @@
             var entries = sub && Array.isArray(sub.entries) ? sub.entries : [];
             entries.forEach(function (e) { addEntryRow(e); });
             if (!entries.length) addEntryRow();
+            // 新数据灌入后重置筛选并重建筛选下拉与计数
+            resetFilters();
+            refreshFilterOptions();
+            applyFilter();
         }
 
         $('btnImport').addEventListener('click', function () {
@@ -436,6 +687,8 @@
                 return;
             }
             fillForm(obj);
+            // 导入成功后自动切到「词条管理」Tab
+            switchTab('entries');
             showMsg('导入成功：' + obj.categories.length + ' 个分类 / ' + obj.entries.length + ' 个词条，请检查后点击「保存配置」写入云端', true);
         });
 
@@ -453,7 +706,7 @@
                             showMsg('配置读取成功：' + sub.entries.length + ' 个词条', true);
                         } else {
                             fillForm(null);
-                            showMsg('云端暂无平替关键词配置（subKeywords 为空），可先用「导入初始 JSON」灌入初始数据', false);
+                            showMsg('云端暂无平替关键词配置（subKeywords 为空），可先用「导入 JSON」Tab 灌入初始数据', false);
                         }
                     } else {
                         showMsg(res.message || '读取失败', false);
@@ -477,6 +730,8 @@
             var tagOptions = getTagOptions();
             var riskLevels = getRiskLevels();
             if (!riskLevels.length) { showMsg('请至少配置一个风险等级（key 不能为空）', false); return; }
+            // 保存前重建词条行选项：risk_label 按最新风险等级取值，旧值经临时项保留
+            refreshEntryOptions();
 
             var rows = document.querySelectorAll('#entryList .entry-row');
             var entries = [];
@@ -547,7 +802,9 @@
                 });
         });
 
-        // 进入页面自动读取一次
+        // 初始：刷新筛选下拉与计数，再进入页面自动读取一次
+        refreshFilterOptions();
+        applyFilter();
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', function () { $('btnLoad').click(); });
         } else {
