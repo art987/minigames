@@ -65,6 +65,13 @@
       description: '平价关键词词条分类与内容管理'
     },
     {
+      id: 'photideas-admin',
+      name: '拍摄灵感',
+      icon: 'camera',
+      href: 'photideas-admin.html',
+      description: '生意随手拍任务分类与内容管理'
+    },
+    {
       id: 'news-admin',
       name: '消息资讯',
       icon: 'news',

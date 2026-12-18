@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>拍摄灵感管理</title>
+    <!-- 统一后台认证与导航 -->
+    <link rel="stylesheet" href="../admin.css">
+    <script src="../admin-auth.js"></script>
+    <script src="../admin-nav.js"></script>
+    <style>
+        body { background: #f5f6fa; }
+        .cfg-wrap { max-width: 900px; margin: 0 auto; padding: 20px 16px 60px; }
+        .cfg-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+        .cfg-toolbar h2 { margin: 0; font-size: 20px; color: #333; }
+        .cfg-toolbar .cfg-sub { font-size: 13px; color: #999; }
+        .cfg-card {
+            background: #fff; border: 1px solid #eee; border-radius: 12px;
+            padding: 18px 20px; margin-bottom: 14px;
+        }
+        .cfg-card h3 { font-size: 15px; margin: 0 0 12px; color: #b41408; }
+        .cfg-card label { display: block; font-size: 13px; color: #666; margin: 12px 0 6px; }
+        .cfg-card label:first-of-type { margin-top: 0; }
+        .cfg-card input[type="text"] {
+            width: 100%; box-sizing: border-box; border: 1px solid #ddd; border-radius: 8px;
+            padding: 10px 12px; font-size: 14px; outline: none; background: #fafafa; font-family: inherit;
+        }
+        .cfg-card input:focus, .cfg-card select:focus, .cfg-card textarea:focus { border-color: #b41408; background: #fff; }
+        .cfg-card select, .cfg-card textarea {
+            width: 100%; box-sizing: border-box; border: 1px solid #ddd; border-radius: 8px;
+            padding: 10px 12px; font-size: 14px; outline: none; background: #fafafa; font-family: inherit;
+        }
+        .cfg-card textarea { resize: vertical; min-height: 56px; line-height: 1.6; }
+        .cfg-hint { font-size: 12px; color: #999; margin-top: 10px; line-height: 1.7; }
+        /* Tab 导航 */
+        .cfg-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+        .cfg-tab-btn {
+            border: 1px solid #ddd; background: #fff; color: #555;
+            border-radius: 20px; padding: 9px 18px; font-size: 14px; cursor: pointer;
+        }
+        .cfg-tab-btn:active { background: #f3f3f3; }
+        .cfg-tab-btn.active {
+            background: linear-gradient(135deg, #b41408, #da4b40); border-color: transparent; color: #fff;
+        }
+        .cfg-tab-panel { display: none; }
+        .cfg-tab-panel.active { display: block; }
+        /* 筛选栏 */
+        .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .filter-bar select, .filter-bar input[type="text"] {
+            width: auto; border: 1px solid #ddd; border-radius: 8px; padding: 8px 10px;
+            font-size: 13px; background: #fafafa; outline: none; font-family: inherit;
+        }
+        .filter-bar .f-kw { flex: 1; min-width: 180px; }
+        .filter-bar button {
+            border: 1px solid #ddd; background: #fff; color: #555; border-radius: 8px;
+            padding: 8px 12px; font-size: 13px; cursor: pointer; flex-shrink: 0;
+        }
+        .filter-bar button:active { background: #f3f3f3; }
+        /* 批量工具栏 */
+        .batch-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+        .batch-bar button {
+            border: 1px solid #ddd; background: #fff; color: #555; border-radius: 8px;
+            padding: 8px 14px; font-size: 13px; cursor: pointer;
+        }
+        .batch-bar button:active { background: #f3f3f3; }
+        #btnBatchDel { color: #c0392b; border-color: #e2b1ad; }
+        #btnBatchDel:active { background: #fdeaea; }
+        #btnAddEntry { color: #b41408; border: 1px dashed #b41408; }
+        #btnAddEntry:active { background: #fdf3f2; }
+        .count-info { margin-left: auto; font-size: 12px; color: #999; }
+        /* 任务列表：行多时可滚动 */
+        #entryList { max-height: 60vh; overflow: auto; padding-right: 4px; }
+        /* 任务行 */
+        .entry-row { border: 1px solid #eee; border-radius: 10px; padding: 10px 12px 8px; margin-bottom: 10px; background: #fcfcfc; }
+        .entry-head { display: flex; align-items: center; justify-content: space-between; }
+        .entry-head .e-check { width: 16px; height: 16px; accent-color: #b41408; cursor: pointer; flex-shrink: 0; }
+        .entry-row .entry-del { border: 1px solid #e2b1ad; background: #fff; color: #c0392b; border-radius: 6px; font-size: 12px; padding: 4px 10px; cursor: pointer; }
+        .entry-row .entry-del:active { background: #fdeaea; }
+        .entry-row label { margin: 8px 0 4px; }
+        .entry-row textarea { min-height: 40px; }
+        .e-grid-main { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.6fr) 130px; gap: 0 10px; }
+        .e-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+        .e-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 10px; }
+        @media (max-width: 720px) {
+            .e-grid-main, .e-grid2, .e-grid3 { grid-template-columns: 1fr; }
+        }
+        /* 分类行 / 宣传目的行 */
+        .cat-row { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 10px; }
+        .cat-row .f1 { flex: 1; min-width: 0; }
+        .cat-row .f2 { flex: 2; min-width: 0; }
+        .row-del-inline {
+            flex-shrink: 0; border: 1px solid #e2b1ad; background: #fff; color: #c0392b;
+            border-radius: 6px; font-size: 12px; padding: 8px 10px; cursor: pointer;
+        }
+        .row-del-inline:active { background: #fdeaea; }
+        /* 宣传目的 checkbox 组 */
+        .e-goals { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 4px 0 2px; }
+        .e-goals label { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: #333; margin: 0 !important; cursor: pointer; }
+        .e-goals input { width: 16px; height: 16px; accent-color: #b41408; }
+        .cfg-btns { display: flex; gap: 12px; margin-top: 18px; }
+        .cfg-btns button {
+            flex: 1; height: 44px; border: none; border-radius: 22px;
+            font-size: 15px; cursor: pointer;
+        }
+        .cfg-btn-save { background: linear-gradient(135deg, #b41408, #da4b40); color: #fff; }
+        .cfg-btn-load { background: #fff; color: #555; border: 1px solid #ddd; }
+        .cfg-btn-add { background: #fff; color: #b41408; border: 1px dashed #b41408; width: 100%; height: 40px; border-radius: 10px; cursor: pointer; font-size: 14px; }
+        .cfg-btn-add:active { background: #fdf3f2; }
+        .cfg-btn-import { background: #fff; color: #b41408; border: 1px solid #b41408; height: 40px; border-radius: 10px; cursor: pointer; font-size: 14px; padding: 0 20px; margin-top: 10px; }
+        .cfg-btn-import:active { background: #fdf3f2; }
+        .cfg-btns button:active { opacity: 0.85; }
+        .cfg-btns button:disabled { opacity: 0.5; cursor: default; }
+        .cfg-msg { margin-top: 14px; font-size: 13px; display: none; padding: 10px 12px; border-radius: 8px; line-height: 1.6; }
+        .cfg-msg.ok { display: block; background: #e8f7ee; color: #0a7d43; }
+        .cfg-msg.err { display: block; background: #fdeaea; color: #c0392b; }
+    </style>
+</head>
+<body>
+    <div class="manage-content">
+        <div class="cfg-wrap">
+            <div class="cfg-toolbar">
+                <h2>拍摄灵感管理</h2>
+                <span class="cfg-sub">管理小程序「拍摄灵感」工具的拍照任务数据。保存后小程序端重新进入页面即生效（云端配置优先于打包内置数据）</span>
+            </div>
+
+            <!-- Tab 导航 -->
+            <div class="cfg-tabs">
+                <button type="button" class="cfg-tab-btn active" data-tab="entries">任务管理</button>
+                <button type="button" class="cfg-tab-btn" data-tab="cats">分类与宣传目的</button>
+                <button type="button" class="cfg-tab-btn" data-tab="import">导入 JSON</button>
+            </div>
+
+            <!-- Tab1：任务管理（默认选中） -->
+            <div class="cfg-tab-panel active" data-panel="entries">
+                <div class="cfg-card">
+                    <h3>筛选</h3>
+                    <div class="filter-bar">
+                        <select id="fCat"></select>
+                        <select id="fGoal"></select>
+                        <input type="text" id="fKw" class="f-kw" placeholder="搜索：标题 / 用途 / 拍什么 / 怎么拍（不区分大小写）" />
+                        <button type="button" id="btnClearFilter">清除筛选</button>
+                    </div>
+                </div>
+                <div class="cfg-card">
+                    <h3>任务列表</h3>
+                    <div class="batch-bar">
+                        <button type="button" id="btnSelAll">全选</button>
+                        <button type="button" id="btnSelNone">取消全选</button>
+                        <button type="button" id="btnBatchDel">批量删除</button>
+                        <button type="button" id="btnAddEntry">＋添加任务</button>
+                        <span class="count-info" id="countInfo">当前显示 0 / 共 0 条</span>
+                    </div>
+                    <div id="entryList"></div>
+                    <div class="cfg-hint">
+                        字段说明：<br>
+                        · 筛选：场景分类 / 宣传目的 / 关键词（匹配标题、用途、拍什么、怎么拍，不区分大小写），实时生效，「清除筛选」一键重置；<br>
+                        · 全选只勾选当前筛选出的可见行；批量删除需二次确认，删除后点「保存配置」才会写入云端；<br>
+                        · 拍摄时注意：多个注意点用分号或逗号分隔，小程序端按顺序展示；<br>
+                        · 宣传目的：勾选后任务会出现在对应「宣传目的」分类下（可多选）；<br>
+                        · 分类 / 宣传目的的选项来自「分类与宣传目的」Tab（保存前会自动刷新选项；旧值不在选项列表中时保留显示，不会丢数据）。
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab2：分类与宣传目的 -->
+            <div class="cfg-tab-panel" data-panel="cats">
+                <div class="cfg-card">
+                    <h3>场景分类</h3>
+                    <div id="catList"></div>
+                    <button class="cfg-btn-add" id="btnAddCat">＋ 添加场景分类</button>
+                    <div class="cfg-hint">id 为英文标识（如 store / product），name 为展示名称。任务保存时按 id 取分类。</div>
+                </div>
+                <div class="cfg-card">
+                    <h3>宣传目的</h3>
+                    <div id="goalList"></div>
+                    <button class="cfg-btn-add" id="btnAddGoal">＋ 添加宣传目的</button>
+                    <div class="cfg-hint">id 为英文标识（如 visit / trust），name 为展示名称。任务的「宣传目的」勾选框来自这里。</div>
+                </div>
+            </div>
+
+            <!-- Tab3：导入 JSON -->
+            <div class="cfg-tab-panel" data-panel="import">
+                <div class="cfg-card">
+                    <h3>导入初始 JSON</h3>
+                    <textarea id="importArea" rows="6" placeholder='粘贴完整的拍摄任务 JSON（含 categories / goals / items，items 支持数组行或对象行两种格式，可直接粘贴 tools/photideas/data/photo-tasks.json 内容）'></textarea>
+                    <button class="cfg-btn-import" id="btnImport">导入</button>
+                    <div class="cfg-hint">解析成功后填充整个表单（分类 / 宣传目的 / 任务全部覆盖）并自动切到「任务管理」Tab，再点击「保存配置」写入云端。</div>
+                </div>
+            </div>
+
+            <!-- 公共区：读取 / 保存（始终可见） -->
+            <div class="cfg-btns">
+                <button class="cfg-btn-load" id="btnLoad">读取当前配置</button>
+                <button class="cfg-btn-save" id="btnSave">保存配置</button>
+            </div>
+            <div class="cfg-msg" id="msg"></div>
+        </div>
+    </div>
+
+    <script>
+        var API_BASE = 'https://api.peacelove.top';
+
+        var $ = function (id) { return document.getElementById(id); };
+        var msgTimer = null;
+        // 页面载入时读到的最新完整配置（保存时与本次改动合并，避免覆盖其它栏目字段）
+        var latestConfig = {};
+        var currentVersion = '';
+
+        function showMsg(text, ok) {
+            var el = $('msg');
+            el.className = 'cfg-msg ' + (ok ? 'ok' : 'err');
+            el.textContent = text;
+            clearTimeout(msgTimer);
+            if (ok) msgTimer = setTimeout(function () { el.className = 'cfg-msg'; }, 4000);
+        }
+
+        // 统一后台登录态（admin-auth.js 登录成功后写入），保存配置时作为鉴权凭据
+        function getAdminCreds() {
+            try {
+                return {
+                    adminUserId: localStorage.getItem('postdiy_admin_user_id') || '',
+                    adminPassword: localStorage.getItem('postdiy_admin_password') || ''
+                };
+            } catch (e) { return { adminUserId: '', adminPassword: '' }; }
+        }
+
+        function post(name, data) {
+            return fetch(API_BASE + '/' + name, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data || {})
+            }).then(function (r) { return r.json(); });
+        }
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        // 按分号/逗号拆分为去空数组（拍摄时注意）
+        function splitTips(s) {
+            var parts = String(s == null ? '' : s).split(/[；;，]/);
+            var out = [];
+            for (var i = 0; i < parts.length; i++) {
+                var t = parts[i].trim().replace(/。$/, '');
+                if (t) out.push(t);
+            }
+            return out;
+        }
+
+        function makeOption(value, text) {
+            var o = document.createElement('option');
+            o.value = value;
+            o.textContent = text;
+            return o;
+        }
+
+        /* ---------- Tab 切换 ---------- */
+
+        function switchTab(name) {
+            var btns = document.querySelectorAll('.cfg-tab-btn');
+            var panels = document.querySelectorAll('.cfg-tab-panel');
+            for (var i = 0; i < btns.length; i++) {
+                btns[i].className = 'cfg-tab-btn' + (btns[i].getAttribute('data-tab') === name ? ' active' : '');
+            }
+            for (var j = 0; j < panels.length; j++) {
+                panels[j].className = 'cfg-tab-panel' + (panels[j].getAttribute('data-panel') === name ? ' active' : '');
+            }
+            if (name === 'entries') {
+                refreshFilterOptions();
+                refreshEntryOptions();
+                applyFilter();
+            }
+        }
+
+        /* ---------- 分类与宣传目的 ---------- */
+
+        function addCatRow(cat) {
+            var c = cat || { id: '', name: '' };
+            var row = document.createElement('div');
+            row.className = 'cat-row';
+            row.innerHTML =
+                '<div class="f1"><label>id（英文标识）</label><input type="text" class="c-id" maxlength="30" placeholder="如：store" value="' + esc(c.id) + '" /></div>' +
+                '<div class="f2"><label>分类名</label><input type="text" class="c-name" maxlength="20" placeholder="如：门店环境" value="' + esc(c.name) + '" /></div>' +
+                '<button type="button" class="row-del-inline">删除</button>';
+            row.querySelector('.row-del-inline').addEventListener('click', function () { row.remove(); });
+            $('catList').appendChild(row);
+        }
+
+        function addGoalRow(goal) {
+            var g = goal || { id: '', name: '' };
+            var row = document.createElement('div');
+            row.className = 'cat-row';
+            row.innerHTML =
+                '<div class="f1"><label>id（英文标识）</label><input type="text" class="g-id" maxlength="30" placeholder="如：visit" value="' + esc(g.id) + '" /></div>' +
+                '<div class="f2"><label>宣传目的名</label><input type="text" class="g-name" maxlength="20" placeholder="如：吸引到店" value="' + esc(g.name) + '" /></div>' +
+                '<button type="button" class="row-del-inline">删除</button>';
+            row.querySelector('.row-del-inline').addEventListener('click', function () { row.remove(); });
+            $('goalList').appendChild(row);
+        }
+
+        function getCats() {
+            var rows = document.querySelectorAll('#catList .cat-row');
+            var cats = [];
+            for (var i = 0; i < rows.length; i++) {
+                var id = rows[i].querySelector('.c-id').value.trim();
+                var name = rows[i].querySelector('.c-name').value.trim();
+                if (!id || !name) continue;
+                cats.push({ id: id, name: name });
+            }
+            return cats;
+        }
+
+        function getGoals() {
+            var rows = document.querySelectorAll('#goalList .cat-row');
+            var goals = [];
+            for (var i = 0; i < rows.length; i++) {
+                var id = rows[i].querySelector('.g-id').value.trim();
+                var name = rows[i].querySelector('.g-name').value.trim();
+                if (!id || !name) continue;
+                goals.push({ id: id, name: name });
+            }
+            return goals;
+        }
+
+        /* ---------- 任务行的下拉/勾选选项（旧值不在选项列表时追加临时项防丢数据） ---------- */
+
+        function fillCatSelect(sel, selected) {
+            var cats = getCats();
+            sel.innerHTML = '';
+            sel.appendChild(makeOption('', '（未分类）'));
+            var found = false;
+            cats.forEach(function (c) {
+                sel.appendChild(makeOption(c.id, c.name + '（' + c.id + '）'));
+                if (c.id === selected) found = true;
+            });
+            if (selected && !found) sel.appendChild(makeOption(selected, selected + '（已不在分类列表）'));
+            sel.value = selected || '';
+        }
+
+        function fillGoalChecks(container, selectedGoals) {
+            var goals = getGoals();
+            var sel = (selectedGoals || []).slice();
+            container.innerHTML = '';
+            if (!goals.length && !sel.length) {
+                var hint = document.createElement('span');
+                hint.className = 'e-goals';
+                hint.style.cssText = 'font-size:12px;color:#999;';
+                hint.textContent = '（先在「分类与宣传目的」Tab 配置宣传目的）';
+                container.appendChild(hint);
+                return;
+            }
+            var seen = {};
+            goals.forEach(function (g) {
+                seen[g.id] = true;
+                addGoalCheck(container, g, sel.indexOf(g.id) >= 0, false);
+            });
+            // 已勾选但不在选项列表中的旧 id，追加临时项防止丢数据
+            sel.forEach(function (id) {
+                if (!seen[id]) addGoalCheck(container, { id: id, name: id + '（已不在目的列表）' }, true, true);
+            });
+        }
+
+        function addGoalCheck(container, goal, checked, orphan) {
+            var label = document.createElement('label');
+            var input = document.createElement('input');
+            input.type = 'checkbox';
+            input.value = goal.id;
+            input.checked = checked;
+            label.appendChild(input);
+            label.appendChild(document.createTextNode(orphan ? goal.name : goal.name + '（' + goal.id + '）'));
+            container.appendChild(label);
+        }
+
+        /* ---------- 筛选（任务 Tab 顶部，实时生效） ---------- */
+
+        function refreshFilterOptions() {
+            var fc = $('fCat'), fg = $('fGoal');
+            var curCat = fc.value, curGoal = fg.value;
+            var cats = getCats(), goals = getGoals();
+            fc.innerHTML = '';
+            fc.appendChild(makeOption('', '全部分类'));
+            var catIds = [];
+            cats.forEach(function (c) { catIds.push(c.id); fc.appendChild(makeOption(c.id, c.name)); });
+            if (curCat && catIds.indexOf(curCat) < 0) curCat = '';
+            fc.value = curCat;
+            fg.innerHTML = '';
+            fg.appendChild(makeOption('', '全部宣传目的'));
+            var goalIds = [];
+            goals.forEach(function (g) { goalIds.push(g.id); fg.appendChild(makeOption(g.id, g.name)); });
+            if (curGoal && goalIds.indexOf(curGoal) < 0) curGoal = '';
+            fg.value = curGoal;
+        }
+
+        function resetFilters() {
+            $('fCat').value = '';
+            $('fGoal').value = '';
+            $('fKw').value = '';
+        }
+
+        // 应用筛选：隐藏不匹配的行并更新计数（输入实时触发）
+        function applyFilter() {
+            var rows = document.querySelectorAll('#entryList .entry-row');
+            var fc = $('fCat').value, fg = $('fGoal').value;
+            var kw = $('fKw').value.trim().toLowerCase();
+            var shown = 0;
+            for (var i = 0; i < rows.length; i++) {
+                var r = rows[i];
+                var ok = true;
+                if (fc && r.querySelector('.e-cat').value !== fc) ok = false;
+                if (ok && fg) {
+                    var goals = [];
+                    var checks = r.querySelectorAll('.e-goals input:checked');
+                    for (var k = 0; k < checks.length; k++) goals.push(checks[k].value);
+                    if (goals.indexOf(fg) < 0) ok = false;
+                }
+                if (ok && kw) {
+                    var title = r.querySelector('.e-title').value;
+                    // 空草稿行（标题为空）始终显示，保证新增行在关键词筛选下仍可见
+                    if (title.trim()) {
+                        var hay = (title + ' ' + r.querySelector('.e-purpose').value + ' ' +
+                            r.querySelector('.e-subject').value + ' ' + r.querySelector('.e-method').value).toLowerCase();
+                        if (hay.indexOf(kw) < 0) ok = false;
+                    }
+                }
+                r.style.display = ok ? '' : 'none';
+                if (ok) shown++;
+            }
+            $('countInfo').textContent = '当前显示 ' + shown + ' / 共 ' + rows.length + ' 条';
+        }
+
+        /* ---------- 任务行 ---------- */
+
+        // 重建所有任务行的选项（切回任务 Tab / 保存前调用），旧值经临时项保留
+        function refreshEntryOptions() {
+            var rows = document.querySelectorAll('#entryList .entry-row');
+            for (var i = 0; i < rows.length; i++) {
+                var r = rows[i];
+                var curCat = r.querySelector('.e-cat').value;
+                var goals = [];
+                var checks = r.querySelectorAll('.e-goals input:checked');
+                for (var k = 0; k < checks.length; k++) goals.push(checks[k].value);
+                fillCatSelect(r.querySelector('.e-cat'), curCat);
+                fillGoalChecks(r.querySelector('.e-goals'), goals);
+            }
+        }
+
+        function addEntryRow(entry) {
+            var e = entry || {};
+            var fCat = $('fCat').value;
+            var catVal = (e.cat != null && e.cat !== '') ? e.cat : fCat;
+            var row = document.createElement('div');
+            row.className = 'entry-row';
+            row.setAttribute('data-entry-id', e.id || '');
+            row.innerHTML =
+                '<div class="entry-head">' +
+                    '<input type="checkbox" class="e-check" title="勾选该行（用于批量删除）" />' +
+                    '<button type="button" class="entry-del">删除</button>' +
+                '</div>' +
+                '<div class="e-grid-main">' +
+                    '<div><label>标题</label><input type="text" class="e-title" maxlength="40" placeholder="如：拍摄店铺整体环境" value="' + esc(e.title) + '" /></div>' +
+                    '<div><label>用途 purpose</label><input type="text" class="e-purpose" maxlength="60" placeholder="如：让顾客提前了解你的经营环境" value="' + esc(e.purpose) + '" /></div>' +
+                    '<div><label>场景分类</label><select class="e-cat"></select></div>' +
+                '</div>' +
+                '<div><label>① 拍什么 subject</label><textarea class="e-subject" rows="1" placeholder="拍摄主体与画面内容">' + esc(e.subject) + '</textarea></div>' +
+                '<div><label>② 怎么拍 method</label><textarea class="e-method" rows="1" placeholder="拍摄方法与步骤">' + esc(e.method) + '</textarea></div>' +
+                '<div class="e-grid3">' +
+                    '<div><label>③ 拍摄角度 angle</label><input type="text" class="e-angle" maxlength="60" value="' + esc(e.angle) + '" /></div>' +
+                    '<div><label>④ 构图建议 composition</label><input type="text" class="e-comp" maxlength="60" value="' + esc(e.composition) + '" /></div>' +
+                    '<div><label>⑤ 光线建议 lighting</label><input type="text" class="e-light" maxlength="60" value="' + esc(e.lighting) + '" /></div>' +
+                '</div>' +
+                '<div><label>⑥ 拍摄时注意 tips（多个用分号/逗号分隔）</label><textarea class="e-tips" rows="1" placeholder="整理杂物；保持手机水平；避免广角变形">' + esc(Array.isArray(e.tips) ? e.tips.join('；') : (e.tips || '')) + '</textarea></div>' +
+                '<div class="e-grid2">' +
+                    '<div><label>⑦ 拍完可以这样宣传 usage</label><input type="text" class="e-usage" maxlength="60" placeholder="如：门店环境介绍与导览海报" value="' + esc(e.usage) + '" /></div>' +
+                '</div>' +
+                '<div><label>宣传目的（勾选，可多选）</label><div class="e-goals"></div></div>';
+            row.querySelector('.entry-del').addEventListener('click', function () {
+                row.remove();
+                applyFilter();
+            });
+            fillCatSelect(row.querySelector('.e-cat'), catVal);
+            fillGoalChecks(row.querySelector('.e-goals'), e.goals || []);
+            $('entryList').appendChild(row);
+            applyFilter();
+        }
+
+        $('btnAddCat').addEventListener('click', function () { addCatRow(); });
+        $('btnAddGoal').addEventListener('click', function () { addGoalRow(); });
+        $('btnAddEntry').addEventListener('click', function () { addEntryRow(); });
+
+        /* ---------- 筛选 / 批量操作 ---------- */
+
+        $('fCat').addEventListener('change', applyFilter);
+        $('fGoal').addEventListener('change', applyFilter);
+        $('fKw').addEventListener('input', applyFilter);
+        $('btnClearFilter').addEventListener('click', function () { resetFilters(); applyFilter(); });
+
+        // 全选 / 取消全选：只作用于当前筛选结果中可见的行
+        function setAllChecks(v) {
+            var rows = document.querySelectorAll('#entryList .entry-row');
+            for (var i = 0; i < rows.length; i++) {
+                if (rows[i].style.display === 'none') continue;
+                rows[i].querySelector('.e-check').checked = v;
+            }
+        }
+        $('btnSelAll').addEventListener('click', function () { setAllChecks(true); });
+        $('btnSelNone').addEventListener('click', function () { setAllChecks(false); });
+
+        // 批量删除所有勾选行（confirm 二次确认，保存后才真正写入云端）
+        $('btnBatchDel').addEventListener('click', function () {
+            var rows = document.querySelectorAll('#entryList .entry-row');
+            var toDel = [];
+            for (var i = 0; i < rows.length; i++) {
+                if (rows[i].querySelector('.e-check').checked) toDel.push(rows[i]);
+            }
+            if (!toDel.length) { showMsg('请先勾选要删除的任务行', false); return; }
+            if (!confirm('确定删除选中的 ' + toDel.length + ' 条任务吗？删除后需点击「保存配置」才会写入云端。')) return;
+            for (var j = 0; j < toDel.length; j++) toDel[j].remove();
+            applyFilter();
+            showMsg('已删除 ' + toDel.length + ' 条任务（尚未保存，点击「保存配置」写入云端）', true);
+        });
+
+        /* ---------- Tab 按钮 ---------- */
+
+        var tabBtns = document.querySelectorAll('.cfg-tab-btn');
+        for (var ti = 0; ti < tabBtns.length; ti++) {
+            (function (btn) {
+                btn.addEventListener('click', function () { switchTab(btn.getAttribute('data-tab')); });
+            })(tabBtns[ti]);
+        }
+
+        /* ---------- 导入 / 读取 / 填充 / 保存 ---------- */
+
+        // 把导入数据中的任务数组行转为对象行（与网页原型 fields 映射规则一致）
+        function normalizeImportItems(rawItems, fields) {
+            var FIELDS = fields && fields.length ? fields : ['id', 'cat', 'title', 'purpose', 'subject', 'method', 'angle', 'composition', 'lighting', 'tips', 'usage', 'goals'];
+            var out = [];
+            (rawItems || []).forEach(function (row) {
+                if (Array.isArray(row)) {
+                    var o = {};
+                    for (var i = 0; i < FIELDS.length; i++) o[FIELDS[i]] = row[i];
+                    out.push(o);
+                } else if (row && typeof row === 'object') {
+                    out.push(row);
+                }
+            });
+            return out;
+        }
+
+        function fillForm(data) {
+            $('catList').innerHTML = '';
+            $('goalList').innerHTML = '';
+            $('entryList').innerHTML = '';
+            currentVersion = (data && data.version) || '2.0';
+            var cats = data && Array.isArray(data.categories) ? data.categories : [];
+            cats.forEach(function (c) { addCatRow(c); });
+            if (!cats.length) addCatRow();
+            var goals = data && Array.isArray(data.goals) ? data.goals : [];
+            goals.forEach(function (g) { addGoalRow(g); });
+            if (!goals.length) addGoalRow();
+            var entries = normalizeImportItems(data && data.items, data && data.fields);
+            entries.forEach(function (e) { addEntryRow(e); });
+            if (!entries.length) addEntryRow();
+            // 新数据灌入后重置筛选并重建筛选下拉与计数
+            resetFilters();
+            refreshFilterOptions();
+            applyFilter();
+        }
+
+        $('btnImport').addEventListener('click', function () {
+            var text = $('importArea').value.trim();
+            if (!text) { showMsg('请先粘贴完整的拍摄任务 JSON', false); return; }
+            var obj;
+            try {
+                obj = JSON.parse(text);
+            } catch (e) {
+                showMsg('JSON 解析失败：' + e.message, false);
+                return;
+            }
+            if (!obj || !Array.isArray(obj.categories) || !Array.isArray(obj.items) || !obj.items.length) {
+                showMsg('JSON 结构不符合要求（需要非空 categories 与 items 数组）', false);
+                return;
+            }
+            fillForm(obj);
+            // 导入成功后自动切到「任务管理」Tab
+            switchTab('entries');
+            showMsg('导入成功：' + obj.categories.length + ' 个分类 / ' + obj.items.length + ' 条任务，请检查后点击「保存配置」写入云端', true);
+        });
+
+        $('btnLoad').addEventListener('click', function () {
+            var btn = $('btnLoad');
+            btn.disabled = true;
+            btn.textContent = '读取中...';
+            post('get-app-config', {})
+                .then(function (res) {
+                    if (res.success && res.data) {
+                        latestConfig = res.data;
+                        var pi = res.data.photoIdeas;
+                        if (pi && Array.isArray(pi.items) && pi.items.length) {
+                            fillForm(pi);
+                            showMsg('配置读取成功：' + pi.items.length + ' 条任务', true);
+                        } else {
+                            fillForm(null);
+                            showMsg('云端暂无拍摄灵感配置（photoIdeas 为空），可先用「导入 JSON」Tab 灌入初始数据', false);
+                        }
+                    } else {
+                        showMsg(res.message || '读取失败', false);
+                    }
+                })
+                .catch(function () { showMsg('网络异常，读取失败', false); })
+                .finally(function () {
+                    btn.disabled = false;
+                    btn.textContent = '读取当前配置';
+                });
+        });
+
+        $('btnSave').addEventListener('click', function () {
+            var creds = getAdminCreds();
+            if (!creds.adminUserId || !creds.adminPassword) {
+                showMsg('登录状态已失效，请刷新页面重新登录后台', false);
+                return;
+            }
+            var cats = getCats();
+            if (!cats.length) { showMsg('请至少配置一个场景分类（id 与名称不能为空）', false); return; }
+            var goals = getGoals();
+            if (!goals.length) { showMsg('请至少配置一个宣传目的（id 与名称不能为空）', false); return; }
+            // 保存前重建任务行选项，旧值经临时项保留
+            refreshEntryOptions();
+
+            var rows = document.querySelectorAll('#entryList .entry-row');
+            var items = [];
+            for (var i = 0; i < rows.length; i++) {
+                var r = rows[i];
+                var title = r.querySelector('.e-title').value.trim();
+                if (!title) { showMsg('第 ' + (i + 1) + ' 条任务缺少标题', false); return; }
+                var checks = r.querySelectorAll('.e-goals input:checked');
+                var goalsSel = [];
+                for (var k = 0; k < checks.length; k++) goalsSel.push(checks[k].value);
+                var catVal = r.querySelector('.e-cat').value;
+                if (!catVal) { showMsg('任务「' + title + '」未选择场景分类', false); return; }
+                items.push({
+                    id: Number(r.getAttribute('data-entry-id')) || i + 1,
+                    cat: catVal,
+                    title: title,
+                    purpose: r.querySelector('.e-purpose').value.trim(),
+                    subject: r.querySelector('.e-subject').value.trim(),
+                    method: r.querySelector('.e-method').value.trim(),
+                    angle: r.querySelector('.e-angle').value.trim(),
+                    composition: r.querySelector('.e-comp').value.trim(),
+                    lighting: r.querySelector('.e-light').value.trim(),
+                    tips: splitTips(r.querySelector('.e-tips').value),
+                    usage: r.querySelector('.e-usage').value.trim(),
+                    goals: goalsSel
+                });
+            }
+            if (!items.length) { showMsg('请至少添加一条任务', false); return; }
+
+            // 完整 photoIdeas 数据
+            var data = {
+                version: currentVersion || '2.0',
+                total: items.length,
+                categories: cats,
+                goals: goals,
+                items: items
+            };
+            // 合并保存：以最新配置为底，仅覆盖 photoIdeas 字段，避免抹掉运营配置等其它栏目
+            var merged = Object.assign({}, latestConfig, { photoIdeas: data });
+            var btn = $('btnSave');
+            btn.disabled = true;
+            btn.textContent = '保存中...';
+            post('save-app-config', {
+                adminUserId: creds.adminUserId,
+                adminPassword: creds.adminPassword,
+                config: merged
+            })
+                .then(function (res) {
+                    if (res.success) {
+                        latestConfig = res.data || merged;
+                        showMsg('保存成功，小程序端重新进入「拍摄灵感」页面即生效（云端优先于内置数据）', true);
+                    } else {
+                        showMsg(res.message || '保存失败', false);
+                    }
+                })
+                .catch(function () { showMsg('网络异常，保存失败', false); })
+                .finally(function () {
+                    btn.disabled = false;
+                    btn.textContent = '保存配置';
+                });
+        });
+
+        // 初始：刷新筛选下拉与计数，再进入页面自动读取一次
+        refreshFilterOptions();
+        applyFilter();
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function () { $('btnLoad').click(); });
+        } else {
+            $('btnLoad').click();
+        }
+    </script>
+</body>
+</html>

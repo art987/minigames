@@ -141,6 +141,68 @@ function normalizeSubKeywords(v) {
   }
 }
 
+// 拍摄灵感任务数据规整：与 save-app-config 同一规则；未配置/非法返回 null（不下发该字段）
+function normalizePhotoIdeas(v) {
+  if (!v || typeof v !== 'object' || !Array.isArray(v.items) || !v.items.length) return null
+  if (!Array.isArray(v.categories) || !v.categories.length) return null
+  const str = (x, cap) => (typeof x === 'string' ? x.trim().slice(0, cap) : '')
+  const FIELDS = ['id', 'cat', 'title', 'purpose', 'subject', 'method', 'angle', 'composition', 'lighting', 'tips', 'usage', 'goals']
+  const fields = Array.isArray(v.fields) && v.fields.length ? v.fields : FIELDS
+  // 任务行：兼容数组行（按 fields 顺序映射）与对象行两种格式（与网页原型一致）
+  const items = []
+  v.items.forEach((row) => {
+    let o = null
+    if (Array.isArray(row)) {
+      o = {}
+      fields.forEach((f, i) => { o[f] = row[i] })
+    } else if (row && typeof row === 'object') {
+      o = row
+    }
+    if (!o) return
+    const title = str(o.title, 60)
+    if (!title) return
+    const tips = Array.isArray(o.tips)
+      ? o.tips.map((s) => str(s, 200)).filter(Boolean).slice(0, 10)
+      : str(o.tips, 400).split(/[；;，]/).map((s) => s.trim()).filter(Boolean).slice(0, 10)
+    const goals = Array.isArray(o.goals)
+      ? o.goals.map((g) => str(g, 30)).filter(Boolean).slice(0, 10)
+      : []
+    const idNum = Number(o.id)
+    items.push({
+      id: Number.isFinite(idNum) ? Math.floor(idNum) : items.length + 1,
+      cat: str(o.cat, 30),
+      title,
+      purpose: str(o.purpose, 100),
+      subject: str(o.subject, 400),
+      method: str(o.method, 400),
+      angle: str(o.angle, 200),
+      composition: str(o.composition, 200),
+      lighting: str(o.lighting, 200),
+      tips,
+      usage: str(o.usage, 100),
+      goals
+    })
+  })
+  if (!items.length) return null
+  const categories = v.categories
+    .filter((c) => c && typeof c === 'object' && str(c.id, 30) && str(c.name, 30))
+    .slice(0, 50)
+    .map((c) => ({ id: str(c.id, 30), name: str(c.name, 30) }))
+  const goals = Array.isArray(v.goals)
+    ? v.goals
+        .filter((g) => g && typeof g === 'object' && str(g.id, 30) && str(g.name, 30))
+        .slice(0, 50)
+        .map((g) => ({ id: str(g.id, 30), name: str(g.name, 30) }))
+    : []
+  return {
+    version: str(v.version, 20) || '1.0',
+    total: items.length,
+    categories,
+    goals,
+    items
+  }
+}
+
 // 读取并规整配置；集合/文档不存在时自动建集合并返回默认值
 async function readConfig() {
   try {
@@ -169,6 +231,9 @@ async function readConfig() {
     // 平替关键词词条数据：库里有合法结构才下发（前端自行走内置兜底）
     const sk = normalizeSubKeywords(c.subKeywords)
     if (sk) out.subKeywords = sk
+    // 拍摄灵感任务数据：库里有合法结构才下发（前端自行走内置兜底）
+    const pi = normalizePhotoIdeas(c.photoIdeas)
+    if (pi) out.photoIdeas = pi
     return out
   } catch (e) {
     // 集合不存在 → 创建后返回默认值；其它异常（含文档不存在）也返回默认值

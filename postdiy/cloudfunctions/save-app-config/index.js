@@ -141,6 +141,68 @@ function normalizeSubKeywords(v) {
   }
 }
 
+// 拍摄灵感任务数据规整：仅接受结构合法的数据；未配置/非法返回 null（不写入该字段）
+function normalizePhotoIdeas(v) {
+  if (!v || typeof v !== 'object' || !Array.isArray(v.items) || !v.items.length) return null
+  if (!Array.isArray(v.categories) || !v.categories.length) return null
+  const str = (x, cap) => (typeof x === 'string' ? x.trim().slice(0, cap) : '')
+  const FIELDS = ['id', 'cat', 'title', 'purpose', 'subject', 'method', 'angle', 'composition', 'lighting', 'tips', 'usage', 'goals']
+  const fields = Array.isArray(v.fields) && v.fields.length ? v.fields : FIELDS
+  // 任务行：兼容数组行（按 fields 顺序映射）与对象行两种格式（与网页原型一致）
+  const items = []
+  v.items.forEach((row) => {
+    let o = null
+    if (Array.isArray(row)) {
+      o = {}
+      fields.forEach((f, i) => { o[f] = row[i] })
+    } else if (row && typeof row === 'object') {
+      o = row
+    }
+    if (!o) return
+    const title = str(o.title, 60)
+    if (!title) return
+    const tips = Array.isArray(o.tips)
+      ? o.tips.map((s) => str(s, 200)).filter(Boolean).slice(0, 10)
+      : str(o.tips, 400).split(/[；;，]/).map((s) => s.trim()).filter(Boolean).slice(0, 10)
+    const goals = Array.isArray(o.goals)
+      ? o.goals.map((g) => str(g, 30)).filter(Boolean).slice(0, 10)
+      : []
+    const idNum = Number(o.id)
+    items.push({
+      id: Number.isFinite(idNum) ? Math.floor(idNum) : items.length + 1,
+      cat: str(o.cat, 30),
+      title,
+      purpose: str(o.purpose, 100),
+      subject: str(o.subject, 400),
+      method: str(o.method, 400),
+      angle: str(o.angle, 200),
+      composition: str(o.composition, 200),
+      lighting: str(o.lighting, 200),
+      tips,
+      usage: str(o.usage, 100),
+      goals
+    })
+  })
+  if (!items.length) return null
+  const categories = v.categories
+    .filter((c) => c && typeof c === 'object' && str(c.id, 30) && str(c.name, 30))
+    .slice(0, 50)
+    .map((c) => ({ id: str(c.id, 30), name: str(c.name, 30) }))
+  const goals = Array.isArray(v.goals)
+    ? v.goals
+        .filter((g) => g && typeof g === 'object' && str(g.id, 30) && str(g.name, 30))
+        .slice(0, 50)
+        .map((g) => ({ id: str(g.id, 30), name: str(g.name, 30) }))
+    : []
+  return {
+    version: str(v.version, 20) || '1.0',
+    total: items.length,
+    categories,
+    goals,
+    items
+  }
+}
+
 // 规整入参配置：只接受已知字段，类型非法回退默认值（避免脏数据进库）
 function normalizeConfig(input) {
   const src = input && typeof input === 'object' ? input : {}
@@ -170,6 +232,9 @@ function normalizeConfig(input) {
   // 平替关键词词条数据：结构合法才入库
   const sk = normalizeSubKeywords(src.subKeywords)
   if (sk) out.subKeywords = sk
+  // 拍摄灵感任务数据：结构合法才入库
+  const pi = normalizePhotoIdeas(src.photoIdeas)
+  if (pi) out.photoIdeas = pi
   return out
 }
 
