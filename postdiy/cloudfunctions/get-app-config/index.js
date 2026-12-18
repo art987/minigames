@@ -92,6 +92,55 @@ function normalizePocketTools(v) {
   return { enabled: v.enabled !== false, tools }
 }
 
+// 平替关键词数据规整：与 save-app-config 同一规则；未配置/非法返回 null（不下发该字段）
+function normalizeSubKeywords(v) {
+  if (!v || typeof v !== 'object' || !Array.isArray(v.entries) || !v.entries.length) return null
+  const str = (x, cap) => (typeof x === 'string' ? x.trim().slice(0, cap) : '')
+  const strArr = (arr, cap, max) =>
+    Array.isArray(arr)
+      ? arr.map((s) => str(s, cap)).filter(Boolean).slice(0, max)
+      : []
+  const entries = v.entries
+    .filter((e) => e && typeof e === 'object' && typeof e.original === 'string' && e.original.trim())
+    .slice(0, 500)
+    .map((e, i) => ({
+      id: typeof e.id === 'string' && e.id ? e.id.slice(0, 60) : 'cw_' + Date.now() + '_' + i,
+      original: str(e.original, 100),
+      substitutes: strArr(e.substitutes, 60, 10),
+      category: str(e.category, 30),
+      subcategory: str(e.subcategory, 30),
+      tags: strArr(e.tags, 30, 10),
+      risk: str(e.risk, 30),
+      risk_label: str(e.risk_label, 30),
+      price_note: str(e.price_note, 60),
+      tip: str(e.tip, 400),
+      logic: str(e.logic, 400),
+      dup_group: typeof e.dup_group === 'string' && e.dup_group.trim() ? e.dup_group.trim().slice(0, 60) : null
+    }))
+  if (!entries.length) return null
+  const categories = Array.isArray(v.categories)
+    ? v.categories
+        .filter((c) => c && typeof c === 'object' && typeof c.name === 'string' && c.name.trim())
+        .slice(0, 50)
+        .map((c) => ({ name: str(c.name, 30), sub: strArr(c.sub, 30, 30) }))
+    : []
+  const riskLevels = Array.isArray(v.risk_levels)
+    ? v.risk_levels
+        .filter((r) => r && typeof r === 'object' && str(r.key, 30))
+        .slice(0, 10)
+        .map((r) => ({ key: str(r.key, 30), label: str(r.label, 30) }))
+    : []
+  return {
+    schema_version: str(v.schema_version, 20) || '1.0',
+    title: str(v.title, 60) || '平替关键词词条数据',
+    note: str(v.note, 400),
+    categories,
+    tag_options: strArr(v.tag_options, 30, 30),
+    risk_levels: riskLevels,
+    entries
+  }
+}
+
 // 读取并规整配置；集合/文档不存在时自动建集合并返回默认值
 async function readConfig() {
   try {
@@ -117,6 +166,9 @@ async function readConfig() {
     // 小口袋工具：库里有合法结构才下发（历史文档无此字段时保持不带，前端自行走空态）
     const pt = normalizePocketTools(c.pocketTools)
     if (pt) out.pocketTools = pt
+    // 平替关键词词条数据：库里有合法结构才下发（前端自行走内置兜底）
+    const sk = normalizeSubKeywords(c.subKeywords)
+    if (sk) out.subKeywords = sk
     return out
   } catch (e) {
     // 集合不存在 → 创建后返回默认值；其它异常（含文档不存在）也返回默认值

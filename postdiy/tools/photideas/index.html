@@ -1,0 +1,367 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>闪喵 · 生意随手拍</title>
+<link rel="stylesheet" href="style.css?v=8">
+</head>
+<body>
+
+<div class="app">
+<header>
+ <div class="brand">闪喵 · 生意随手拍
+  <small>把日常经营，变成宣传素材</small>
+ </div>
+ <button class="industry-btn" id="industryBtn">选择行业⌄</button>
+</header>
+
+<section class="hero">
+ <div class="eyebrow">DAILY BUSINESS MOMENTS</div>
+ <h1>更多了解，更多信任，更多交付</h1>
+</section>
+
+<button class="inspire-btn" id="inspireBtn"><b><span class="ins-ico"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/></svg></span>今日拍摄灵感</b></button>
+
+<section class="section">
+ <div class="section-head">
+  <div class="tabs">
+   <button class="tab active" data-tab="scene">按场景找灵感</button>
+   <button class="tab" data-tab="goal">我想宣传某件事</button>
+  </div>
+ </div>
+ <div class="category-grid" id="categoryGrid"></div>
+</section>
+
+<div class="footer">闪喵 · 让每一次记录都有价值</div>
+</div>
+
+<div class="overlay" id="overlay">
+ <div class="modal">
+  <div class="modal-head">
+   <h3 id="modalTitle">选择内容</h3>
+   <button class="close" id="closeBtn">×</button>
+  </div>
+  <div class="modal-body" id="modalBody"></div>
+  <div class="modal-footer" id="modalFooter" style="display:none"></div>
+ </div>
+</div>
+
+<script>
+const industries=[
+"餐饮美食","服装鞋包","美容美发","生活服务",
+"零售百货","教育培训","家居装修","工厂制造",
+"摄影婚庆","运动健身","母婴宠物","其他行业"
+];
+
+// 大类与宣传目的的展示描述（仅用于界面文案，任务数据全部来自 JSON）
+const SCENE_DESC={
+ store:"展示店铺和经营环境",
+ product:"展示商品特色和卖点",
+ service:"展示服务过程和专业能力",
+ people:"展示团队和真实人物",
+ customer:"展示顾客体验",
+ detail:"展示品质和用心",
+ daily:"记录真实经营瞬间",
+ result:"展示成果和客户认可"
+};
+const GOAL_DESC={
+ recommend:"让更多人了解你的产品",
+ new:"宣传新品、新款和新服务",
+ visit:"让顾客产生到店兴趣",
+ professional:"体现技术、经验和能力",
+ trust:"展示真实经营和服务",
+ promotion:"推广活动和优惠信息",
+ achievement:"分享作品和服务效果"
+};
+
+// SVG 线性图标（stroke 风格，颜色跟随 currentColor）
+const SVGS={
+ store:'<path d="M3 9.5 5 4h14l2 5.5"/><path d="M4.5 9.5V20h15V9.5"/><path d="M9 20v-6h6v6"/>',
+ product:'<path d="M16.5 9.4 7.5 4.21"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+ service:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+ people:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+ customer:'<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+ detail:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/><path d="M11 8v6"/><path d="M8 11h6"/>',
+ daily:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+ result:'<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>',
+ recommend:'<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>',
+ new:'<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>',
+ visit:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+ professional:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+ trust:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+ promotion:'<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+ achievement:'<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+ fallback:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8"/><path d="M8 12h8"/>'
+};
+function icon(id){
+ const paths=SVGS[id]||SVGS.fallback;
+ return `<span class="cat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths}</svg></span>`;
+}
+const CAMERA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>';
+
+const $=id=>document.getElementById(id);
+const overlay=$("overlay");
+let DATA=null;
+let tasks=[];
+let currentTask=null;
+let currentMode="random";
+let currentPool=[];
+
+// 把 JSON 数据行转换为任务对象：兼容数组行（按 fields 映射）和对象行两种格式
+function normalizeItem(row){
+ let o;
+ if(Array.isArray(row)){
+  o={};
+  DATA.fields.forEach((f,i)=>{o[f]=row[i];});
+ }else{
+  o={...row};
+ }
+ o.tips=parseTips(o.tips);
+ if(!Array.isArray(o.goals))o.goals=[];
+ return o;
+}
+// 注意事项是分隔符拼接的字符串，拆成列表展示（兼容分号与逗号分隔）
+function parseTips(v){
+ if(Array.isArray(v))return v;
+ return String(v||"").split(/[；;，]/).map(x=>x.replace(/。$/,"").trim()).filter(Boolean);
+}
+
+// 数据完整性校验，结果输出到控制台
+function validateData(){
+ const problems=[];
+ const ids=new Set();
+ tasks.forEach(t=>{
+  if(ids.has(t.id))problems.push(`任务 id 重复: ${t.id}`);
+  ids.add(t.id);
+ });
+ const catIds=new Set(DATA.categories.map(c=>c.id));
+ tasks.forEach(t=>{
+  if(!catIds.has(t.cat))problems.push(`任务 ${t.id} 的分类 "${t.cat}" 不在 categories 中`);
+  const bad=t.goals.filter(g=>!DATA.goals.some(x=>x.id===g));
+  if(bad.length)problems.push(`任务 ${t.id} 使用了未定义的宣传目的: ${bad.join(",")}`);
+ });
+ if(DATA.total&&DATA.total!==tasks.length)problems.push(`JSON 声明总数 ${DATA.total}，实际条数 ${tasks.length}`);
+ if(problems.length){
+  console.warn("[photo-tasks] 数据校验发现问题：\n"+problems.join("\n"));
+ }else{
+  console.log(`[photo-tasks] 校验通过：共 ${tasks.length} 条任务，id 唯一，分类与宣传目的均有效`);
+ }
+}
+
+function openModal(title,body,footer=""){
+ document.querySelector(".modal").classList.remove("shot");
+ document.querySelectorAll(".shot-bar").forEach(bar=>bar.replaceWith(...bar.childNodes));
+ document.querySelectorAll(".shot-slogan").forEach(x=>x.remove());
+ $("modalTitle").innerHTML=title;
+ $("modalBody").innerHTML=body;
+ $("modalFooter").innerHTML=footer;
+ $("modalFooter").style.display=footer?"block":"none";
+ overlay.classList.remove("shot");
+ overlay.classList.add("show");
+}
+function closeModal(){
+ overlay.classList.remove("show","shot");
+}
+$("closeBtn").onclick=closeModal;
+overlay.onclick=e=>{if(e.target===overlay)closeModal()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+
+function chooseIndustry(first=false){
+ openModal("先选择你的经营行业",`
+ <p style="font-size:13px;color:#999;margin:0 0 15px">选择后，我们会优先结合你的行业提供拍摄建议。</p>
+ <div class="grid">${industries.map(x=>`
+ <button class="choice" data-industry="${x}"><b>${x}</b></button>`).join("")}</div>`);
+ $("modalBody").querySelectorAll("[data-industry]").forEach(b=>{
+  b.onclick=()=>{
+   localStorage.setItem("sm-industry",b.dataset.industry);
+   $("industryBtn").textContent=b.dataset.industry+"⌄";
+   closeModal();
+  };
+ });
+}
+$("industryBtn").onclick=()=>chooseIndustry();
+
+function getIndustryNote(){
+ const map={
+ "餐饮美食":"可以重点记录食材、出品、制作过程和用餐环境。",
+ "服装鞋包":"可以重点记录上身效果、面料细节、搭配和新品陈列。",
+ "美容美发":"可以重点记录服务过程、环境、作品和真实效果。",
+ "生活服务":"可以重点记录服务过程、工具、细节和客户反馈。",
+ "零售百货":"可以重点记录商品陈列、特色产品和新品到货。",
+ "教育培训":"可以重点记录教学现场、学习过程和成果展示。",
+ "家居装修":"可以重点记录施工过程、空间细节和完工效果。",
+ "工厂制造":"可以重点记录生产流程、设备、工艺和产品细节。",
+ "摄影婚庆":"可以重点记录作品、布景、服务现场和交付成果。",
+ "运动健身":"可以重点记录训练过程、动作指导和训练成果。",
+ "母婴宠物":"可以重点记录服务过程、商品细节和温馨瞬间。",
+ "其他行业":"可以重点记录产品、服务、人物和真实经营场景。"
+ };
+ return map[localStorage.getItem("sm-industry")]||map["其他行业"];
+}
+
+function showInspiration(pool,mode="random"){
+ if(!pool||!pool.length){
+  openModal("暂无灵感","<p style='color:#999;font-size:13px'>这个分类的内容正在补充中。</p>");
+  return;
+ }
+ currentPool=pool;
+ currentMode=mode;
+ const t=pool[Math.floor(Math.random()*pool.length)];
+ showTaskCard(t);
+}
+
+function showTaskCard(t){
+ currentTask=t;
+ const industryNote=getIndustryNote();
+ openModal(`${CAMERA}拍摄灵感`,`
+ <h2 class="detail-title">${t.title}</h2>
+ <p class="detail-desc">${t.purpose}</p>
+ <div class="guide-label">指导建议</div>
+ <div class="guide-scroll" id="guideScroll">
+  <div class="guide-item"><b>① 拍什么</b><p>${t.subject}</p></div>
+  <div class="guide-item"><b>② 怎么拍</b><p>${t.method}</p></div>
+  <div class="guide-item"><b>③ 拍摄角度</b><p>${t.angle}</p></div>
+  <div class="guide-item"><b>④ 构图建议</b><p>${t.composition}</p></div>
+  <div class="guide-item"><b>⑤ 光线建议</b><p>${t.lighting}</p></div>
+  <div class="guide-item"><b>⑥ 拍摄时注意</b><p>${(t.tips||[]).join("；")}</p></div>
+  <div class="guide-item"><b>⑦ 拍完可以这样宣传</b><p>${t.usage}</p></div>
+ </div>
+ <p class="shot-tip">小提示: ${industryNote}</p>
+`,`
+ <button class="shot-action" id="nextInspiration">换个灵感</button>
+ `);
+ const modal=document.querySelector(".modal");
+ modal.classList.add("shot");
+ overlay.classList.add("shot");
+ const head=document.querySelector(".modal-head");
+ const bar=document.createElement("div");
+ bar.className="shot-bar";
+ const slogan=document.createElement("span");
+ slogan.className="shot-slogan";
+ slogan.textContent="更多了解 更多信任 更多交付";
+ bar.appendChild($("modalTitle"));
+ bar.appendChild(slogan);
+ head.insertBefore(bar,$("closeBtn"));
+ $("guideScroll").querySelectorAll(".guide-item").forEach(el=>{
+  el.onclick=()=>{
+   const c=$("guideScroll");
+   const cr=c.getBoundingClientRect(),er=el.getBoundingClientRect();
+   c.scrollTo({left:c.scrollLeft+(er.left+er.width/2)-(cr.left+cr.width/2),behavior:"smooth"});
+  };
+ });
+ $("nextInspiration").onclick=()=>{
+  let next=currentPool.filter(x=>x.id!==currentTask.id);
+  if(!next.length)next=currentPool;
+  showInspiration(next,currentMode);
+ };
+}
+
+$("inspireBtn").onclick=()=>{
+ if(!tasks.length){
+  openModal("正在加载","<p style='color:#999;font-size:13px'>拍摄灵感数据加载中，请稍候再试；若长时间无响应请刷新页面。</p>");
+  return;
+ }
+ showInspiration(tasks,"random");
+};
+
+let activeTab="scene";
+
+function switchTab(tab){
+ if(activeTab===tab)return;
+ activeTab=tab;
+ document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+ renderCategoryGrid();
+}
+
+function renderCategoryGrid(){
+ if(activeTab==="scene"){
+  $("categoryGrid").innerHTML=DATA.categories.map(c=>`
+  <button class="category" data-scene="${c.id}">
+  <span class="arr">›</span>${icon(c.id)}<b>${c.name}</b><small>${SCENE_DESC[c.id]||"查看相关拍摄灵感"}</small>
+  </button>`).join("");
+  $("categoryGrid").querySelectorAll("[data-scene]").forEach(b=>{
+   b.onclick=()=>openSceneSubcategories(b.dataset.scene);
+  });
+ }else{
+  $("categoryGrid").innerHTML=DATA.goals.map(g=>`
+  <button class="category" data-goal="${g.id}">
+  <span class="arr">›</span>${icon(g.id)}<b>${g.name}</b><small>${GOAL_DESC[g.id]||"根据宣传目的寻找灵感"}</small>
+  </button>`).join("");
+  $("categoryGrid").querySelectorAll("[data-goal]").forEach(b=>{
+   b.onclick=()=>openGoalSubcategories(b.dataset.goal);
+  });
+ }
+}
+function openSceneSubcategories(id){
+ const cat=DATA.categories.find(x=>x.id===id);
+ const list=tasks.filter(t=>t.cat===id).map(t=>({...t,catName:cat.name}));
+ openModal(cat.name,`
+ <p style="font-size:12px;color:#999;margin:0 0 13px">选择一个主题，获取具体拍摄指导。</p>
+ ${list.map((t,i)=>`
+ <button class="task" data-task="${t.id}">
+ <span class="task-no">${String(i+1).padStart(2,"0")}</span>
+ <span><b>${t.title}</b><small>${t.purpose}</small></span>
+ <span class="task-arrow">›</span>
+ </button>`).join("")||"<p style='color:#999;font-size:13px'>正在补充相关灵感。</p>"}`);
+ bindTaskList(list);
+}
+
+function openGoalSubcategories(id){
+ const goal=DATA.goals.find(x=>x.id===id);
+ const list=tasks.filter(t=>t.goals.includes(id)).map(t=>({...t,catName:goal.name}));
+ openModal(goal.name,`
+ <p style="font-size:12px;color:#999;margin:0 0 13px">这些拍摄内容可以帮助你实现这个宣传目的。</p>
+ ${list.map((t,i)=>`
+ <button class="task" data-task="${t.id}">
+ <span class="task-no">${String(i+1).padStart(2,"0")}</span>
+ <span><b>${t.title}</b><small>${t.purpose}</small></span>
+ <span class="task-arrow">›</span>
+ </button>`).join("")||"<p style='color:#999;font-size:13px'>正在补充相关灵感。</p>"}`);
+ bindTaskList(list);
+}
+function bindTaskList(list){
+ $("modalBody").querySelectorAll("[data-task]").forEach(b=>{
+  b.onclick=()=>{
+   const t=list.find(x=>x.id===Number(b.dataset.task));
+   showInspiration([t],"category");
+  };
+ });
+}
+
+// 数据加载失败时的友好兜底，保证页面不白屏
+function showLoadError(){
+ const errCard=`<div class="category" style="grid-column:1/-1"><b>数据加载失败</b><small>拍摄任务数据未能读取，请确认 data/photo-tasks.json 文件存在，并通过本地服务器打开页面后刷新重试。</small></div>`;
+ $("categoryGrid").innerHTML=errCard;
+ $("inspireBtn").onclick=()=>openModal("暂时无法获取灵感",
+  "<p style='color:#999;font-size:13px;line-height:1.8'>拍摄任务数据加载失败，请刷新页面重试。<br>如果问题持续，请确认通过本地服务器访问本页面，且 data/photo-tasks.json 可以正常访问。</p>");
+}
+
+async function init(){
+ try{
+  const res=await fetch("data/photo-tasks.json",{cache:"no-store"});
+  if(!res.ok)throw new Error("HTTP "+res.status);
+  DATA=await res.json();
+  tasks=DATA.items.map(normalizeItem);
+  validateData();
+  renderCategoryGrid();
+  document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+  $("inspireBtn").onclick=()=>showInspiration(tasks,"random");
+ }catch(e){
+  console.error("[photo-tasks] 数据加载失败：",e);
+  showLoadError();
+ }
+}
+
+// 首次进入强制选择行业（不依赖任务数据）
+const savedIndustry=localStorage.getItem("sm-industry");
+if(!savedIndustry){
+ chooseIndustry(true);
+}else{
+ $("industryBtn").textContent=savedIndustry+"⌄";
+}
+init();
+</script>
+</body>
+</html>

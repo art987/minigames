@@ -92,6 +92,55 @@ function normalizePocketTools(v) {
   return { enabled: v.enabled !== false, tools }
 }
 
+// 平替关键词数据规整：仅接受结构合法的数据；未配置/非法返回 null（不写入该字段）
+function normalizeSubKeywords(v) {
+  if (!v || typeof v !== 'object' || !Array.isArray(v.entries) || !v.entries.length) return null
+  const str = (x, cap) => (typeof x === 'string' ? x.trim().slice(0, cap) : '')
+  const strArr = (arr, cap, max) =>
+    Array.isArray(arr)
+      ? arr.map((s) => str(s, cap)).filter(Boolean).slice(0, max)
+      : []
+  const entries = v.entries
+    .filter((e) => e && typeof e === 'object' && typeof e.original === 'string' && e.original.trim())
+    .slice(0, 500)
+    .map((e, i) => ({
+      id: typeof e.id === 'string' && e.id ? e.id.slice(0, 60) : 'cw_' + Date.now() + '_' + i,
+      original: str(e.original, 100),
+      substitutes: strArr(e.substitutes, 60, 10),
+      category: str(e.category, 30),
+      subcategory: str(e.subcategory, 30),
+      tags: strArr(e.tags, 30, 10),
+      risk: str(e.risk, 30),
+      risk_label: str(e.risk_label, 30),
+      price_note: str(e.price_note, 60),
+      tip: str(e.tip, 400),
+      logic: str(e.logic, 400),
+      dup_group: typeof e.dup_group === 'string' && e.dup_group.trim() ? e.dup_group.trim().slice(0, 60) : null
+    }))
+  if (!entries.length) return null
+  const categories = Array.isArray(v.categories)
+    ? v.categories
+        .filter((c) => c && typeof c === 'object' && typeof c.name === 'string' && c.name.trim())
+        .slice(0, 50)
+        .map((c) => ({ name: str(c.name, 30), sub: strArr(c.sub, 30, 30) }))
+    : []
+  const riskLevels = Array.isArray(v.risk_levels)
+    ? v.risk_levels
+        .filter((r) => r && typeof r === 'object' && str(r.key, 30))
+        .slice(0, 10)
+        .map((r) => ({ key: str(r.key, 30), label: str(r.label, 30) }))
+    : []
+  return {
+    schema_version: str(v.schema_version, 20) || '1.0',
+    title: str(v.title, 60) || '平替关键词词条数据',
+    note: str(v.note, 400),
+    categories,
+    tag_options: strArr(v.tag_options, 30, 30),
+    risk_levels: riskLevels,
+    entries
+  }
+}
+
 // 规整入参配置：只接受已知字段，类型非法回退默认值（避免脏数据进库）
 function normalizeConfig(input) {
   const src = input && typeof input === 'object' ? input : {}
@@ -118,6 +167,9 @@ function normalizeConfig(input) {
   // 小口袋工具：结构合法才入库（历史版本无此字段时不写入，保持向后兼容）
   const pt = normalizePocketTools(src.pocketTools)
   if (pt) out.pocketTools = pt
+  // 平替关键词词条数据：结构合法才入库
+  const sk = normalizeSubKeywords(src.subKeywords)
+  if (sk) out.subKeywords = sk
   return out
 }
 
