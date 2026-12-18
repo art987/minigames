@@ -1,9 +1,9 @@
 *{box-sizing:border-box}
 body{background: linear-gradient(120deg, #f1fcff, #f9faff, #def5ff);margin:0;color:#252923;font-family:-apple-system,BlinkMacSystemFont,"Microsoft YaHei",sans-serif}
 button{font:inherit;cursor:pointer}
-.app{max-width:960px;margin:auto;/* background: linear-gradient(120deg, #e8f5ff, #a3b6ff, #ffe9cf); */padding:20px 16px 50px}
-.layout{display:flex;gap:16px;align-items:flex-start}
-.sidebar{width: 24%;min-width: 90px;flex:none;position:sticky;top:14px}
+.app{max-width:960px;margin:auto;/* background: linear-gradient(120deg, #e8f5ff, #a3b6ff, #ffe9cf); */padding:14px 16px 8px;height:100vh;display:flex;flex-direction:column}
+.layout{display:flex;gap:16px;align-items:stretch;flex:1;min-height:0}
+.sidebar{width: 24%;min-width: 90px;flex:none;overflow-y:auto;overscroll-behavior:contain;padding:2px 0 10px}
 .brand{font-size: 20px;font-weight:800;line-height:1.4;margin-bottom:10px}
 .industry-btn{display:block;width:100%;border:1px solid #e5e8e1;background: linear-gradient(120deg, #f02525, #b80000, #960202);padding:8px 10px;border-radius: 8px;font-size:12px;color: #ffffff;}
 .nav-label{font-size: 17px;color: #329061;margin:16px 2px 8px;letter-spacing:1px}
@@ -12,7 +12,7 @@ button{font:inherit;cursor:pointer}
 .nav-item .cat-ico{width:20px;height:20px;margin:0;vertical-align:baseline;flex:none}
 .nav-item.active{color: #d10202;font-weight: bold;text-indent: 0px;}
 .nav-item.active .cat-ico{color:white}
-.content{flex:1;min-width:0}
+.content{flex:1;min-width:0;overflow-y:auto;overscroll-behavior:contain;padding:0 4px 20px}
 .content-head{position:sticky;top:0;z-index:5;background: rgb(238 252 255 / 65%);backdrop-filter: blur(6px);-webkit-backdrop-filter:blur(8px);padding:12px 4px 10px;margin:0}
 .content-head h2{display:flex;align-items:center;gap:10px;font-size:26px;margin:0 0 6px}
 .content-head .cat-ico{width:26px;height:26px;flex:none;color:#252923}
@@ -35,7 +35,7 @@ button{font:inherit;cursor:pointer}
 .modal.shot .modal-head h3{display:flex;align-items:center;gap:9px}
 .modal.shot .modal-head h3 svg{width:22px;height:22px;flex:none}
 .divider{height:1px;background:#e9ebe5;margin:28px 0}
-.footer{text-align:center;color:#bbb;font-size:11px;margin-top:40px}
+.footer{text-align:center;color:#bbb;font-size:11px;margin-top:8px;flex:none;padding-bottom:4px}
 
 /* 弹窗层 */
 .overlay{position:fixed;inset:0;background:rgba(20,25,21,.48);z-index:10;display:none;align-items:center;justify-content:center;padding:12px}
