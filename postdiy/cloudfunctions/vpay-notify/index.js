@@ -15,6 +15,7 @@ const crypto = require('crypto')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 const db = cloud.database()
+const _ = db.command
 
 const XML_OK = '<xml><ErrCode>0</ErrCode><ErrMsg><![CDATA[OK]]></ErrMsg></xml>'
 const XML_FAIL = '<xml><ErrCode>-1</ErrCode><ErrMsg><![CDATA[FAIL]]></ErrMsg></xml>'
@@ -71,7 +72,7 @@ function parseXml(xml) {
   return obj
 }
 
-/** 发货：vipValidUntil 向后顺延（到期叠加：base = max(now, 当前到期)） */
+/** 发货：时长（vipValidUntil 向后顺延，到期叠加：base = max(now, 当前到期)）+ 下载次数（grantQuota>0） */
 async function deliverVip(order, wxOrderId, quantity) {
   const now = new Date()
   const times = Math.max(1, Number(quantity) || 1)
@@ -80,20 +81,55 @@ async function deliverVip(order, wxOrderId, quantity) {
   if (found.data && found.data.length > 1) user = found.data.find((it) => it.phone) || user
   if (!user) throw new Error('未找到用户记录: ' + order.openid)
 
-  let base = user.vipValidUntil ? new Date(user.vipValidUntil) : null
-  if (!base || isNaN(base.getTime()) || base.getTime() < now.getTime()) base = now
-  const next = new Date(base.getTime())
   const duration = Number(order.duration) * times
-  if (order.durationUnit === 'day') next.setDate(next.getDate() + duration)
-  else next.setMonth(next.getMonth() + duration)
+  const grantQuota = Math.max(0, Math.floor(Number(order.grantQuota) || 0)) * times
+  const updateData = { updateTime: now }
 
-  await db.collection('users').doc(user._id).update({
-    data: { vipValidUntil: next.toISOString(), vipExpire: next.getTime(), updateTime: now }
-  })
+  // 时长发放：duration>0 才顺延会员到期（次数卡 duration=0 不动会员字段）
+  if (duration > 0) {
+    let base = user.vipValidUntil ? new Date(user.vipValidUntil) : null
+    if (!base || isNaN(base.getTime()) || base.getTime() < now.getTime()) base = now
+    const next = new Date(base.getTime())
+    if (order.durationUnit === 'day') next.setDate(next.getDate() + duration)
+    else next.setMonth(next.getMonth() + duration)
+    updateData.vipValidUntil = next.toISOString()
+    updateData.vipExpire = next.getTime()
+  }
+
+  // 次数发放：轻量账号（source=miniapp）加 freeDownloads，手机号账号加 downloadQuota
+  let quotaField = ''
+  let quotaGranted = 0
+  if (grantQuota > 0) {
+    quotaField = user.source === 'miniapp' ? 'freeDownloads' : 'downloadQuota'
+    quotaGranted = grantQuota
+    updateData[quotaField] = _.inc(grantQuota)
+  }
+
+  await db.collection('users').doc(user._id).update({ data: updateData })
   await db.collection('vpay_orders').doc(order._id).update({
-    data: { status: 'delivered', wxOrderId: wxOrderId || order.wxOrderId || '', deliveredAt: now }
+    data: { status: 'delivered', wxOrderId: wxOrderId || order.wxOrderId || '', quotaGranted, deliveredAt: now }
   })
-  console.info('[vpay-notify] 发货成功:', order._id, '→', next.toISOString())
+
+  // 次数发放流水（失败不阻断发货）
+  if (quotaGranted > 0) {
+    try {
+      await db.collection('download_quota_logs').add({
+        data: {
+          userId: user._id,
+          changeAmount: quotaGranted,
+          beforeQuota: user[quotaField] || 0,
+          afterQuota: (user[quotaField] || 0) + quotaGranted,
+          type: 'add',
+          source: 'purchase',
+          remark: order.title || '购买发放下载次数',
+          createTime: db.serverDate()
+        }
+      })
+    } catch (logErr) {
+      console.error('[vpay-notify] 次数流水写入失败（不影响发货）:', logErr)
+    }
+  }
+  console.info('[vpay-notify] 发货成功:', order._id, '时长+' + duration, '次数+' + quotaGranted)
 }
 
 async function handleDeliver(payload) {

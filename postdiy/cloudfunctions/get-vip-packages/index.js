@@ -54,6 +54,9 @@ exports.main = async (event, context) => {
       _id: pkg._id,
       duration: pkg.duration,
       durationUnit: pkg.durationUnit === 'day' ? 'day' : 'month',
+      // 次数卡字段：grantQuota>0 表示购买成功发放下载次数；purchaseLimit>0 表示限购次数
+      grantQuota: Math.max(0, Math.floor(Number(pkg.grantQuota) || 0)),
+      purchaseLimit: Math.max(0, Math.floor(Number(pkg.purchaseLimit) || 0)),
       title: pkg.title,
       price: pkg.price,
       originalPrice: pkg.originalPrice,

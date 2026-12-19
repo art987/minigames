@@ -74,8 +74,14 @@ function validatePackage(pkg) {
   if (!pkg.title || !String(pkg.title).trim()) return '套餐名称不能为空'
   // 时长单位：month（月，默认，兼容旧数据）/ day（天，用于 7 天卡等）
   const unit = pkg.durationUnit === 'day' ? 'day' : 'month'
+  const grantQuota = Math.max(0, Math.floor(Number(pkg.grantQuota) || 0))
+  // 次数卡（grantQuota>0）：允许时长为 0（只发下载次数不发时长）；普通套餐时长必须正整数
   const duration = Number(pkg.duration)
-  if (!duration || duration <= 0 || !Number.isInteger(duration)) {
+  if (grantQuota > 0) {
+    if (duration && (!Number.isInteger(duration) || duration < 0)) {
+      return '次数卡的时长必须为非负整数（0 = 只发次数不发时长）'
+    }
+  } else if (!duration || duration <= 0 || !Number.isInteger(duration)) {
     return unit === 'day' ? '时长必须是正整数（单位：天）' : '时长必须是正整数（单位：月）'
   }
   const price = Number(pkg.price)
@@ -207,8 +213,12 @@ exports.main = async (event, context) => {
 
         const now = new Date()
         const newPkg = {
-          duration: Number(pkg.duration),
+          duration: Number(pkg.duration) || 0,
           durationUnit: unit,
+          // 次数卡：购买成功发放的下载次数（0 = 不发次数，纯时长套餐）
+          grantQuota: Math.max(0, Math.floor(Number(pkg.grantQuota) || 0)),
+          // 限购次数（0/空 = 不限；体验卡类建议填 1）
+          purchaseLimit: Math.max(0, Math.floor(Number(pkg.purchaseLimit) || 0)),
           vpayProductId: String(pkg.vpayProductId || '').trim(),
           title: String(pkg.title).trim(),
           price: Number(pkg.price),
@@ -283,8 +293,10 @@ exports.main = async (event, context) => {
         }
 
         const updateData = {
-          duration: Number(pkg.duration),
+          duration: Number(pkg.duration) || 0,
           durationUnit: unit,
+          grantQuota: Math.max(0, Math.floor(Number(pkg.grantQuota) || 0)),
+          purchaseLimit: Math.max(0, Math.floor(Number(pkg.purchaseLimit) || 0)),
           vpayProductId: String(pkg.vpayProductId || '').trim(),
           title: String(pkg.title).trim(),
           price: Number(pkg.price),
