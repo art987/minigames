@@ -203,6 +203,27 @@ function normalizePhotoIdeas(v) {
   }
 }
 
+// 虚拟人讲解条目规整：数组（可为空，便于全部删除）；每条只保留已知字段
+function normalizeSpokesEntries(v) {
+  if (!Array.isArray(v)) return null
+  const str = (x, cap) => (typeof x === 'string' ? x.trim().slice(0, cap) : '')
+  return v
+    .filter((e) => e && typeof e === 'object')
+    .slice(0, 10)
+    .map((e, i) => ({
+      id: str(e.id, 60) || 'spokes_' + Date.now() + '_' + i,
+      page: e.page === 'vip' ? 'vip' : 'index',
+      enabled: e.enabled !== false,
+      title: str(e.title, 30),
+      summary: str(e.summary, 300),
+      prefer: e.prefer === 'qiniu' ? 'qiniu' : 'r2',
+      gifUrl: str(e.gifUrl, 300),
+      coverUrl: str(e.coverUrl, 300),
+      videoR2Url: str(e.videoR2Url, 300),
+      videoQiniuUrl: str(e.videoQiniuUrl, 300)
+    }))
+}
+
 // 规整入参配置：只接受已知字段，类型非法回退默认值（避免脏数据进库）
 function normalizeConfig(input) {
   const src = input && typeof input === 'object' ? input : {}
@@ -235,6 +256,9 @@ function normalizeConfig(input) {
   // 拍摄灵感任务数据：结构合法才入库
   const pi = normalizePhotoIdeas(src.photoIdeas)
   if (pi) out.photoIdeas = pi
+  // 虚拟人讲解条目：数组（含空数组，允许全部删除）才入库
+  const se = normalizeSpokesEntries(src.spokesEntries)
+  if (se) out.spokesEntries = se
   return out
 }
 
@@ -259,9 +283,19 @@ exports.main = async (event) => {
 
   try {
     const data = normalizeConfig(config)
+    // 服务端合并：读现有文档原始内容，规整后的入参字段叠加覆盖（入参未带的字段全部保留，
+    // 含 newsPush 等其它模块直写的原始字段）。管理页只需提交自己的字段，避免整包超 HTTP 网关 payload 限制
+    let existingRaw = {}
+    try {
+      const res = await db.collection('app_config').doc('main').get()
+      existingRaw = (res && res.data) || {}
+      // 剔除文档元字段（_id 不能通过 set 更新）
+      delete existingRaw._id
+    } catch (readErr) { /* 文档不存在时按空合并 */ }
+    const merged = { ...existingRaw, ...data }
     // doc().set() 为 upsert：main 文档不存在时自动创建
     await db.collection('app_config').doc('main').set({
-      data: { ...data, updateTime: db.serverDate() }
+      data: { ...merged, updateTime: db.serverDate() }
     })
     return response(true, data)
   } catch (e) {

@@ -203,6 +203,27 @@ function normalizePhotoIdeas(v) {
   }
 }
 
+// 虚拟人讲解条目规整：数组（可为空）；与 save-app-config 保持一致
+function normalizeSpokesEntries(v) {
+  if (!Array.isArray(v)) return null
+  const str = (x, cap) => (typeof x === 'string' ? x.trim().slice(0, cap) : '')
+  return v
+    .filter((e) => e && typeof e === 'object')
+    .slice(0, 10)
+    .map((e, i) => ({
+      id: str(e.id, 60) || 'spokes_' + Date.now() + '_' + i,
+      page: e.page === 'vip' ? 'vip' : 'index',
+      enabled: e.enabled !== false,
+      title: str(e.title, 30),
+      summary: str(e.summary, 300),
+      prefer: e.prefer === 'qiniu' ? 'qiniu' : 'r2',
+      gifUrl: str(e.gifUrl, 300),
+      coverUrl: str(e.coverUrl, 300),
+      videoR2Url: str(e.videoR2Url, 300),
+      videoQiniuUrl: str(e.videoQiniuUrl, 300)
+    }))
+}
+
 // 读取并规整配置；集合/文档不存在时自动建集合并返回默认值
 async function readConfig() {
   try {
@@ -234,6 +255,9 @@ async function readConfig() {
     // 拍摄灵感任务数据：库里有合法结构才下发（前端自行走内置兜底）
     const pi = normalizePhotoIdeas(c.photoIdeas)
     if (pi) out.photoIdeas = pi
+    // 虚拟人讲解条目：库里有合法数组才下发（历史文档无此字段时不带，前端走内置兜底）
+    const se = normalizeSpokesEntries(c.spokesEntries)
+    if (se) out.spokesEntries = se
     return out
   } catch (e) {
     // 集合不存在 → 创建后返回默认值；其它异常（含文档不存在）也返回默认值
