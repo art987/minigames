@@ -207,17 +207,27 @@ function normalizePhotoIdeas(v) {
 function normalizeSpokesEntries(v) {
   if (!Array.isArray(v)) return null
   const str = (x, cap) => (typeof x === 'string' ? x.trim().slice(0, cap) : '')
+  // 页面路径：兼容旧简称 index/vip，统一归一为完整页面路径
+  const normPage = (p) => {
+    const s = str(p, 60)
+    if (!s) return 'pages/index/index'
+    if (s === 'index') return 'pages/index/index'
+    if (s === 'vip') return 'pages/vip/index'
+    return s
+  }
   return v
     .filter((e) => e && typeof e === 'object')
     .slice(0, 10)
     .map((e, i) => ({
       id: str(e.id, 60) || 'spokes_' + Date.now() + '_' + i,
-      page: e.page === 'vip' ? 'vip' : 'index',
+      page: normPage(e.page),
       enabled: e.enabled !== false,
       title: str(e.title, 30),
       summary: str(e.summary, 300),
       prefer: e.prefer === 'qiniu' ? 'qiniu' : 'r2',
       gifUrl: str(e.gifUrl, 300),
+      // 封面是否为视频截帧自动生成：true/缺省 = 截帧（再次上传视频会覆盖）；false = 用户单独上传（保留不被截帧覆盖）
+      coverIsAuto: e.coverIsAuto !== false,
       coverUrl: str(e.coverUrl, 300),
       videoR2Url: str(e.videoR2Url, 300),
       videoQiniuUrl: str(e.videoQiniuUrl, 300)

@@ -182,6 +182,43 @@
         var SPOKES_DEFAULT_GIF = 'https://7ncdn.peacelove.top/vip-voice/v4/spokes-fab-shan88.gif';
         var SPOKES_DEFAULT_COVER = 'https://7ncdn.peacelove.top/vip-video/v1/spokes-cover.jpg';
 
+        // 小程序现有页面清单（与 wechat-mini/src/app.config.ts 同步，供「置入页面」下拉选择）
+        var MINI_PAGES = [
+            { path: 'pages/index/index', name: '首页' },
+            { path: 'pages/vip/index', name: 'VIP 会员中心' },
+            { path: 'pages/pocket/index', name: '小口袋' },
+            { path: 'pages/pocket-tools/copywriting/index', name: '朋友圈文案' },
+            { path: 'pages/pocket-tools/hotline/index', name: '公共电话热线' },
+            { path: 'pages/pocket-tools/cnbrand/index', name: '老牌国货' },
+            { path: 'pages/pocket-tools/cheapwords/index', name: '平替关键词' },
+            { path: 'pages/pocket-tools/photideas/index', name: '拍摄灵感' },
+            { path: 'pages/pocket-tools/d3player/index', name: '裸眼3D视频' },
+            { path: 'pages/pocket-tools/pricetag/index', name: '价签生成' },
+            { path: 'pages/pocket-tools/qrsign/index', name: '二维码展示牌' },
+            { path: 'pages/pocket-tools/qrcrop/index', name: '二维码裁剪' },
+            { path: 'pages/mine/index', name: '我的' },
+            { path: 'pages/editor/index', name: '海报编辑页' },
+            { path: 'pages/login/index', name: '登录页' },
+            { path: 'pages/bind-phone/index', name: '绑定手机' },
+            { path: 'pages/profile/index', name: '个人资料' },
+            { path: 'pages/upgrade-records/index', name: '升级记录' },
+            { path: 'pages/order-records/index', name: '订单记录' },
+            { path: 'pages/download-records/index', name: '下载记录' },
+            { path: 'pages/feedback/index', name: '意见反馈' },
+            { path: 'pages/news/index', name: '资讯列表' },
+            { path: 'pages/news/detail', name: '资讯详情' },
+            { path: 'pages/news/favs', name: '我的收藏' }
+        ];
+        var SPOKES_CUSTOM_PAGE = '__custom__';
+        // 兼容旧简称：index/vip → 完整路径
+        function normSpokesPage(p) {
+            var s = String(p == null ? '' : p).trim();
+            if (!s) return 'pages/index/index';
+            if (s === 'index') return 'pages/index/index';
+            if (s === 'vip') return 'pages/vip/index';
+            return s;
+        }
+
         var $ = function (id) { return document.getElementById(id); };
         var msgTimer = null;
 
@@ -237,15 +274,20 @@
                 return;
             }
             wrap.innerHTML = spokesEntries.map(function (e, i) {
+                var pageVal = normSpokesPage(e.page);
+                // 下拉选项：全部现有页面；当前值不在清单内时追加「自定义」选项并显示手填输入框
+                var known = MINI_PAGES.some(function (p) { return p.path === pageVal; });
+                var options = MINI_PAGES.map(function (p) {
+                    return '<option value="' + p.path + '"' + (p.path === pageVal ? ' selected' : '') + '>' + esc(p.name) + '（' + p.path + '）</option>';
+                }).join('') +
+                    '<option value="' + SPOKES_CUSTOM_PAGE + '"' + (!known ? ' selected' : '') + '>自定义页面地址…</option>';
                 return '<div class="cfg-card spokes-entry">' +
                     '<button class="spokes-del" data-i="' + i + '">删除</button>' +
                     '<h3>条目 ' + (i + 1) + '</h3>' +
                     '<label class="cfg-switch-row"><input type="checkbox" class="sp-enabled" data-i="' + i + '" ' + (e.enabled !== false ? 'checked' : '') + ' /><span>启用（该页面右下角显示虚拟人入口）</span></label>' +
-                    '<label>小程序页面</label>' +
-                    '<select class="sp-page" data-i="' + i + '">' +
-                    '<option value="index"' + (e.page !== 'vip' ? ' selected' : '') + '>首页</option>' +
-                    '<option value="vip"' + (e.page === 'vip' ? ' selected' : '') + '>会员中心（VIP 页）</option>' +
-                    '</select>' +
+                    '<label>置入页面（从现有页面中选择，或选「自定义」手填页面地址）</label>' +
+                    '<select class="sp-page" data-i="' + i + '">' + options + '</select>' +
+                    '<input type="text" class="sp-page-custom" data-i="' + i + '" value="' + esc(pageVal) + '" placeholder="填写页面路径，如 pages/mine/index" style="display:' + (known ? 'none' : 'block') + ';margin-top:6px;" />' +
                     '<label>视频标题（播放时显示在视频顶部，限 30 字）</label>' +
                     '<input type="text" class="sp-title" data-i="' + i + '" maxlength="30" value="' + esc(e.title) + '" placeholder="闪喵海报如何打造用户信任" />' +
                     '<label>结尾总结词（视频播完显示在视频区下方的白色卡片，每行一句，最多 3 行）</label>' +
@@ -260,16 +302,24 @@
                     '<input type="text" class="sp-gif" data-i="' + i + '" value="' + esc(e.gifUrl || SPOKES_DEFAULT_GIF) + '" placeholder="' + SPOKES_DEFAULT_GIF + '" /></div>' +
                     '</div>' +
                     '<div class="spokes-up">' +
-                    '<div class="spokes-up-title">视频上传（自动双写 R2 + 七牛，并抽取封面图）</div>' +
+                    '<div class="spokes-up-title">视频上传（自动双写 R2 + 七牛）</div>' +
+                    '<div class="spokes-up-st" style="margin-top:0;">未单独上传封面时，上传视频会自动截帧生成封面；已单独上传的封面不会被截帧覆盖。</div>' +
                     '<input type="file" class="sp-file" data-i="' + i + '" accept="video/mp4,video/*" />' +
                     '<div class="spokes-up-btns"><button class="sp-upload" data-i="' + i + '">开始上传</button></div>' +
                     '<div class="spokes-up-bar"><div></div></div>' +
-                    '<div class="spokes-up-st">尚未上传视频</div>' +
+                    '<div class="spokes-up-st sp-video-st">尚未上传视频</div>' +
+                    '</div>' +
+                    '<div class="spokes-up">' +
+                    '<div class="spokes-up-title">封面上传（可选，单独上传则不用视频截帧）</div>' +
+                    '<input type="file" class="sp-cover-file" data-i="' + i + '" accept="image/jpeg,image/png,image/webp" />' +
+                    '<div class="spokes-up-btns"><button class="sp-cover-upload" data-i="' + i + '">上传封面</button></div>' +
+                    '<div class="spokes-up-bar sp-cover-bar"><div></div></div>' +
+                    '<div class="spokes-up-st sp-cover-st">尚未单独上传封面</div>' +
+                    '</div>' +
                     '<div class="spokes-urls">' +
                     (e.videoR2Url ? 'R2: ' + esc(e.videoR2Url) + '<br/>' : '') +
                     (e.videoQiniuUrl ? '七牛: ' + esc(e.videoQiniuUrl) + '<br/>' : '') +
-                    (e.coverUrl ? '封面: ' + esc(e.coverUrl) : '') +
-                    '</div>' +
+                    (e.coverUrl ? '封面: ' + esc(e.coverUrl) + (e.coverIsAuto === false ? '（已单独上传）' : '（视频截帧）') : '') +
                     '</div>' +
                     '</div>';
             }).join('');
@@ -283,7 +333,7 @@
             urls.innerHTML =
                 (st.videoR2Url ? 'R2: ' + esc(st.videoR2Url) + '<br/>' : '') +
                 (st.videoQiniuUrl ? '七牛: ' + esc(st.videoQiniuUrl) + '<br/>' : '') +
-                (st.coverUrl ? '封面: ' + esc(st.coverUrl) : '');
+                (st.coverUrl ? '封面: ' + esc(st.coverUrl) + (st.coverIsAuto === false ? '（已单独上传）' : '（视频截帧）') : '');
         }
 
         function bindSpokesEvents() {
@@ -304,12 +354,34 @@
                 });
             };
             bind('.sp-enabled', function (e, el) { e.enabled = el.checked; });
-            bind('.sp-page', function (e, el) { e.page = el.value; });
+            // 页面下拉：选「自定义」显示手填输入框；选具体页面则回写完整路径并隐藏输入框
+            document.querySelectorAll('.sp-page').forEach(function (el) {
+                el.addEventListener('change', function () {
+                    var i = Number(el.dataset.i);
+                    var e = spokesEntries[i];
+                    var card = $('spokesList').children[i];
+                    var custom = card ? card.querySelector('.sp-page-custom') : null;
+                    if (el.value === SPOKES_CUSTOM_PAGE) {
+                        if (custom) custom.style.display = 'block';
+                        if (custom && custom.value.trim()) e.page = normSpokesPage(custom.value.trim());
+                    } else {
+                        if (custom) custom.style.display = 'none';
+                        e.page = el.value;
+                    }
+                });
+            });
+            document.querySelectorAll('.sp-page-custom').forEach(function (el) {
+                el.addEventListener('change', function () {
+                    var e = spokesEntries[Number(el.dataset.i)];
+                    e.page = normSpokesPage(el.value.trim());
+                    el.value = e.page;
+                });
+            });
             bind('.sp-title', function (e, el) { e.title = el.value.trim(); });
             bind('.sp-summary', function (e, el) { e.summary = el.value.trim(); });
             bind('.sp-prefer', function (e, el) { e.prefer = el.value; });
             bind('.sp-gif', function (e, el) { e.gifUrl = el.value.trim(); });
-            // 上传按钮
+            // 视频上传按钮
             document.querySelectorAll('.sp-upload').forEach(function (btn) {
                 btn.addEventListener('click', function () {
                     var i = Number(btn.dataset.i);
@@ -317,6 +389,16 @@
                     var file = card.querySelector('.sp-file').files[0];
                     if (!file) { showMsg('请先选择要上传的视频文件', false); return; }
                     uploadSpokesVideo(i, file, card);
+                });
+            });
+            // 封面单独上传按钮
+            document.querySelectorAll('.sp-cover-upload').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var i = Number(btn.dataset.i);
+                    var card = $('spokesList').children[i];
+                    var file = card.querySelector('.sp-cover-file').files[0];
+                    if (!file) { showMsg('请先选择要上传的封面图片', false); return; }
+                    uploadSpokesCover(i, file, card);
                 });
             });
         }
@@ -421,29 +503,36 @@
                     st.textContent = '上传七牛（备用源）' + Math.round(p * 100) + '%';
                 });
 
-                // 4. 自动抽封面（同版本路径），双写
+                // 4. 自动抽封面（同版本路径，双写）：用户已单独上传封面（coverIsAuto === false）时跳过，不覆盖
                 var coverUrl = '';
-                st.textContent = '生成封面图...';
-                var coverBlob = await makeCover(file);
-                if (coverBlob) {
-                    try {
-                        var coverKey = 'vip-video/' + ver + '/spokes-cover.jpg';
-                        var coverCred = await post('spokes-upload-token', { adminUserId: creds.adminUserId, adminPassword: creds.adminPassword, key: coverKey });
-                        if (coverCred.success) {
-                            await uploadPut(coverCred.data.r2.uploadUrl, coverBlob);
-                            await uploadQiniu(coverCred.data.qiniu.uploadUrl, coverCred.data.qiniu.token, coverKey, coverBlob);
-                            coverUrl = coverCred.data.qiniu.fileUrl;
-                        }
-                    } catch (e) { /* 封面失败不阻断 */ }
+                if (spokesEntries[i].coverIsAuto === false && spokesEntries[i].coverUrl) {
+                    st.textContent = '保留已单独上传的封面（不截帧覆盖）';
+                } else {
+                    st.textContent = '生成封面图...';
+                    var coverBlob = await makeCover(file);
+                    if (coverBlob) {
+                        try {
+                            var coverKey = 'vip-video/' + ver + '/spokes-cover.jpg';
+                            var coverCred = await post('spokes-upload-token', { adminUserId: creds.adminUserId, adminPassword: creds.adminPassword, key: coverKey });
+                            if (coverCred.success) {
+                                await uploadPut(coverCred.data.r2.uploadUrl, coverBlob);
+                                await uploadQiniu(coverCred.data.qiniu.uploadUrl, coverCred.data.qiniu.token, coverKey, coverBlob);
+                                coverUrl = coverCred.data.qiniu.fileUrl;
+                            }
+                        } catch (e) { /* 封面失败不阻断 */ }
+                    }
                 }
 
-                // 5. 回填条目
+                // 5. 回填条目（截帧封面标记为自动；用户单独上传的封面保留标记 false）
                 spokesEntries[i].videoR2Url = cred.data.r2.fileUrl;
                 spokesEntries[i].videoQiniuUrl = cred.data.qiniu.fileUrl;
-                if (coverUrl) spokesEntries[i].coverUrl = coverUrl;
+                if (coverUrl) {
+                    spokesEntries[i].coverUrl = coverUrl;
+                    spokesEntries[i].coverIsAuto = true;
+                }
                 updateEntryUrls(i, spokesEntries[i]);
                 barInner.style.width = '100%';
-                st.textContent = '✅ 上传成功（视频双源 + 封面），记得点底部「保存配置」';
+                st.textContent = '✅ 上传成功（视频双源' + (coverUrl ? ' + 截帧封面' : '') + '），记得点底部「保存配置」';
                 showMsg('视频上传成功，保存配置后生效', true);
             } catch (e) {
                 st.textContent = '❌ ' + e.message;
@@ -453,10 +542,55 @@
             }
         }
 
+        // 封面单独上传：双写 R2 + 七牛，写回 coverUrl 并标记 coverIsAuto = false（后续上传视频不再截帧覆盖）
+        async function uploadSpokesCover(i, file, card) {
+            var creds = getAdminCreds();
+            if (!creds.adminUserId || !creds.adminPassword) { showMsg('登录状态已失效，请刷新页面重新登录', false); return; }
+            var btn = card.querySelector('.sp-cover-upload');
+            var bar = card.querySelector('.sp-cover-bar');
+            var barInner = bar.querySelector('div');
+            var st = card.querySelector('.sp-cover-st');
+            btn.disabled = true;
+            bar.style.display = 'block';
+            barInner.style.width = '0%';
+            try {
+                var d = new Date();
+                var pad = function (n) { return String(n).padStart(2, '0'); };
+                var ver = 'v' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+                var coverKey = 'vip-video/' + ver + '/spokes-cover.jpg';
+                st.textContent = '获取上传凭证...';
+                var cred = await post('spokes-upload-token', { adminUserId: creds.adminUserId, adminPassword: creds.adminPassword, key: coverKey });
+                if (!cred.success) throw new Error(cred.message || '凭证签发失败');
+
+                st.textContent = '上传 R2...';
+                await uploadPut(cred.data.r2.uploadUrl, file, function (p) {
+                    barInner.style.width = (p * 50) + '%';
+                    st.textContent = '上传 R2 ' + Math.round(p * 100) + '%';
+                });
+                st.textContent = '上传七牛...';
+                await uploadQiniu(cred.data.qiniu.uploadUrl, cred.data.qiniu.token, coverKey, file, function (p) {
+                    barInner.style.width = (50 + p * 50) + '%';
+                    st.textContent = '上传七牛 ' + Math.round(p * 100) + '%';
+                });
+
+                spokesEntries[i].coverUrl = cred.data.qiniu.fileUrl;
+                spokesEntries[i].coverIsAuto = false;
+                updateEntryUrls(i, spokesEntries[i]);
+                barInner.style.width = '100%';
+                st.textContent = '✅ 封面上传成功（单独上传的封面不会被视频截帧覆盖），记得点底部「保存配置」';
+                showMsg('封面上传成功，保存配置后生效', true);
+            } catch (e) {
+                st.textContent = '❌ ' + e.message;
+                showMsg('封面上传失败: ' + e.message, false);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
         $('spokesAdd').addEventListener('click', function () {
             spokesEntries.push({
                 id: 'spokes_' + Date.now(),
-                page: 'index',
+                page: 'pages/index/index',
                 enabled: true,
                 title: '',
                 summary: '',
