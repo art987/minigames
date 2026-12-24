@@ -1,0 +1,9 @@
+{
+  "name": "firework-config",
+  "version": "1.0.0",
+  "description": "烟花运营配置云端下发（get 公开 / set 管理员鉴权，存 app_config.firework）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

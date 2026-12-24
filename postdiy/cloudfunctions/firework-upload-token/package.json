@@ -1,0 +1,9 @@
+{
+  "name": "firework-upload-token",
+  "version": "1.0.0",
+  "description": "烟花运营后台七牛上传凭证签发（仅 firework/ 前缀，音频/图片）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

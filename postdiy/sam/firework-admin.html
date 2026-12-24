@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a0510">
+<title>烟花运营后台</title>
+<!-- 统一后台认证与导航 -->
+<link rel="stylesheet" href="../admin.css">
+<script src="../admin-auth.js"></script>
+<script src="../admin-nav.js"></script>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;
+    background:#160710;color:#ffe9c8;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-tap-highlight-color:transparent}
+/* ================= 管理后台 ================= */
+.adm{position:relative;min-height:100vh;display:block;
+  background:rgba(18,5,12,.97);color:#ffe9c8;font-family:inherit}
+.adm-shell{max-width:1080px;height:100vh;margin:0 auto;display:flex;flex-direction:column;
+  background:linear-gradient(160deg,#2a0a12,#160710 60%,#200a12);
+  border-left:1px solid rgba(255,206,120,.22);border-right:1px solid rgba(255,206,120,.22)}
+.adm-top{flex:0 0 auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:12px 16px;border-bottom:1px solid rgba(255,206,120,.28);
+  background:linear-gradient(180deg,rgba(255,190,100,.12),transparent)}
+.adm-brand b{display:block;font-size:17px;letter-spacing:2px;
+  background:linear-gradient(90deg,#ffe9a8,#ffb46b);-webkit-background-clip:text;
+  background-clip:text;color:transparent}
+.adm-brand span{font-size:9px;letter-spacing:2px;color:rgba(255,220,170,.5)}
+.adm-top-btns{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.adm-top-btns button,.adm-btn{height:30px;padding:0 11px;border-radius:8px;cursor:pointer;
+  font-size:11px;font-family:inherit;font-weight:700;color:#4a1008;border:0;
+  background:linear-gradient(135deg,#ffe9a8,#ffb46b)}
+.adm-top-btns button.ghost,.adm-btn.ghost{background:rgba(255,205,130,.1);
+  border:1px solid rgba(255,206,120,.42);color:#ffe0a0}
+.adm-top-btns button.danger,.adm-btn.danger{background:rgba(200,50,50,.18);
+  border:1px solid rgba(255,120,110,.5);color:#ffb9a8}
+.adm-body{flex:1;min-height:0;display:flex}
+.adm-nav{flex:0 0 172px;overflow-y:auto;padding:10px 8px;
+  border-right:1px solid rgba(255,206,120,.22);background:rgba(255,190,100,.04)}
+.adm-nav button{display:block;width:100%;text-align:left;margin-bottom:5px;padding:10px 11px;
+  border-radius:9px;border:1px solid transparent;cursor:pointer;font-family:inherit;
+  font-size:12px;color:#ffe0a8;background:transparent}
+.adm-nav button.on{background:linear-gradient(135deg,rgba(255,233,168,.2),rgba(255,160,90,.1));
+  border-color:rgba(255,216,138,.55);color:#fff3d0}
+.adm-main{flex:1;min-width:0;overflow-y:auto;padding:16px 18px 40px;touch-action:pan-y}
+.adm-h{font-size:15px;color:#ffd88a;margin:0 0 4px;letter-spacing:1px}
+.adm-d{font-size:11px;color:rgba(255,220,180,.6);line-height:1.7;margin:0 0 14px}
+.adm-sec{font-size:11px;color:#ffb46b;letter-spacing:2px;margin:18px 0 8px;
+  padding-bottom:5px;border-bottom:1px dashed rgba(255,206,120,.25)}
+.adm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px}
+.adm-f{background:rgba(255,225,180,.055);border:1px solid rgba(255,206,120,.18);
+  border-radius:10px;padding:9px 10px}
+.adm-f label{display:block;font-size:11px;color:#ffe0a8;margin-bottom:5px}
+.adm-f .hint{display:block;font-size:9px;color:rgba(255,220,180,.45);margin-top:4px;line-height:1.5}
+.adm-f input[type=number],.adm-f input[type=text],.adm-f select,.adm-f textarea{
+  width:100%;box-sizing:border-box;border-radius:7px;padding:7px 8px;outline:none;
+  background:rgba(0,0,0,.32);border:1px solid rgba(255,206,120,.3);
+  color:#fff3d8;font-size:12px;font-family:inherit}
+.adm-f textarea{min-height:130px;resize:vertical;line-height:1.55;font-size:11px}
+.adm-f input:focus,.adm-f textarea:focus,.adm-f select:focus{border-color:#ffd88a}
+.adm-f input[type=checkbox]{appearance:none;width:18px;height:18px;vertical-align:middle;
+  border:1px solid rgba(255,206,120,.5);border-radius:5px;background:rgba(0,0,0,.3);
+  cursor:pointer;position:relative}
+.adm-f input[type=checkbox]:checked{background:linear-gradient(135deg,#ffe9a8,#ffb46b);border-color:#ffd88a}
+.adm-f input[type=checkbox]:checked::after{content:'✓';position:absolute;left:2px;top:-3px;
+  color:#4a1008;font-size:15px;font-weight:900}
+.adm-f.full{grid-column:1/-1}
+.adm-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.adm-row .adm-btn{height:30px}
+.adm-row input[type=number],.adm-row input[type=text]{width:96px;height:30px;padding:0 8px;
+  border-radius:7px;background:rgba(0,0,0,.32);border:1px solid rgba(255,206,120,.3);
+  color:#fff3d8;font-size:12px;font-family:inherit;outline:none}
+.adm-note{font-size:10px;color:rgba(255,220,180,.55);line-height:1.8;
+  background:rgba(0,0,0,.22);border-left:2px solid rgba(255,206,120,.5);
+  padding:9px 11px;border-radius:0 8px 8px 0;margin:10px 0}
+.adm-foot{flex:0 0 auto;display:flex;gap:12px;padding:8px 16px;font-size:10px;
+  border-top:1px solid rgba(255,206,120,.28);color:rgba(255,220,180,.6)}
+.adm-foot #admMsg{color:#ffd88a}
+.adm-foot #admStat{margin-left:auto}
+.adm-list{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.adm-list .it{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;
+  background:rgba(255,225,180,.06);border:1px solid rgba(255,206,120,.18);font-size:11px}
+.adm-list .it b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ffe9c8}
+.adm-list .it span{color:rgba(255,220,180,.55);font-size:10px}
+.adm-list .it button{height:24px;padding:0 8px;font-size:10px}
+@media (max-width:720px){
+  .adm-shell{border:0}
+  .adm-top{padding:9px 11px}
+  .adm-brand b{font-size:14px}
+  .adm-top-btns button{height:27px;font-size:10px;padding:0 8px}
+  .adm-body{flex-direction:column}
+  .adm-nav{flex:0 0 auto;display:flex;gap:6px;overflow-x:auto;padding:7px 9px;
+    border-right:0;border-bottom:1px solid rgba(255,206,120,.22)}
+  .adm-nav button{width:auto;flex:0 0 auto;margin:0;padding:7px 10px;font-size:11px}
+  .adm-main{padding:12px 12px 40px}
+  .adm-grid{grid-template-columns:1fr}
+}
+
+</style>
+</head>
+<body>
+<div class="manage-content">
+<div class="adm">
+  <div class="adm-shell">
+    <div class="adm-top">
+      <div class="adm-brand"><b>烟花运营后台</b><span>FIREWORKS · ADMIN CONSOLE</span></div>
+      <div class="adm-top-btns">
+        <button id="admSave">保存并应用</button>
+        <button id="admExport" class="ghost">导出配置</button>
+        <button id="admImport" class="ghost">导入配置</button>
+        <button id="admReset" class="danger">恢复出厂</button>
+      </div>
+    </div>
+    <div class="adm-body">
+      <div class="adm-nav" id="admNav"></div>
+      <div class="adm-main" id="admMain"></div>
+    </div>
+    <div class="adm-foot"><span id="admMsg"></span><span id="admStat"></span></div>
+  </div>
+  <input type="file" id="admFile" accept="application/json,.json" hidden>
+  <input type="file" id="admAudio" accept="audio/*" multiple hidden>
+</div>
+</div>
+<script>
+(function(){
+'use strict';
+/* ================= 基础工具 ================= */
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (v,a,b) => v<a?a:(v>b?b:v);
+const pick = a => a[(Math.random()*a.length)|0];
+const cfgNum = (v,d) => { const n=Number(v); return Number.isFinite(n)?n:d; };
+function today(){ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); }
+
+/* ================= 配置（与 tools/firework/index.html 同源共享 fw_admin_v1） ================= */
+const ADMIN_KEY = 'fw_admin_v1';
+const PLATFORM_KEY = 'fw_platform_v1';
+const MUSIC_VER_KEY = 'fw_admin_music_ver';
+const DEFAULT_CFG = {
+  giftCount:100, giftSpread:'cycle', initBalance:0, balance:0,
+  redPool:[6800,8880,16880,18800], redMain:8880, redMainRate:70,
+  redAutoOpen:true, redDaily:true,
+  priceNormalOld:200, priceNormalNow:20,
+  pricePresetOld:300, pricePresetNow:50,
+  priceCustomOld:2000, priceCustomNow:100,
+  maxChar:8, maxCount:99,
+  autoLeft:20, finaleLeft:30, autoDuration:60, autoMax:7, finaleCount:10,
+  similarThreshold:.34, wordSlots:[.21,.35,.49], wordSlotDx:[-.05,.05,-.02],
+  wordScaleFinale:.76, wordScaleNormal:.84, wordGap:95,
+  musicVol:.35, masterVol:.58,
+  env:0, maxP:0, quality:1, reflectionBands:14, flashGain:.038, flashMax:.1,
+  vibe:true, clickSfx:true, coinSfx:true,
+  presets:null, shapes:null, envs:null, themes:null, phrases:null,
+  sheepWords:null, newyearWords:null, plan:null,
+  musicFiles:null
+};
+function loadCfg(){
+  let raw={};
+  try{ raw = JSON.parse(localStorage.getItem(ADMIN_KEY)||'{}') || {}; }catch(e){}
+  const c = Object.assign({}, DEFAULT_CFG, raw);
+  for(const k of ['redPool','wordSlots','wordSlotDx']) c[k] = Array.isArray(raw[k]) ? raw[k].slice() : DEFAULT_CFG[k].slice();
+  return c;
+}
+function saveCfg(){ try{ localStorage.setItem(ADMIN_KEY, JSON.stringify(CFG)); return true; }catch(e){ return false; } }
+let CFG = loadCfg();
+
+/* 造型花型 key 清单（与前台 SHAPES 一致，用于「立即发放」） */
+const SHAPE_KEYS = ['peony','double','chrysanthemum','ring','ringcore','heart','willow','palm',
+  'crossette','doubleHeart','smiley','butterfly','sunflower',
+  'snowflake','spiral','dahlia'];
+
+/* ================= 用户存档（只做轻量读写，前台检测到变更会自动刷新） ================= */
+function freshS(){ return {day:today(), balance:CFG.initBalance, giftDone:true, redbagDay:'', redbagAmount:0,
+  inv:{normal:0,types:{},preset:{},custom:{}}, autoLeft:CFG.autoLeft, finaleLeft:CFG.finaleLeft, env:CFG.env, rack:[]}; }
+function loadS(){
+  let o = freshS();
+  try{ o = Object.assign(freshS(), JSON.parse(localStorage.getItem(PLATFORM_KEY)||'{}') || {}); }catch(e){}
+  o.inv = Object.assign({normal:0,types:{},preset:{},custom:{}}, o.inv||{});
+  o.inv.types = Object.assign({}, o.inv.types||{});
+  o.inv.preset = Object.assign({}, o.inv.preset||{});
+  o.inv.custom = Object.assign({}, o.inv.custom||{});
+  if(!Array.isArray(o.rack)) o.rack = [];
+  return o;
+}
+let S = loadS();
+function saveS(){ try{ localStorage.setItem(PLATFORM_KEY, JSON.stringify(S)); }catch(e){} }
+function totalInv(){
+  let n = S.inv.normal||0;
+  for(const k in S.inv.types) n += S.inv.types[k]||0;
+  for(const k in S.inv.preset) n += S.inv.preset[k]||0;
+  for(const k in S.inv.custom) n += S.inv.custom[k]||0;
+  n += S.rack.length;
+  return n;
+}
+
+/* ================= 上传音乐：直传七牛 CDN（firework/music/），URL 存入配置 ================= */
+const API_BASE = 'https://api.peacelove.top';
+let adminAudio = null, adminTracks = [];   // {name,url,size}
+function getAdminCreds(){
+  try{ return { adminUserId: localStorage.getItem('postdiy_admin_user_id')||'',
+    adminPassword: localStorage.getItem('postdiy_admin_password')||'' }; }
+  catch(e){ return { adminUserId:'', adminPassword:'' }; }
+}
+function apiPost(name, data){
+  return fetch(API_BASE + '/' + name, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(data||{})
+  }).then(r=>r.json());
+}
+function safeFileName(name){
+  const dot = name.lastIndexOf('.');
+  let base = dot>0 ? name.slice(0,dot) : name;
+  const ext = dot>0 ? name.slice(dot).toLowerCase() : '';
+  base = base.replace(/[^\w\u4e00-\u9fa5-]+/g,'_').slice(0,60) || 'audio';
+  return base + ext;
+}
+/* 直传一个文件到七牛 firework/music/，返回 {name,url,size} */
+function uploadToQiniu(file, onProgress){
+  const creds = getAdminCreds();
+  const key = 'firework/music/' + new Date().toISOString().slice(0,7).replace('-','') + '/' +
+    Date.now().toString(36) + Math.random().toString(36).slice(2,6) + '-' + safeFileName(file.name);
+  return apiPost('firework-upload-token', { adminUserId:creds.adminUserId, adminPassword:creds.adminPassword, key })
+    .then(res=>{ if(!res.success) throw new Error(res.message||'获取凭证失败'); return res.data; })
+    .then(tk=>{
+      const fd = new FormData();
+      fd.append('token', tk.token); fd.append('key', tk.key); fd.append('file', file);
+      return new Promise((resolve,reject)=>{
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', tk.uploadUrl);
+        xhr.upload.onprogress = e=>{ if(e.lengthComputable && onProgress) onProgress(Math.round(e.loaded/e.total*100)); };
+        xhr.onload = ()=>{ try{ const r=JSON.parse(xhr.responseText);
+          if(xhr.status===200 && r.key) resolve(tk); else reject(new Error('七牛上传失败: '+(r.error||xhr.status)));
+        }catch(err){ reject(new Error('七牛响应异常')); } };
+        xhr.onerror = ()=>reject(new Error('网络错误'));
+        xhr.send(fd);
+      });
+    })
+    .then(tk=>({ name: file.name, url: tk.fileUrl, size: file.size }));
+}
+function refreshTracks(){
+  adminTracks = Array.isArray(CFG.musicFiles) ? CFG.musicFiles.filter(x=>x&&x.url) : [];
+  return adminTracks.length;
+}
+function saveTracks(){
+  CFG.musicFiles = adminTracks.slice();
+  saveCfg(); bumpMusicVer();
+}
+function stopPreview(){
+  if(adminAudio){ try{ adminAudio.pause(); }catch(e){} adminAudio.src=''; adminAudio=null; }
+}
+function playPreview(t){
+  stopPreview();
+  if(!t || !t.url) return;
+  adminAudio = new Audio(t.url);
+  adminAudio.volume = clamp(cfgNum(CFG.musicVol,.5),0,1);
+  adminAudio.play().catch(()=>{});
+}
+function bumpMusicVer(){ try{ localStorage.setItem(MUSIC_VER_KEY, String(Date.now())); }catch(e){} }
+
+/* ================= 后台表单定义 ================= */
+const F=(key,label,kind,opt)=>Object.assign({key,label,kind:kind||'num'},opt||{});
+const ADM_GROUPS = [
+ {id:'gift', name:'发放与红包', title:'发放与红包', desc:'新人赠送、每日红包金额池与领取规则。保存后前台自动应用；存档类数据改动会令前台自动刷新。',
+  fields:[
+   F('giftCount','新人赠送烟花数','num',{min:0,max:9999,sec:'发放',hint:'首次进入发放的造型烟花总数'}),
+   F('giftSpread','赠送分配方式','sel',{opts:[['cycle','按花型轮流'],['random','随机花型']],sec:'发放'}),
+   F('initBalance','初始余额 ¥','num',{min:0,max:99999999,sec:'发放',hint:'仅新存档生效'})
+  ], tools:'gift'},
+ {id:'price', name:'价格与商品', title:'价格与商品', desc:'三类烟花原价 / 补贴价、字数与购买上限、货柜词条与花型清单。',
+  fields:[
+   F('priceNormalOld','造型烟花 原价','num',{min:0,sec:'价格'}),
+   F('priceNormalNow','造型烟花 补贴价','num',{min:0,sec:'价格'}),
+   F('pricePresetOld','祝福语烟花 原价','num',{min:0,sec:'价格'}),
+   F('pricePresetNow','祝福语烟花 补贴价','num',{min:0,sec:'价格'}),
+   F('priceCustomOld','定制烟花 原价','num',{min:0,sec:'价格'}),
+   F('priceCustomNow','定制烟花 补贴价','num',{min:0,sec:'价格'}),
+   F('maxChar','烟花字最多字数','num',{min:1,max:16,sec:'限制'}),
+   F('maxCount','单次购买上限','num',{min:1,max:999,sec:'限制'}),
+   F('presets','祝福语货柜词条','arrstr',{sec:'词条',full:true,hint:'每行一个，或逗号分隔；同时用于编排面板；留空使用内置默认'}),
+   F('shapes','造型花型清单','json',{sec:'词条',full:true,
+     hint:'JSON 数组：[{"key":"peony","name":"双色牡丹","hue":0,"on":true}]；hue 为色相 0-360，on=false 不下架但不再随机；留空使用内置默认'})
+  ], tools:'price'},
+ {id:'quota', name:'平台额度', title:'平台额度与并发', desc:'自动秀 / 齐射每日次数、单场时长、同时在飞上限。',
+  fields:[
+   F('autoLeft','自动秀每日场次','num',{min:0,max:999,sec:'额度'}),
+   F('finaleLeft','齐射每日次数','num',{min:0,max:999,sec:'额度'}),
+   F('autoDuration','自动秀单场时长（秒）','num',{min:10,max:600,sec:'额度',hint:'乐章时间轴与事件表会按此时长整体缩放'}),
+   F('autoMax','同时在飞上限','num',{min:1,max:20,sec:'额度',hint:'文字烟花按字数占名额，终章最多可到 7'}),
+   F('finaleCount','齐射一次发数','num',{min:1,max:40,sec:'额度'})
+  ], tools:'quota'},
+ {id:'show', name:'秀场编排', title:'秀场编排', desc:'秀场主题、乐章时间轴、祝福语事件表、字带位置与词池。时间单位为毫秒（60 秒基准），随单场时长自动缩放。',
+  fields:[
+   F('themes','秀场主题','json',{sec:'主题',full:true,
+     hint:'每项 {name,hues,kinds,words,pace,final}；hues 色相数组，kinds 花型 key 数组，pace 节奏倍率；留空使用内置默认'}),
+   F('phrases','乐章时间轴','json',{sec:'节奏',full:true,
+     hint:'[{a,b,gap:[min,max],dbl,sc:[min,max],breath,finale}]；breath 为气口段，dbl 双发概率，sc 尺度；留空使用内置默认'}),
+   F('plan','祝福语 / 齐射波事件表','json',{sec:'节奏',full:true,
+     hint:'[{at:毫秒 或 [起,止],type:"word"/"burst",finale,fi,n}]；终章必有 3 组 word 且 fi 为 0/1/2；留空使用内置默认'}),
+   F('wordSlots','三条字带高度（屏高比例）','arrnum',{sec:'文字'}),
+   F('wordSlotDx','三条字带左右偏移','arrnum',{sec:'文字'}),
+   F('wordScaleFinale','终章字缩放','num',{min:.3,max:1.5,step:.01,sec:'文字'}),
+   F('wordScaleNormal','平日字缩放','num',{min:.3,max:1.5,step:.01,sec:'文字'}),
+   F('wordGap','逐字发射间隔 ms','num',{min:20,max:400,sec:'文字'}),
+   F('similarThreshold','雷同判定阈值','num',{min:0,max:1,step:.01,sec:'文字',hint:'共享汉字占比 ≥ 此值视为雷同，0.34 较合适'}),
+   F('sheepWords','羊年吉语词池','arrstr',{sec:'词池',full:true,hint:'留空使用内置默认'}),
+   F('newyearWords','通用新年词池','arrstr',{sec:'词池',full:true,hint:'留空使用内置默认'})
+  ], tools:'show'},
+ {id:'music', name:'背景音乐', title:'背景音乐', desc:'仅支持本后台上传的音乐（MP3/WAV/M4A/OGG 等），自动上传到七牛 CDN（firework/music/）；页面不再内置合成曲。',
+  fields:[
+   F('musicVol','默认音乐音量 %','num',{min:0,max:100,sec:'音量',hint:'100% = 1.0'}),
+   F('masterVol','总输出音量 %','num',{min:0,max:100,sec:'音量'})
+  ], tools:'music'},
+ {id:'visual', name:'视觉与音效', title:'视觉与音效', desc:'环境套系、粒子预算、倒影、闪光与各类交互音效开关。',
+  fields:[
+   F('env','默认环境序号','num',{min:0,max:20,sec:'环境',hint:'从 0 开始，对应环境列表顺序；留空 0'}),
+   F('envs','环境套系','json',{sec:'环境',full:true,
+     hint:'[{name,key,hues,sky}]；key 决定剪影类型：snow/farm/city/forest/lake/sea；留空使用内置默认'}),
+   F('maxP','粒子上限（0=自动）','num',{min:0,max:12000,sec:'渲染'}),
+   F('quality','画质系数','num',{min:.4,max:1,step:.05,sec:'渲染'}),
+   F('reflectionBands','倒影条带数','num',{min:4,max:30,sec:'渲染'}),
+   F('flashGain','爆闪增量','num',{min:0,max:.3,step:.005,sec:'渲染'}),
+   F('flashMax','爆闪上限','num',{min:0,max:1,step:.01,sec:'渲染'}),
+   F('vibe','震动反馈','bool',{sec:'音效'}),
+   F('clickSfx','点击叮声','bool',{sec:'音效'}),
+   F('coinSfx','金币音效','bool',{sec:'音效'})
+  ], tools:'visual'},
+ {id:'data', name:'数据维护', title:'数据与维护', desc:'配置导入导出、出厂恢复、存档清理与运行数据统计。',
+  fields:[], tools:'data'},
+ {id:'help', name:'使用说明', title:'使用说明', desc:'后台入口、配置生效方式与各参数含义。', fields:[], tools:'help'}
+];
+let admGroup = 'gift';
+function admMsg(t, bad){ const el=$('admMsg'); el.textContent=t; el.style.color = bad?'#ff9b8a':'#ffd88a';
+  clearTimeout(admMsg._t); admMsg._t=setTimeout(()=>el.textContent='',4200); }
+function admStat(){
+  const el=$('admStat');
+  if(el) el.textContent='余额 ¥'+S.balance+' · 库存 '+totalInv()+' · 自动秀 '+S.autoLeft+'/'+CFG.autoLeft+
+    ' · 齐射 '+S.finaleLeft+'/'+CFG.finaleLeft+' · 上架 '+S.rack.length+' · 上传曲目 '+adminTracks.length;
+}
+function admFieldHTML(f){
+  let v = CFG[f.key];
+  const id='af_'+f.key, full=f.full?' full':'';
+  if(f.key==='musicVol'||f.key==='masterVol') v = Math.round(clamp(cfgNum(v,.5),0,1)*100);
+  let inp='';
+  if(f.kind==='bool') inp='<input type="checkbox" id="'+id+'" data-k="'+f.key+'" data-kind="bool"'+(v?' checked':'')+'>';
+  else if(f.kind==='sel') inp='<select id="'+id+'" data-k="'+f.key+'" data-kind="sel">'+f.opts.map(o=>
+    '<option value="'+o[0]+'"'+(String(v)===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
+  else if(f.kind==='json'||f.kind==='arrstr') inp='<textarea id="'+id+'" data-k="'+f.key+'" data-kind="'+f.kind+'" placeholder="留空 = 使用前台内置默认">'+esc(v==null?'':(f.kind==='arrstr'? v.join('\n') : JSON.stringify(v,null,2)))+'</textarea>';
+  else inp='<input type="'+((f.kind==='str'||f.kind==='arrnum')?'text':'number')+'" id="'+id+'" data-k="'+f.key+'" data-kind="'+f.kind+'"'+
+    (f.kind==='num'?' step="'+(f.step||1)+'"'+(f.min!==undefined?' min="'+f.min+'"':'')+(f.max!==undefined?' max="'+f.max+'"':''):'')+
+    ' value="'+esc(String(v))+'">';
+  return '<div class="adm-f'+full+'"><label for="'+id+'">'+esc(f.label)+'</label>'+inp+
+    (f.hint?'<span class="hint">'+esc(f.hint)+'</span>':'')+'</div>';
+}
+function admTools(id){
+  const B=(x,t,cls)=>'<button class="adm-btn '+(cls||'')+'" data-tool="'+x+'">'+t+'</button>';
+  switch(id){
+   case 'gift': return '<div class="adm-sec">即时操作</div><div class="adm-row">'+
+     '<input type="number" id="admBalVal" value="'+S.balance+'"><span>¥</span>'+B('bal','设置余额')+
+     '</div><div class="adm-row"><input type="number" id="admGiveVal" value="10"><span>个</span>'+
+     B('give','立即发放烟花')+B('redReset','重置今日红包','ghost')+'</div>'+
+     '<div class="adm-note">立即发放会按当前赠送分配方式写入库房；重置今日红包后下次进场会再弹红包。改动立即写入存档，前台页面会自动刷新。</div>';
+   case 'price': return '<div class="adm-note">祝福语词条改动后，货柜、编排面板与秀场选词池都会同步；花型清单里「on=false」只从随机池与货柜隐藏，已有库存仍可摆上燃放。</div>';
+   case 'quota': return '<div class="adm-sec">即时操作</div><div class="adm-row">'+
+     B('quotaReset','重置今日额度')+'<input type="number" id="admQuotaVal" value="5"><span>次</span>'+
+     B('quotaAdd','补充场次','ghost')+'</div>';
+   case 'show': return '<div class="adm-note">主题与词池直接决定每场秀的配色、花型、祝福语；时间轴「breath」段为气口，仍会点一发小尺度慢单发。事件表终章三组 word 会各占一条字带。</div>';
+   case 'music': return '<div class="adm-sec">上传背景音乐</div><div class="adm-row">'+
+     B('upload','选择音频文件')+'<span id="admUpStat" style="font-size:10px;color:rgba(255,220,180,.55)">支持 MP3/WAV/M4A/OGG，可多选，自动上传到七牛 CDN</span>'+
+     '</div><div class="adm-list" id="admTracks"></div><div class="adm-row">'+
+     B('clearTracks','清空上传曲目','danger')+'</div>'+
+     '<div class="adm-note">音频自动上传至七牛云（firework/music/），曲目 URL 保存在配置中，随「导出配置」一起迁移。上传 / 删除后会通知已打开的烟花页自动换曲；点烟花页「🎵」按钮切歌。后续图片素材将同样上传（firework/img/）。</div>';
+   case 'visual': return '<div class="adm-note">环境/渲染参数保存后，已打开的烟花页会即时重载配置并生效。</div>';
+   case 'data': return '<div class="adm-sec">运行数据</div><div class="adm-note" id="admDataBox"></div>'+
+     '<div class="adm-sec">维护</div><div class="adm-row">'+
+     B('export','导出配置','ghost')+B('import','导入配置','ghost')+
+     B('cloudSync','同步配置到云端','ghost')+
+     B('reset','恢复出厂设置','danger')+B('wipe','清空用户存档','danger')+
+     B('wipeTracks','清空上传音乐','danger')+'</div>';
+   case 'help': return '<div class="adm-sec">进入方式</div><div class="adm-note">'+
+     '直接打开本后台页面（与烟花页同域名部署，建议在烟花页同目录使用：/sam/firework-admin.html）。</div>'+
+     '<div class="adm-sec">生效方式</div><div class="adm-note">'+
+     '「保存并应用」后，已打开的烟花页会自动重载配置并即时生效；<br>'+
+     '余额 / 库存 / 额度等存档类操作（含即时操作按钮）会让前台自动刷新；<br>'+
+     '上传 / 删除音乐后，已打开的烟花页会自动重新读取曲目。</div>'+
+     '<div class="adm-sec">配置存储</div><div class="adm-note">'+
+     '配置保存在本机浏览器 localStorage（fw_admin_v1），用户存档在 fw_platform_v1；上传音乐自动传到七牛 CDN（firework/music/）。'+
+     '换设备 / 换浏览器请用「导出配置」迁移（曲目 URL 随配置一起带走，无需重新上传）。</div>';
+  }
+  return '';
+}
+function admTrackList(){
+  const box=$('admTracks'); if(!box) return;
+  box.innerHTML = adminTracks.length ? adminTracks.map((t,i)=>
+    '<div class="it"><b>🎵 '+esc(t.name)+'</b><span>'+(t.size/1024/1024).toFixed(2)+' MB</span>'+
+    '<button class="adm-btn ghost" data-play="'+i+'">试听</button>'+
+    '<button class="adm-btn danger" data-deltrack="'+i+'">删除</button></div>').join('')
+    : '<div class="it" style="color:rgba(255,220,180,.5)">暂无上传曲目；页面上传后烟花页才会播放背景音乐</div>';
+}
+function admDataBox(){
+  const el=$('admDataBox'); if(!el) return;
+  el.innerHTML='当前余额 <b>¥'+S.balance+'</b> · 库存总数 <b>'+totalInv()+'</b> 个<br>'+
+    '造型库存 '+Object.keys(S.inv.types).length+' 种 · 祝福语 '+Object.keys(S.inv.preset).length+
+    ' 种 · 定制 '+Object.keys(S.inv.custom).length+' 种 · 发射架 '+S.rack.length+' 发<br>'+
+    '今日自动秀剩 '+S.autoLeft+' 场 · 齐射剩 '+S.finaleLeft+' 次 · 今日红包 ¥'+(S.redbagAmount||0)+'<br>'+
+    '上传曲目 '+adminTracks.length+' 首 · 配置键 '+ADMIN_KEY;
+}
+function admRender(){
+  S = loadS();
+  $('admNav').innerHTML = ADM_GROUPS.map(g=>'<button data-g="'+g.id+'"'+(g.id===admGroup?' class="on"':'')+'>'+g.name+'</button>').join('');
+  const g = ADM_GROUPS.find(x=>x.id===admGroup) || ADM_GROUPS[0];
+  let h='<h3 class="adm-h">'+esc(g.title)+'</h3><p class="adm-d">'+esc(g.desc)+'</p>';
+  let sec='';
+  g.fields.forEach(f=>{
+    const sc=f.sec||'参数';
+    if(sc!==sec){ if(sec) h+='</div>'; sec=sc; h+='<div class="adm-sec">'+esc(sec)+'</div><div class="adm-grid">'; }
+    h+=admFieldHTML(f);
+  });
+  if(g.fields.length) h+='</div>';
+  h+=admTools(g.tools);
+  $('admMain').innerHTML=h;
+  if(g.tools==='music') admTrackList();
+  if(g.tools==='data') admDataBox();
+  admStat();
+}
+function admCollect(){
+  const g=ADM_GROUPS.find(x=>x.id===admGroup); if(!g) return true;
+  let bad='';
+  g.fields.forEach(f=>{
+    const el=$('af_'+f.key); if(!el) return;
+    let v;
+    if(f.kind==='bool') v=el.checked;
+    else if(f.kind==='json'){
+      const txt=String(el.value).trim();
+      if(!txt){ v=null; }
+      else{
+        try{ v=JSON.parse(txt); }catch(e){ bad=f.label; return; }
+        if(!Array.isArray(v)){ bad=f.label+'（需为数组）'; return; }
+      }
+    }
+    else if(f.kind==='arrnum') v=String(el.value).split(/[,，\s]+/).map(Number).filter(x=>Number.isFinite(x));
+    else if(f.kind==='arrstr'){ const t=String(el.value).trim(); v=t?String(el.value).split(/[\n,，]+/).map(x=>x.trim()).filter(Boolean):null; }
+    else if(f.kind==='num'){
+      v=cfgNum(el.value, CFG[f.key]);
+      if(f.min!==undefined) v=Math.max(f.min,v);
+      if(f.max!==undefined) v=Math.min(f.max,v);
+      if(f.key==='musicVol'||f.key==='masterVol') v=v/100;
+    }else v=el.value;
+    CFG[f.key]=v;
+  });
+  if(bad){ admMsg('「'+bad+'」格式有误，请检查 JSON 或数字', true); return false; }
+  return true;
+}
+function admSave(){
+  if(!admCollect()) return;
+  if(!saveCfg()){ admMsg('保存失败：本地存储空间不足', true); return; }
+  syncCloud(true);
+  admMsg('已保存并应用；已打开的烟花页会自动生效');
+}
+/* 云端下发：保存后自动同步（quiet=仅失败时提示），小程序端打开烟花页拉取本配置 */
+async function syncCloud(quiet){
+  try{
+    const creds = getAdminCreds();
+    const res = await apiPost('firework-config', { action:'set', adminUserId:creds.adminUserId, adminPassword:creds.adminPassword, cfg:CFG });
+    if(!res.success) throw new Error(res.message||'同步失败');
+    if(!quiet) admMsg('配置已同步云端；用户从浏览器打开烟花页即可获取最新配置');
+    return true;
+  }catch(err){
+    admMsg((quiet?'已保存本地；云端同步失败：':'云端同步失败：')+err.message, true);
+    return false;
+  }
+}
+
+/* ================= 事件绑定 ================= */
+$('admNav').addEventListener('click', e=>{
+  const b=e.target.closest('[data-g]'); if(!b) return;
+  if(!admCollect()) return;
+  admGroup=b.dataset.g; admRender();
+});
+$('admSave').addEventListener('click', ()=>{ admSave(); admTrackList(); });
+$('admExport').addEventListener('click', ()=>{
+  if(!admCollect()) return; saveCfg();
+  const blob=new Blob([JSON.stringify(CFG,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='烟花后台配置.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  admMsg('配置已导出');
+});
+$('admImport').addEventListener('click', ()=>$('admFile').click());
+$('admFile').addEventListener('change', e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const o=JSON.parse(r.result);
+      Object.assign(CFG,o); saveCfg(); CFG=loadCfg(); admRender(); admMsg('导入成功');
+    }catch(err){ admMsg('导入失败：不是有效的配置 JSON',true); }
+  };
+  r.readAsText(f); e.target.value='';
+});
+$('admReset').addEventListener('click', ()=>{
+  if(!confirm('恢复全部出厂设置？用户存档不会被清除。')) return;
+  CFG = JSON.parse(JSON.stringify(DEFAULT_CFG));
+  saveCfg(); admRender(); admMsg('已恢复出厂配置');
+});
+$('admAudio').addEventListener('change', async e=>{
+  const fs=Array.from(e.target.files||[]); e.target.value='';
+  if(!fs.length) return;
+  const stat=$('admUpStat'); if(stat) stat.textContent='上传中…';
+  let ok=0, skip=0;
+  for(const f of fs){
+    if(!/^audio\//.test(f.type) && !/\.(mp3|wav|m4a|aac|ogg|flac)$/i.test(f.name)){ skip++; continue; }
+    try{
+      const t = await uploadToQiniu(f, p=>{ if(stat) stat.textContent='上传中 '+f.name+' '+p+'%'; });
+      adminTracks.push(t); ok++;
+    }catch(err){ skip++; admMsg('「'+f.name+'」上传失败：'+err.message, true); }
+  }
+  if(ok) saveTracks();
+  refreshTracks(); admTrackList(); admStat();
+  if(stat) stat.textContent='支持 MP3/WAV/M4A/OGG，可多选，自动上传到七牛 CDN';
+  admMsg('已上传 '+ok+' 首'+(skip?'，跳过/失败 '+skip+' 个':'')+'；烟花页点「🎵」切歌即可播放');
+});
+$('admMain').addEventListener('click', async e=>{
+  const b=e.target.closest('[data-tool]');
+  const play=e.target.closest('[data-play]'), del=e.target.closest('[data-deltrack]');
+  if(play){ const t2=adminTracks[+play.dataset.play]; if(t2){ playPreview(t2); admMsg('试听：'+t2.name); } return; }
+  if(del){
+    const i=+del.dataset.deltrack, t2=adminTracks[i];
+    if(t2 && confirm('删除上传曲目「'+t2.name+'」？（仅从配置移除，七牛文件保留）')){
+      adminTracks.splice(i,1); stopPreview(); saveTracks();
+      admTrackList(); admStat(); admMsg('已删除');
+    }
+    return;
+  }
+  if(!b) return;
+  const t=b.dataset.tool;
+  if(t==='bal'){
+    S=loadS(); S.balance=Math.max(0,cfgNum($('admBalVal').value,S.balance)|0); saveS(); admStat(); admMsg('余额已设为 ¥'+S.balance);
+  }else if(t==='give'){
+    S=loadS();
+    const n=clamp(cfgNum($('admGiveVal').value,10)|0,0,9999);
+    for(let i=0;i<n;i++){ const k=(CFG.giftSpread==='random')?pick(SHAPE_KEYS):SHAPE_KEYS[i%SHAPE_KEYS.length];
+      S.inv.types[k]=(S.inv.types[k]||0)+1; }
+    saveS(); admStat(); admMsg('已发放 '+n+' 个烟花');
+  }else if(t==='redReset'){
+    S=loadS(); S.redbagDay=''; S.seenGift=false; saveS(); admMsg('今日红包已重置');
+  }else if(t==='quotaReset'){
+    S=loadS(); S.autoLeft=CFG.autoLeft; S.finaleLeft=CFG.finaleLeft; saveS(); admStat(); admMsg('今日额度已重置');
+  }else if(t==='quotaAdd'){
+    S=loadS();
+    const n=clamp(cfgNum($('admQuotaVal').value,5)|0,0,999);
+    S.autoLeft+=n; S.finaleLeft+=n; saveS(); admStat(); admMsg('已各补充 '+n+' 次');
+  }else if(t==='upload'){ $('admAudio').click(); }
+  else if(t==='clearTracks'){
+    if(!confirm('清空全部上传音乐？（仅从配置移除，七牛文件保留）')) return;
+    adminTracks = []; stopPreview(); saveTracks(); admTrackList(); admStat(); admMsg('上传音乐已清空');
+  }
+  else if(t==='export'){ $('admExport').click(); }
+  else if(t==='import'){ $('admImport').click(); }
+  else if(t==='cloudSync'){ syncCloud(false); }
+  else if(t==='reset'){ $('admReset').click(); }
+  else if(t==='wipe'){
+    if(!confirm('清空用户存档？余额、库存、额度、发射架都会归零并重新发放新人礼。')) return;
+    try{ localStorage.removeItem(PLATFORM_KEY); }catch(e){}
+    S=loadS(); admStat(); admMsg('用户存档已清空，前台会自动刷新');
+  }else if(t==='wipeTracks'){
+    adminTracks = []; stopPreview(); saveTracks(); admTrackList(); admMsg('上传音乐已清空');
+  }
+});
+
+/* ---------- 启动 ---------- */
+refreshTracks(); admRender();
+setInterval(()=>{ S=loadS(); admStat(); }, 3000);
+})();
+</script>
+</body>
+</html>
