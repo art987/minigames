@@ -1502,7 +1502,22 @@ function syncDock(){
 /* ---------- 每日红包 / 新人礼 ---------- */
 let redPending = 0;
 function rollRed(){ return Math.random()<CFG.redMainRate/100 ? CFG.redMain : pick(REDS.filter(v=>v!==CFG.redMain).concat([CFG.redMain])); }
+/* 红包品牌露出：红包弹窗内以商家名义呈现（?show= 绑定码存在时） */
+(function(){
+  const host = document.querySelector('#mRed .gift');
+  if(host && !document.getElementById('mRedBrand')){
+    const el = document.createElement('div');
+    el.id = 'mRedBrand';
+    el.style.cssText = 'font-size:11px;color:#c9a45c;margin-top:6px;text-align:center';
+    host.appendChild(el);
+  }
+})();
+function syncRedBrand(){
+  const el = document.getElementById('mRedBrand');
+  if(el) el.textContent = (typeof MERCHANT_SHOW!=='undefined' && MERCHANT_SHOW) ? ('本场红包由「'+MERCHANT_SHOW.brandName+'」送上') : '';
+}
 function openRed(){
+  try{ syncRedBrand(); }catch(e){}
   $('redTotal').textContent = '¥'+S.balance;
   if(CFG.redDaily && S.redbagDay === today()){
     redPending = 0;
@@ -2458,6 +2473,80 @@ window.addEventListener('storage', e => {
     location.reload();
   }
 });
+
+/* ================= 商家定制烟花秀（?show=绑定码） =================
+   商家在小程序商家社区定制 → 云函数 firework-show 生成绑定码 → 分享网址带 ?show=CODE
+   本页解析绑定码拉取秀配置：开场弹窗（logo+文案）→ 30 秒品牌秀（品牌烟花字+造型连放+齐射收尾）
+   每个访客每天最多呈现 5 次商家秀（localStorage 按天计数），超次后进页面正常游玩 */
+const MSHOW_QS = (()=>{ try{ return new URLSearchParams(location.search).get('show')||''; }catch(e){ return ''; } })();
+let MERCHANT_SHOW = null;
+const MSHOW_SEEN_KEY = 'fw_mshow_seen_v1';
+
+function mshowSeen(){
+  try{ const v=JSON.parse(localStorage.getItem(MSHOW_SEEN_KEY)||'{}');
+    return (v && v.date===today()) ? (v.count|0) : 0; }catch(e){ return 0; }
+}
+function mshowMark(){
+  const c = mshowSeen()+1;
+  try{ localStorage.setItem(MSHOW_SEEN_KEY, JSON.stringify({date:today(), count:c})); }catch(e){}
+  return c;
+}
+
+if(MSHOW_QS){
+  try{
+    fetch('https://api.peacelove.top/firework-show', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({action:'getShow', code:MSHOW_QS})
+    }).then(r=>r.json()).then(res=>{
+      if(res && res.success && res.data && res.data.brandName){
+        MERCHANT_SHOW = res.data;
+        setTimeout(maybeMerchantIntro, 450);
+      }
+    }).catch(()=>{});
+  }catch(e){}
+}
+
+/* 开场介绍弹窗（注入 DOM，与页面弹窗体系同风格；logo 加载失败自动隐藏只留品牌名） */
+function maybeMerchantIntro(){
+  if(!MERCHANT_SHOW || mshowSeen()>=5) return;   // 每日 5 场上限
+  const m = MERCHANT_SHOW;
+  const mask = document.createElement('div');
+  mask.className = 'modal show';
+  mask.style.zIndex = '70';
+  mask.innerHTML =
+    '<div class="panel" style="max-width:330px;text-align:center">' +
+      '<div class="gift" style="padding-top:22px">' +
+        (m.logo ? '<img src="'+esc(m.logo)+'" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;margin:0 auto 10px;display:block" onerror="this.style.display=\'none\'">' : '') +
+        '<div class="gl" style="font-size:14px;color:#c9a45c">'+esc(m.brandName)+'</div>' +
+        '<div style="font-size:20px;font-weight:600;margin:6px 0 4px">为您送上烟花秀</div>' +
+        '<div style="font-size:12px;color:#8a8f99">'+(m.greet ? esc(m.greet)+' · ' : '')+'精彩 30 秒 · 每日 5 场</div>' +
+      '</div>' +
+      '<div class="p-foot"><button class="btn" id="mShowGo" style="width:100%">观赏</button></div>' +
+    '</div>';
+  document.body.appendChild(mask);
+  mask.querySelector('#mShowGo').addEventListener('click', () => {
+    mask.classList.remove('show');
+    setTimeout(()=>mask.remove(), 300);
+    playMerchantShow();
+  });
+  mask.addEventListener('click', e => { if(e.target===mask){ mask.classList.remove('show'); setTimeout(()=>mask.remove(),300); } });
+}
+
+/* 播一场 30 秒商家秀：品牌字开场 → 祝福语 → 造型连放 + 齐射收尾（不消耗用户任何额度） */
+function playMerchantShow(){
+  userAct();
+  mshowMark();
+  try{ ensureAudio(); }catch(e){}
+  try{ startMusic(); }catch(e){}
+  autoShow = true; autoUntil = now()+30000; nextAuto = 0;
+  showSeq++;
+  showTheme = SHOW_THEMES[(showSeq-1)%SHOW_THEMES.length];
+  showStart = now(); showPlan = buildShowPlan(showTheme); planI = 0; autoActive = 0; showUsed = []; phraseCount = 0;
+  const b = MERCHANT_SHOW;
+  try{ fireWord(b.brandName, ENVS[envIndex].hues, true); }catch(e){}
+  if(b.greet) setTimeout(()=>{ try{ fireWord(b.greet, ENVS[envIndex].hues, true, {cy:H*.52, scale:.9}); }catch(e){} }, 8000);
+  floatTip(b.brandName+' · 烟花秀开始');
+}
 
 /* ---------- 启动 ---------- */
 resize();
