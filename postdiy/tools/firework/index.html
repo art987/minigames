@@ -635,6 +635,8 @@ function addP(p){ if(particles.length < MAX_P) particles.push(p); }
 let wordGroup = 0, wordSession = 0;
 
 function fire(x,y,opt){
+  // AR 实景：发射点按当前镜头偏移反补偿，使烟花固定在世界方向而非屏幕上
+  if(arOn){ x -= arOff.x; y -= arOff.y; }
   if(rockets.length > 26) return;
   if(opt && opt.auto) autoActive++;
   // 手动点射消耗已购买的普通烟花；文字烟花在上架时已扣库存；平台礼花不消耗
@@ -1208,6 +1210,7 @@ function render(t){
 
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
+  arUpdateOffset();
   if(arOn){
     // AR 实景：摄像头视频帧作底层（cover 裁切；前置镜像自拍视角，后置不镜像）
     if(cam.readyState >= 2 && cam.videoWidth){
@@ -1237,7 +1240,8 @@ function render(t){
   }
 
   ctx.globalAlpha = 1;
-  ctx.drawImage(scene, 0, 0, W, H);
+  // 烟花层按镜头朝向偏移绘制 → 烟花固定在世界方向，转动手机会移出视野
+  ctx.drawImage(scene, arOff.x, arOff.y, W, H);
 
   if(!arOn){
     // 镜面水光倒影（条带 + 轻微波纹）
@@ -2307,9 +2311,45 @@ function nextEnv(){
 }
 $('btnEnv').addEventListener('click', ()=>nextEnv());
 
-/* ---------- AR 实景：默认后置摄像头，可切换前/后置 ---------- */
+/* ---------- AR 实景：默认后置摄像头，可切换前/后置；陀螺仪模拟世界锚定 ---------- */
 let arStream = null, arOn = false, arFacing = 'environment';
 const cam = $('cam');
+/* 世界锚定：AR 开启时记录朝向基准，镜头转动 → 烟花层整体反向平移 */
+let arYawAbs = 0, arYawPrev = null, arPitch = 0;
+let arYaw0 = 0, arPitch0 = 0, arOrientSeen = false;
+let arOff = {x:0, y:0}, arTarget = {x:0, y:0};
+function arOrientHandler(e){
+  let yaw;
+  if(typeof e.webkitCompassHeading === 'number') yaw = -e.webkitCompassHeading;
+  else if(e.alpha != null) yaw = e.alpha;
+  else return;
+  if(arYawPrev != null){
+    let d = yaw - arYawPrev;
+    if(d > 180) d -= 360; else if(d < -180) d += 360;
+    arYawAbs += d;
+  }
+  arYawPrev = yaw;
+  if(e.beta != null) arPitch = e.beta;
+  if(arOn) arOrientSeen = true;
+}
+window.addEventListener('deviceorientationabsolute', arOrientHandler);
+window.addEventListener('deviceorientation', arOrientHandler);
+function arResetAnchor(){
+  arYaw0 = arYawAbs; arPitch0 = arPitch; arOrientSeen = false;
+  arOff.x = arOff.y = arTarget.x = arTarget.y = 0;
+}
+function arUpdateOffset(){
+  if(arOn && arOrientSeen){
+    // 假设手机相机垂直视场约 62°，水平视场由宽高比推算
+    const vFov = 62;
+    const hFov = 2 * Math.atan(Math.tan(vFov * Math.PI / 360) * (W / H)) * 180 / Math.PI;
+    arTarget.x = clamp((arYawAbs - arYaw0) * (W / Math.max(hFov, 40)), -W * 1.6, W * 1.6);
+    arTarget.y = clamp((arPitch - arPitch0) * (H / vFov), -H * 1.6, H * 1.6);
+  }
+  const k = .3;
+  arOff.x += (arTarget.x - arOff.x) * k;
+  arOff.y += (arTarget.y - arOff.y) * k;
+}
 function setARBtn(on){
   $('arLbl').textContent = on ? '关闭实景' : 'AR 实景';
   $('btnAR').classList.toggle('active', on);
@@ -2332,6 +2372,12 @@ async function startAR(facing){
     alert('当前浏览器不支持摄像头调用\n请使用较新版本的浏览器并在 HTTPS 环境下访问');
     return;
   }
+  // iOS 陀螺仪权限（必须在用户手势里请求；拒绝则退化为屏幕固定烟花）
+  try{
+    if(typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission){
+      await DeviceOrientationEvent.requestPermission().catch(()=>{});
+    }
+  }catch(e){}
   try{
     arStream = await openCamera(facing);
   }catch(err){
@@ -2347,6 +2393,7 @@ async function startAR(facing){
   cam.srcObject = arStream;
   await cam.play();
   arOn = true;
+  arResetAnchor();
   setARBtn(true);
 }
 async function toggleAR(){
