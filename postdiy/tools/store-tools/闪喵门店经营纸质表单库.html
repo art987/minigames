@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>闪喵 · 门店经营纸质表单库</title>
+<style>
+:root{--ink:#202820;--muted:#778078;--line:#d9ded8;--soft:#f4f6f2;--brand:#527b4f;--brand2:#eaf1e8;--paper:#fff;--shadow:0 12px 36px rgba(30,45,30,.08)}
+*{box-sizing:border-box}body{margin:0;background:#f3f5f2;color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}
+.app{min-height:100vh}.topbar{height:64px;background:#fff;border-bottom:1px solid #e8ebe6;display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:11px;font-weight:750;font-size:16px}.brand-mark{width:30px;height:30px;border-radius:9px;background:var(--brand);color:white;display:grid;place-items:center;font-size:17px}.topnote{color:var(--muted);font-size:12px}
+.shell{max-width:1500px;margin:auto;padding:24px 26px 40px;display:grid;grid-template-columns:270px minmax(380px,1fr) 410px;gap:20px;align-items:start}
+.panel{background:#fff;border:1px solid #e7ebe5;border-radius:14px;box-shadow:0 3px 14px rgba(20,40,20,.025)}
+.side{padding:18px;position:sticky;top:84px;max-height:calc(100vh - 104px);overflow:auto}.section-label{font-size:11px;letter-spacing:1px;color:#899189;font-weight:750;margin:2px 0 12px}
+.search{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 12px;outline:none;background:#fbfcfa;margin-bottom:17px}.search:focus,input:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 3px #527b4f18}
+.cat{margin:14px 0 7px;color:#69746a;font-size:12px;font-weight:700}.template{width:100%;border:0;background:transparent;text-align:left;padding:9px 10px;border-radius:8px;display:flex;justify-content:space-between;gap:8px;color:#3c463d;font-size:13px}.template:hover{background:#f5f7f3}.template.active{background:var(--brand2);color:#315c30;font-weight:700}.template small{color:#9aa29a;font-size:11px}
+.main{min-width:0}.intro{padding:2px 2px 17px;display:flex;justify-content:space-between;align-items:end}.intro h1{font-size:22px;margin:0 0 4px;letter-spacing:-.5px}.intro p{margin:0;color:var(--muted);font-size:13px}.count{font-size:12px;color:#687368;background:#fff;border:1px solid #e5e9e3;padding:6px 10px;border-radius:20px}
+.settings{padding:18px;margin-bottom:16px}.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.panel-head strong{font-size:14px}.hint{font-size:11px;color:#8a938b}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field label{display:block;font-size:11px;color:#69736a;margin-bottom:5px}.field input,.field select{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:#fff;outline:none;color:#293329}.field.full{grid-column:1/-1}.logo-row{display:flex;gap:10px;align-items:center}.logo-preview{width:42px;height:42px;border:1px dashed #cbd3c9;border-radius:8px;display:grid;place-items:center;overflow:hidden;color:#9aa39a;font-size:10px;background:#fafbf9;flex:none}.logo-preview img{width:100%;height:100%;object-fit:contain}.upload{font-size:12px;color:var(--brand);cursor:pointer}.upload input{display:none}.clear-logo{border:0;background:none;color:#8b948b;font-size:11px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid #dce2da;background:#fff;color:#344034;border-radius:8px;padding:9px 13px;font-size:12px;font-weight:650}.btn:hover{background:#f7f9f6}.btn.primary{background:var(--brand);color:#fff;border-color:var(--brand)}.btn.primary:hover{background:#426b40}.btn.dark{background:#283329;color:#fff;border-color:#283329}
+.preview-panel{padding:18px}.preview-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}.preview-toolbar strong{font-size:14px}.preview-toolbar span{font-size:11px;color:#8b948b}.paper-wrap{background:#eef1ed;border-radius:10px;padding:18px;overflow:auto;min-height:580px;display:flex;justify-content:center;align-items:flex-start}
+.paper{background:#fff;color:#171b17;width:100%;max-width:760px;min-width:570px;min-height:720px;padding:34px 34px 28px;box-shadow:0 3px 16px rgba(20,30,20,.12);font-family:"Microsoft YaHei","PingFang SC",sans-serif}
+.paper-head{display:flex;align-items:center;gap:12px;border-bottom:2px solid #252b25;padding-bottom:12px;margin-bottom:17px}.paper-logo{width:52px;height:52px;object-fit:contain;flex:none}.paper-brand{font-size:12px;color:#515a51;margin-bottom:3px}.paper-title{font-size:22px;font-weight:800;letter-spacing:1px;line-height:1.35}.paper-subtitle{font-size:10px;color:#656d65;margin-top:4px}.paper-meta{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:11px;margin:0 0 12px}.meta-item{min-width:110px;flex:1;border-bottom:1px solid #9ca39c;padding:4px 0 5px}.meta-item b{font-weight:500;color:#303830}.paper-desc{font-size:10px;color:#545c54;margin:0 0 9px}
+.sheet{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px}.sheet th,.sheet td{border:1px solid #454b45;padding:6px 5px;vertical-align:middle;overflow-wrap:anywhere}.sheet th{font-weight:700;text-align:center;background:#f1f3f0}.sheet td{height:34px}.sheet .tall td{height:43px}.sheet .blank td{height:38px}.signatures{display:flex;justify-content:space-between;gap:15px;margin-top:18px;font-size:10px}.signatures span{flex:1;border-bottom:1px solid #858d85;padding-bottom:5px}.paper-foot{display:flex;justify-content:space-between;border-top:1px solid #aab1aa;margin-top:18px;padding-top:7px;color:#777f77;font-size:9px}
+.right{position:sticky;top:84px}.right .panel{padding:18px}.right h3{font-size:14px;margin:0 0 13px}.detail-title{font-size:18px;font-weight:800;margin-bottom:5px}.detail-desc{font-size:12px;color:var(--muted);margin-bottom:16px}.spec{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}.spec div{background:#f6f8f5;border-radius:8px;padding:10px}.spec small{display:block;color:#879087;font-size:10px;margin-bottom:3px}.spec b{font-size:12px}.tips{border-top:1px solid #edf0eb;margin-top:15px;padding-top:13px;color:#737d73;font-size:11px;line-height:1.8}.right-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}.right-actions .primary{grid-column:1/-1;padding:12px}
+.empty{padding:25px;color:#879087;text-align:center;font-size:12px}
+@media(max-width:1150px){.shell{grid-template-columns:235px minmax(0,1fr)}.right{position:static;grid-column:2}.right .panel{display:block}}
+@media(max-width:760px){.topbar{padding:0 15px}.topnote{display:none}.shell{display:flex;flex-direction:column;padding:14px;gap:13px}.side,.right{position:static;width:100%;max-height:none}.side{max-height:320px}.main{width:100%}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.paper-wrap{padding:8px;justify-content:flex-start}.paper{min-width:570px;padding:25px}.intro h1{font-size:19px}.right{width:100%}}
+@media print{
+ @page{size:A4 portrait;margin:12mm}
+ body{background:#fff!important}.topbar,.side,.intro,.settings,.preview-toolbar,.right{display:none!important}.shell{display:block!important;padding:0!important;margin:0!important;max-width:none!important}.main{display:block!important}.preview-panel{padding:0!important;border:0!important;box-shadow:none!important}.paper-wrap{padding:0!important;background:#fff!important;display:block!important;overflow:visible!important}.paper{width:100%!important;min-width:0!important;max-width:none!important;min-height:0!important;padding:0!important;box-shadow:none!important}.sheet{break-inside:auto}.sheet tr{break-inside:avoid}.sheet th,.sheet td{print-color-adjust:exact;-webkit-print-color-adjust:exact}.paper-head{margin-top:0}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar"><div class="brand"><div class="brand-mark">闪</div><span>闪喵 · 门店经营纸质表单库</span></div><div class="topnote">可定制门店抬头 · 实时预览 · 单张打印 / PDF</div></header>
+<div class="shell">
+<aside class="panel side">
+ <div class="section-label">表单目录 / FORM LIBRARY</div>
+ <input id="search" class="search" placeholder="搜索表格名称…" oninput="renderList()">
+ <div id="list"></div>
+</aside>
+<main class="main">
+ <div class="intro"><div><h1>门店日常经营表单</h1><p>选择一张表格，填写门店信息，即可预览并单独打印。</p></div><div class="count" id="count">30 张表单</div></div>
+ <section class="panel settings">
+  <div class="panel-head"><strong>门店抬头设置</strong><span class="hint">修改后自动同步到当前表格</span></div>
+  <div class="form-grid">
+   <div class="field"><label>商家 / 门店名称</label><input id="shopName" placeholder="例如：闪喵生活馆" oninput="updatePreview()"></div>
+   <div class="field"><label>表格编号（选填）</label><input id="formCode" placeholder="例如：库存-001" oninput="updatePreview()"></div>
+   <div class="field full"><label>门店 LOGO（选填）</label><div class="logo-row"><div class="logo-preview" id="logoPreview">LOGO</div><label class="upload">上传图片<input type="file" accept="image/*" id="logoFile" onchange="loadLogo(event)"></label><button class="clear-logo" onclick="clearLogo()">移除 Logo</button><span class="hint">建议使用透明底 PNG，打印时自动适配</span></div></div>
+  </div>
+ </section>
+ <section class="panel preview-panel">
+  <div class="preview-toolbar"><strong>表格实时预览</strong><span id="orientation">A4 · 纵向建议</span></div>
+  <div class="paper-wrap"><article class="paper" id="paper"></article></div>
+ </section>
+</main>
+<aside class="right">
+ <section class="panel">
+  <h3>当前表格</h3>
+  <div class="detail-title" id="detailTitle">商品库存盘点表</div>
+  <div class="detail-desc" id="detailDesc">用于定期核对门店商品实际库存与账面数量。</div>
+  <div class="spec"><div><small>建议纸张</small><b id="detailSize">A4 纵向</b></div><div><small>表格类型</small><b id="detailType">登记明细型</b></div><div><small>适用场景</small><b id="detailScene">日常经营</b></div><div><small>打印方式</small><b>黑白清晰打印</b></div></div>
+  <div class="actions"><button class="btn" onclick="addRows()">增加空白行</button><button class="btn" onclick="resetRows()">恢复默认行数</button></div>
+  <div class="right-actions"><button class="btn primary" onclick="printForm()">下载当前表格（PDF）</button><button class="btn" onclick="printForm()">打印</button><button class="btn" onclick="downloadCSV()">下载表格数据 CSV</button></div>
+  <div class="tips">使用说明：<br>1. 点击左侧选择不同表单。<br>2. 设置门店名称与 Logo，抬头会自动更新。<br>3. 点击“下载当前表格（PDF）”，在打印窗口选择“另存为 PDF”。<br>4. 本工具无需登录，设置与预览仅在当前页面生效。</div>
+ </section>
+</aside>
+</div>
+</div>
+<script>
+const groups = [
+{category:"商品与库存管理",items:[
+["商品库存盘点表","定期核对商品实际库存与账面数量，记录差异及处理结果。","登记明细型","A4 横向","商品 / 仓库",["序号","商品名称","规格 / 型号","单位","账面数量","实盘数量","差异","备注"]],
+["商品进货登记表","记录每次采购商品的到货数量、单价及经手信息。","登记明细型","A4 横向","采购入库",["序号","进货日期","商品名称","规格","单位","数量","单价","金额","供应商","经手人"]],
+["商品出库登记表","记录销售领用、调拨等出库事项，便于追溯库存流向。","登记明细型","A4 横向","出库管理",["序号","出库日期","商品名称","规格","单位","数量","出库原因","领用 / 接收人","经办人"]],
+["商品损耗报废登记表","记录破损、过期、变质等损耗原因及审批确认情况。","签字确认型","A4 纵向","损耗管理",["序号","日期","商品名称","规格","数量","单位","损耗原因","处理方式","经办人","确认人"]]
+]},
+{category:"财务与日常收支",items:[
+["每日营业收入登记表","按支付方式记录每日营业收入，便于日结核对。","登记明细型","A4 横向","每日收银",["序号","日期","收入项目","现金","微信","支付宝","银行卡","其他","合计","收银员"]],
+["日常支出登记表","记录门店日常零星支出及费用用途。","登记明细型","A4 横向","费用登记",["序号","日期","支出项目","用途说明","金额","支付方式","经办人","复核人"]],
+["费用报销申请单","员工提交费用报销时填写，保留费用说明及审批签字。","签字确认型","A4 纵向","费用报销",["报销人","所属部门 / 岗位","申请日期","费用类别","发生日期","金额","费用事由","票据张数","部门负责人","审批意见"]],
+["备用金领用登记表","登记备用金领用、归还及余额变化。","登记明细型","A4 横向","现金管理",["序号","日期","领用人","领用事由","领用金额","归还金额","当前余额","经办人","确认人"]],
+["现金交接登记表","用于班次或每日现金交接，双方核对并签字确认。","签字确认型","A4 纵向","收银交接",["交接日期","交班时间","接班时间","交班人","接班人","现金应有金额","实际金额","差额","差异说明","双方确认"]]
+]},
+{category:"采购与供应商",items:[
+["采购申请单","门店提出采购需求，记录申请原因、数量及审批意见。","签字确认型","A4 纵向","采购申请",["申请部门","申请人","申请日期","预计到货日期","物品 / 商品名称","规格要求","申请数量","预计单价","采购用途","审批意见"]],
+["供应商送货验收单","供应商送货到店时核对品项、数量、质量并签字。","签字确认型","A4 纵向","到货验收",["送货日期","供应商名称","送货单号","商品 / 物品名称","规格","单位","送货数量","实收数量","验收结果","异常说明"]],
+["到货数量核对表","对照采购单与实际到货数量，记录短缺或多到情况。","登记明细型","A4 横向","采购验收",["序号","采购单号","商品名称","规格","单位","订购数量","实收数量","差异数量","差异说明","核对人"]],
+["供应商对账确认单","用于双方核对一段周期内的供货金额及未结款项。","签字确认型","A4 纵向","供应商结算",["供应商名称","对账周期","对账日期","期初未结金额","本期采购金额","退货金额","已付款金额","应付余额","差异说明","双方确认签字"]]
+]},
+{category:"设备与物品管理",items:[
+["设备维修登记表","记录设备故障、维修过程、费用及验收结果。","登记明细型","A4 横向","设备维护",["序号","报修日期","设备名称","设备编号","故障现象","报修人","维修单位 / 人员","维修日期","维修费用","验收人"]],
+["设备保养记录表","按周期记录设备清洁、检查、润滑等保养事项。","周期记录型","A4 纵向","设备保养",["设备名称","设备编号","保养周期","保养日期","保养项目","保养内容 / 结果","异常情况","执行人","复核人"]],
+["工具领用归还登记表","记录门店工具借用、归还及状态核对。","登记明细型","A4 横向","物品领用",["序号","工具名称","规格 / 编号","数量","领用日期","领用人","计划归还日期","实际归还日期","归还状态","确认人"]],
+["钥匙领用登记表","记录门店钥匙领用、归还及保管责任。","登记明细型","A4 纵向","钥匙管理",["序号","钥匙名称 / 编号","领用日期","领用时间","领用人","用途","归还日期","归还时间","交接确认人"]]
+]},
+{category:"顾客服务与售后",items:[
+["顾客投诉处理记录表","记录顾客投诉内容、处理经过、结果及回访情况。","签字确认型","A4 纵向","顾客服务",["记录日期","顾客称呼（选填）","联系方式（选填）","涉及商品 / 服务","投诉内容","处理经过","处理结果","跟进人","顾客确认 / 回访"]],
+["顾客意见反馈表","收集顾客对商品、环境、服务等方面的意见建议。","周期记录型","A4 纵向","意见收集",["反馈日期","反馈渠道","反馈类别","意见 / 建议内容","处理建议","跟进负责人","处理结果"]],
+["商品退换货登记表","登记商品退换原因、商品状态及处理结果。","登记明细型","A4 横向","售后服务",["序号","日期","商品名称","规格","数量","原订单 / 小票号","退换原因","处理方式","经办人","顾客确认"]],
+["顾客物品寄存登记表","登记顾客临时寄存物品及领取确认信息。","登记明细型","A4 横向","物品寄存",["序号","寄存日期","寄存时间","物品描述","寄存凭证编号","顾客称呼","联系电话（选填）","领取时间","经办人","领取确认"]]
+]},
+{category:"安全与卫生",items:[
+["卫生清洁记录表","按区域记录日常清洁情况及检查确认。","周期记录型","A4 纵向","卫生管理",["日期","清洁区域","清洁内容","清洁时间","执行人","检查结果","检查人","备注"]],
+["消防设施检查记录表","记录消防设施外观、状态及异常处理情况。","周期记录型","A4 纵向","安全巡查",["检查日期","检查区域","设施名称","检查项目","检查结果","异常情况","处理措施","检查人","复核人"]],
+["安全隐患排查登记表","登记经营场所发现的安全隐患及整改跟踪情况。","签字确认型","A4 纵向","安全管理",["发现日期","隐患位置","隐患描述","风险情况","临时措施","整改责任人","计划完成日期","整改结果","复查人"]],
+["消毒记录表","记录区域或用品消毒时间、方式及执行人员。","周期记录型","A4 纵向","卫生消毒",["日期","消毒区域 / 物品","消毒方式 / 产品","开始时间","结束时间","执行人","检查人","备注"]]
+]},
+{category:"交接与日常业务",items:[
+["快递收发登记表","记录门店代收、寄出快递的基本信息及交接情况。","登记明细型","A4 横向","快递管理",["序号","日期","时间","快递公司","快递单号后四位","收 / 寄件人","物品简述","收发类型","经办人","领取 / 交接确认"]],
+["物品交接确认单","用于门店物品、资料或设备交接，明确双方责任。","签字确认型","A4 纵向","工作交接",["交接日期","交接地点","交出方","接收方","交接物品 / 事项","数量 / 状态","注意事项","交出方签字","接收方签字"]],
+["外来人员来访登记表","登记外来访客来访目的、接待人员及离店时间。","登记明细型","A4 纵向","访客管理",["序号","来访日期","来访时间","来访人员","单位 / 身份","联系电话（选填）","来访事由","接待人员","离店时间"]]
+]},
+{category:"活动与临时业务",items:[
+["礼品赠送登记表","记录活动或日常经营中的礼品发放数量及领取确认。","登记明细型","A4 横向","礼品管理",["序号","发放日期","礼品名称","规格","发放数量","赠送原因 / 活动","领取对象 / 备注","经办人","确认人"]],
+["活动物料领用登记表","登记活动前后宣传物料、用品的领用与归还情况。","登记明细型","A4 横向","活动执行",["序号","活动名称","物料名称","规格","单位","领用数量","归还数量","领用人","归还确认人"]]
+]}
+];
+let current=null, extraRows=0, logoData="";
+const all=groups.flatMap(g=>g.items.map((x,i)=>({group:g.category,index:i,name:x[0],desc:x[1],type:x[2],size:x[3],scene:x[4],cols:x[5]})));
+function renderList(){
+ const q=document.getElementById('search').value.trim().toLowerCase();
+ const el=document.getElementById('list');let html='',n=0;
+ groups.forEach(g=>{const matches=g.items.filter(x=>!q||x[0].toLowerCase().includes(q)||x[1].toLowerCase().includes(q));if(!matches.length)return;
+ html+=`<div class="cat">${g.category}</div>`;
+ matches.forEach(x=>{const active=current&&current.name===x[0];html+=`<button class="template ${active?'active':''}" onclick="selectForm('${x[0].replace(/'/g,"\\'")}')"><span>${x[0]}</span><small>›</small></button>`;n++;});
+ });el.innerHTML=html||'<div class="empty">没有找到相关表格</div>';document.getElementById('count').textContent=n+' 张表单';
+}
+function selectForm(name){current=all.find(x=>x.name===name);extraRows=0;renderList();updatePreview();}
+function updatePreview(){
+ if(!current)return;
+ const shop=document.getElementById('shopName').value.trim()||'门店名称（请在上方设置）';
+ const code=document.getElementById('formCode').value.trim();
+ document.getElementById('detailTitle').textContent=current.name;
+ document.getElementById('detailDesc').textContent=current.desc;
+ document.getElementById('detailSize').textContent=current.size;
+ document.getElementById('detailType').textContent=current.type;
+ document.getElementById('detailScene').textContent=current.scene;
+ document.getElementById('orientation').textContent=current.size+' · 打印建议';
+ const logo=logoData?`<img class="paper-logo" src="${logoData}">`:'';
+ const cols=current.cols, count=defaultRows(current)+extraRows;
+ let rows='';
+ for(let r=0;r<count;r++)rows+=`<tr class="${r%2?'blank':''}">${cols.map((c,i)=>`<td>${i===0&&/序号/.test(c)?r+1:''}</td>`).join('')}</tr>`;
+ const meta=metaFields(current).map(t=>`<div class="meta-item"><b>${t}：</b></div>`).join('');
+ const sig=signFields(current).map(t=>`<span>${t}：</span>`).join('');
+ document.getElementById('paper').innerHTML=`
+ <div class="paper-head">${logo}<div><div class="paper-brand">${escapeHtml(shop)}</div><div class="paper-title">${current.name}</div><div class="paper-subtitle">门店日常经营记录 · 请按实际情况填写，字迹保持清晰</div></div></div>
+ <div class="paper-meta">${meta}${code?`<div class="meta-item"><b>表格编号：</b>${escapeHtml(code)}</div>`:''}</div>
+ <div class="paper-desc">${current.desc}</div>
+ <table class="sheet"><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
+ <div class="signatures">${sig}</div>
+ <div class="paper-foot"><span>闪喵 · 门店经营表单</span><span>记录真实 · 交接清楚 · 方便归档</span><span>第 ____ 页 / 共 ____ 页</span></div>`;
+}
+function defaultRows(f){return f.size.includes('横向')?10:8}
+function metaFields(f){
+ if(/库存|进货|出库|损耗|到货|退换|快递|礼品|工具/.test(f.name))return ['日期 / 周期','门店 / 部门','仓库 / 区域'];
+ if(/每日营业|日常支出|备用金|现金交接/.test(f.name))return ['日期','班次','门店 / 收银点'];
+ if(/供应商/.test(f.name))return ['供应商','对账 / 业务日期','经办部门'];
+ if(/采购申请/.test(f.name))return ['申请部门','申请人','申请日期'];
+ if(/设备|钥匙|物品交接/.test(f.name))return ['门店 / 区域','记录日期','责任部门'];
+ if(/顾客|投诉/.test(f.name))return ['门店名称','记录日期','记录编号'];
+ if(/卫生|消防|安全|消毒/.test(f.name))return ['门店 / 区域','检查日期','检查班次'];
+ if(/外来人员/.test(f.name))return ['门店名称','登记日期','值班人员'];
+ if(/报销/.test(f.name))return ['门店名称','申请部门','申请编号'];
+ return ['门店 / 部门','记录日期','记录人'];
+}
+function signFields(f){
+ if(/报销/.test(f.name))return ['申请人签字','部门负责人','审批人'];
+ if(/交接|验收|对账/.test(f.name))return ['经办人','交出 / 送货方','接收 / 验收方'];
+ if(/安全|消防|卫生|消毒|保养/.test(f.name))return ['执行人','检查人','负责人'];
+ if(/投诉|反馈/.test(f.name))return ['记录人','处理负责人','回访确认'];
+ return ['经办人','复核人','负责人'];
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function loadLogo(e){const f=e.target.files[0];if(!f)return;const reader=new FileReader();reader.onload=()=>{logoData=reader.result;document.getElementById('logoPreview').innerHTML=`<img src="${logoData}">`;updatePreview()};reader.readAsDataURL(f)}
+function clearLogo(){logoData='';document.getElementById('logoPreview').textContent='LOGO';document.getElementById('logoFile').value='';updatePreview()}
+function addRows(){extraRows+=2;updatePreview()}
+function resetRows(){extraRows=0;updatePreview()}
+function printForm(){window.print()}
+function downloadCSV(){
+ if(!current)return;
+ const rows=[current.cols,...Array.from({length:defaultRows(current)+extraRows},(_,i)=>current.cols.map((c,j)=>j===0&&/序号/.test(c)?i+1:''))];
+ const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=current.name+'.csv';a.click();URL.revokeObjectURL(a.href);
+}
+renderList();selectForm(all[0].name);
+</script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>门店经营工具 · 开店闭店检查手册</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+ <div class="logo-title">门店经营工具 <span style="color:#b40000;font-weight:400">/ 开店闭店检查手册</span></div>
+
+</header>
+
+<section class="intro" id="intro" style="display: none;">
+ <h1>开店闭店检查手册</h1>
+ <p>让每一次开门营业，都有标准可循。</p>
+</section>
+
+<main class="preview-area" id="previewArea">
+ <div class="preview-scroll" id="previewPages"></div>
+ <div class="page-indicator" id="pageIndicator">正在生成手册…</div>
+</main>
+
+<div class="modal-mask" id="managerMask">
+ <div class="modal">
+  <div class="modal-head">
+   <h3>检查事项管理</h3>
+   <button class="close" onclick="closeManager()">×</button>
+  </div>
+  <p style="color:#858B83;font-size:13px;margin-top:-12px">修改仅保存在当前浏览器。官方模板始终独立保留，可以随时恢复。</p>
+  <div class="manager-toolbar">
+   <select id="managerGroup" onchange="renderManager()">
+    <option value="open">开店前</option>
+    <option value="during">营业中</option>
+    <option value="close">闭店后</option>
+    <option value="weekly">每周维护</option>
+   </select>
+   <button class="small-btn" onclick="addTask()">＋ 添加事项</button>
+   <button class="small-btn" onclick="restoreTasks()">恢复整个分组原版</button>
+  </div>
+  <div id="taskEditor"></div>
+  <div class="modal-actions">
+   <button class="primary" onclick="saveAndReturn()">保存并返回</button>
+  </div>
+ </div>
+</div>
+
+<div class="bottom-bar" id="bottomBar">
+    
+ <button class="primary" onclick="openWizard()">开始定制 →</button>
+ <button class="secondary" onclick="showManager()">编辑检查事项</button>
+ <button class="primary" onclick="downloadPDF()">下载 PDF</button>
+</div>
+
+<div class="modal-mask" id="wizardMask">
+ <div class="modal">
+  <div class="modal-head">
+   <h3 id="wizardTitle">定制我的门店手册</h3>
+   <button class="close" onclick="closeWizard()">×</button>
+  </div>
+  <div class="step-progress" id="progress"></div>
+  <div class="step-caption" id="stepCaption"></div>
+  <div id="wizardContent"></div>
+  <div class="modal-actions">
+   <button class="secondary" id="prevBtn" onclick="prevStep()">上一步</button>
+   <button class="primary" id="nextBtn" onclick="nextStep()">下一步</button>
+  </div>
+ </div>
+</div>
+
+<div class="modal-mask" id="cropMask">
+ <div class="modal">
+  <div class="modal-head">
+   <h3>调整 Logo 裁剪范围</h3>
+   <button class="close" onclick="closeCrop()">×</button>
+  </div>
+  <p style="font-size:12px;color:#858B83;margin-top:-10px">拖动图片调整位置，拖动四角调整裁剪范围，使用滑块缩放图片。</p>
+  <div class="crop-wrap" id="cropWrap"><canvas id="cropCanvas"></canvas></div>
+  <div class="crop-controls">
+   <span>缩放</span>
+   <input type="range" id="cropZoom" min="1" max="3" step=".01" value="1" oninput="setCropZoom(this.value)">
+  </div>
+  <div class="modal-actions">
+   <button class="secondary" onclick="closeCrop()">取消</button>
+   <button class="primary" onclick="confirmCrop()">确认使用</button>
+  </div>
+ </div>
+</div>
+
+<script src="main.js"></script>
+</body>
+</html>

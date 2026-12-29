@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>门店经营工具 · 门店纸质表单库</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+ <div class="logo-title">门店经营工具 <span style="color:#b40000;font-weight:400">/ 门店纸质表单库</span></div>
+</header>
+
+<section class="intro" id="intro" style="display: none;">
+ <h1>门店纸质表单库</h1>
+ <p>勾选需要的表单，自动生成专属表单册。</p>
+</section>
+
+<main class="preview-area" id="previewArea">
+ <div class="preview-scroll" id="previewPages"></div>
+ <div class="page-indicator" id="pageIndicator">正在生成表单册…</div>
+</main>
+
+<div class="modal-mask" id="pickerMask">
+ <div class="modal">
+  <div class="modal-head">
+   <h3>选择表单</h3>
+   <button class="close" onclick="closePicker()">×</button>
+  </div>
+  <p style="color:#858B83;font-size:13px;margin-top:-12px">勾选需要的表单生成表单册，可调整每张表单的行数。修改仅保存在当前浏览器。</p>
+  <div class="picker-toolbar">
+   <select id="formCat" onchange="renderPicker()"></select>
+   <span class="sel-count" id="selCount">已选 0 张表单</span>
+  </div>
+  <div id="formPicker"></div>
+  <div class="modal-actions">
+   <button class="primary" onclick="saveAndReturn()">保存并返回</button>
+  </div>
+ </div>
+</div>
+
+<div class="bottom-bar" id="bottomBar">
+ <button class="primary" onclick="openWizard()">开始定制 →</button>
+ <button class="secondary" onclick="showPicker()">选择表单</button>
+ <button class="primary" onclick="downloadPDF()">下载 PDF</button>
+</div>
+
+<div class="modal-mask" id="wizardMask">
+ <div class="modal">
+  <div class="modal-head">
+   <h3 id="wizardTitle">定制我的表单库</h3>
+   <button class="close" onclick="closeWizard()">×</button>
+  </div>
+  <div class="step-progress" id="progress"></div>
+  <div class="step-caption" id="stepCaption"></div>
+  <div id="wizardContent"></div>
+  <div class="modal-actions">
+   <button class="secondary" id="prevBtn" onclick="prevStep()">上一步</button>
+   <button class="primary" id="nextBtn" onclick="nextStep()">下一步</button>
+  </div>
+ </div>
+</div>
+
+<div class="modal-mask" id="cropMask">
+ <div class="modal">
+  <div class="modal-head">
+   <h3>调整 Logo 裁剪范围</h3>
+   <button class="close" onclick="closeCrop()">×</button>
+  </div>
+  <p style="font-size:12px;color:#858B83;margin-top:-10px">拖动图片调整位置，拖动四角调整裁剪范围，使用滑块缩放图片。</p>
+  <div class="crop-wrap" id="cropWrap"><canvas id="cropCanvas"></canvas></div>
+  <div class="crop-controls">
+   <span>缩放</span>
+   <input type="range" id="cropZoom" min="1" max="3" step=".01" value="1" oninput="setCropZoom(this.value)">
+  </div>
+  <div class="modal-actions">
+   <button class="secondary" onclick="closeCrop()">取消</button>
+   <button class="primary" onclick="confirmCrop()">确认使用</button>
+  </div>
+ </div>
+</div>
+
+<script src="main.js"></script>
+</body>
+</html>
