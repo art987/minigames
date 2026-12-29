@@ -446,7 +446,6 @@ function downloadPDF(){
   document.getElementById("managerMask").classList.remove("show");
 
   document.getElementById("previewArea").style.display="block";
-  document.getElementById("intro").style.display="block";
   document.getElementById("bottomBar").style.display="flex";
 
   printing=true;
