@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>商家社区管理</title>
+    <!-- 统一后台认证与导航 -->
+    <link rel="stylesheet" href="../admin.css">
+    <script src="../admin-auth.js"></script>
+    <script src="../admin-nav.js"></script>
+    <style>
+        body { background: #f5f6fa; }
+        .mc-wrap { max-width: 920px; margin: 0 auto; padding: 20px 16px 60px; }
+        .mc-toolbar { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+        .mc-toolbar h2 { margin: 0; font-size: 20px; color: #333; }
+        .mc-toolbar .mc-sub { font-size: 13px; color: #999; }
+        /* 统计卡 */
+        .mc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+        @media (max-width: 640px) { .mc-stats { grid-template-columns: 1fr; } }
+        .mc-stat {
+            background: #fff; border: 1px solid #eee; border-radius: 12px; padding: 14px 18px;
+        }
+        .mc-stat-num { font-size: 26px; font-weight: 700; color: #b41408; line-height: 1.2; }
+        .mc-stat-num.small { font-size: 20px; }
+        .mc-stat-label { font-size: 13px; color: #666; margin-top: 4px; }
+        .mc-stat-detail { font-size: 12px; color: #999; margin-top: 6px; line-height: 1.6; }
+        .mc-stat.is-alert { border-color: #e2b1ad; background: #fff7f6; }
+        /* Tabs */
+        .mc-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+        .mc-tab {
+            flex: 1; height: 42px; border: 1px solid #e5e5e5; background: #fff; border-radius: 10px;
+            font-size: 14px; color: #555; cursor: pointer; position: relative; font-family: inherit;
+        }
+        .mc-tab.active { background: linear-gradient(135deg, #b41408, #da4b40); border-color: transparent; color: #fff; font-weight: 600; }
+        .mc-tab-badge {
+            display: inline-block; min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px;
+            border-radius: 9px; background: #b41408; color: #fff; font-size: 11px; margin-left: 6px; vertical-align: 1px;
+        }
+        .mc-tab.active .mc-tab-badge { background: rgba(255,255,255,0.28); }
+        /* 筛选条 */
+        .mc-filter {
+            display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+            background: #fff; border: 1px solid #eee; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px;
+        }
+        .mc-filter select, .mc-filter input {
+            height: 36px; border: 1px solid #ddd; border-radius: 8px; padding: 0 10px;
+            font-size: 13px; outline: none; background: #fafafa; font-family: inherit; box-sizing: border-box;
+        }
+        .mc-filter input { flex: 1; min-width: 140px; }
+        .mc-filter select:focus, .mc-filter input:focus { border-color: #b41408; background: #fff; }
+        .mc-filter button {
+            height: 36px; padding: 0 22px; border: none; border-radius: 8px; font-size: 13px; cursor: pointer; font-family: inherit;
+            background: linear-gradient(135deg, #b41408, #da4b40); color: #fff;
+        }
+        .mc-filter button:active { opacity: 0.85; }
+        /* 列表行 */
+        .mc-row {
+            background: #fff; border: 1px solid #eee; border-radius: 12px;
+            padding: 14px 16px; margin-bottom: 12px; position: relative;
+        }
+        .mc-row.off { opacity: 0.72; }
+        .mc-row-head { display: flex; align-items: center; gap: 10px; }
+        .mc-logo {
+            width: 44px; height: 44px; border-radius: 10px; flex: none;
+            object-fit: cover; background: #f3f3f3; overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; font-weight: 700; color: #b41408;
+        }
+        .mc-logo img { width: 100%; height: 100%; object-fit: cover; }
+        .mc-title { font-size: 15px; font-weight: 700; color: #222; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .mc-tag {
+            display: inline-block; padding: 2px 8px; border-radius: 5px; font-size: 12px; margin-right: 6px; flex: none;
+        }
+        .mc-tag.type-talk { background: rgba(78,121,167,0.12); color: #4E79A7; }
+        .mc-tag.type-coop { background: rgba(199,123,70,0.14); color: #C77B46; }
+        .mc-tag.type-need { background: rgba(192,90,75,0.14); color: #C05A4B; }
+        .mc-tag.st-active { background: #e8f7ee; color: #0a7d43; }
+        .mc-tag.st-banned { background: #fdeaea; color: #c0392b; }
+        .mc-tag.st-removed { background: #f0f0f0; color: #888; }
+        .mc-tag.st-expired { background: #faf1e4; color: #b07c2a; }
+        .mc-tag.st-off { background: #fdeaea; color: #c0392b; }
+        .mc-meta { font-size: 12px; color: #888; margin-top: 8px; line-height: 1.7; }
+        .mc-meta b { color: #555; font-weight: 600; }
+        .mc-body { font-size: 13px; color: #555; margin-top: 8px; line-height: 1.7; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .mc-supply { font-size: 12px; margin-top: 6px; line-height: 1.7; }
+        .mc-supply .sp { color: #0a7d43; }
+        .mc-supply .sk { color: #C05A4B; }
+        .mc-report-reason { font-size: 13px; color: #c0392b; margin-top: 8px; font-weight: 600; }
+        .mc-report-note { font-size: 12px; color: #777; margin-top: 4px; line-height: 1.6; }
+        .mc-ops { display: flex; gap: 10px; margin-top: 12px; justify-content: flex-end; flex-wrap: wrap; }
+        .mc-ops button {
+            height: 34px; padding: 0 18px; border-radius: 8px; font-size: 13px; cursor: pointer; font-family: inherit;
+        }
+        .mc-ops .danger { background: #fff; border: 1px solid #e2b1ad; color: #c0392b; }
+        .mc-ops .danger:active { background: #fdeaea; }
+        .mc-ops .normal { background: #fff; border: 1px solid #ccc; color: #555; }
+        .mc-ops .normal:active { background: #f5f5f5; }
+        /* 加载更多 */
+        .mc-more { width: 100%; height: 42px; border: 1px dashed #ccc; background: #fff; border-radius: 10px; font-size: 14px; color: #666; cursor: pointer; font-family: inherit; }
+        .mc-more:active { background: #f7f7f7; }
+        .mc-empty { text-align: center; color: #999; font-size: 13px; padding: 40px 0; }
+        /* 提示 */
+        .mc-msg { margin-top: 14px; font-size: 13px; display: none; padding: 10px 12px; border-radius: 8px; line-height: 1.6; }
+        .mc-msg.ok { display: block; background: #e8f7ee; color: #0a7d43; }
+        .mc-msg.err { display: block; background: #fdeaea; color: #c0392b; }
+        /* 确认弹窗（自定义，不使用系统 confirm） */
+        .mc-mask {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 1000;
+            display: none; align-items: center; justify-content: center;
+        }
+        .mc-mask.show { display: flex; }
+        .mc-dialog {
+            width: 86%; max-width: 380px; background: #fff; border-radius: 14px; padding: 22px 20px 18px;
+        }
+        .mc-dialog h4 { margin: 0 0 10px; font-size: 16px; color: #222; }
+        .mc-dialog p { margin: 0 0 18px; font-size: 13px; color: #666; line-height: 1.7; }
+        .mc-dialog-btns { display: flex; gap: 12px; }
+        .mc-dialog-btns button { flex: 1; height: 42px; border-radius: 21px; font-size: 14px; cursor: pointer; font-family: inherit; }
+        .mc-dialog-btns .cancel { background: #fff; border: 1px solid #ddd; color: #555; }
+        .mc-dialog-btns .ok { background: linear-gradient(135deg, #b41408, #da4b40); border: none; color: #fff; }
+        .mc-dialog-btns button:active { opacity: 0.85; }
+    </style>
+</head>
+<body>
+    <div class="manage-content">
+        <div class="mc-wrap">
+            <div class="mc-toolbar">
+                <h2>商家社区管理</h2>
+                <span class="mc-sub">小程序「小口袋 - 商家社区」商家 / 帖子 / 举报处理</span>
+            </div>
+
+            <!-- 数据概览 -->
+            <div class="mc-stats" id="statCards">
+                <div class="mc-stat">
+                    <div class="mc-stat-num" id="statMerchant">-</div>
+                    <div class="mc-stat-label">入驻商家</div>
+                    <div class="mc-stat-detail" id="statMerchantDetail">&nbsp;</div>
+                </div>
+                <div class="mc-stat">
+                    <div class="mc-stat-num" id="statPost">-</div>
+                    <div class="mc-stat-label">帖子总数</div>
+                    <div class="mc-stat-detail" id="statPostDetail">&nbsp;</div>
+                </div>
+                <div class="mc-stat is-alert">
+                    <div class="mc-stat-num small" id="statReport">-</div>
+                    <div class="mc-stat-label">待处理举报</div>
+                    <div class="mc-stat-detail">在「举报处理」中审核</div>
+                </div>
+            </div>
+
+            <!-- 模块切换 -->
+            <div class="mc-tabs">
+                <button class="mc-tab active" data-tab="merchant">商家管理</button>
+                <button class="mc-tab" data-tab="post">帖子管理</button>
+                <button class="mc-tab" data-tab="report">举报处理<span class="mc-tab-badge" id="reportBadge" style="display:none">0</span></button>
+            </div>
+
+            <!-- 商家管理 -->
+            <div id="tab-merchant">
+                <div class="mc-filter">
+                    <select id="mStatus">
+                        <option value="all">全部状态</option>
+                        <option value="active">正常展示</option>
+                        <option value="banned">已封禁</option>
+                        <option value="off">举报下架</option>
+                    </select>
+                    <input type="text" id="mKeyword" placeholder="按商家名称搜索" />
+                    <button id="mSearch">查询</button>
+                </div>
+                <div id="mList"></div>
+                <button class="mc-more" id="mMore" style="display:none">加载更多</button>
+            </div>
+
+            <!-- 帖子管理 -->
+            <div id="tab-post" style="display:none">
+                <div class="mc-filter">
+                    <select id="pType">
+                        <option value="">全部类型</option>
+                        <option value="talk">交流</option>
+                        <option value="coop">找合作</option>
+                        <option value="need">需求求助</option>
+                    </select>
+                    <select id="pStatus">
+                        <option value="all">全部状态</option>
+                        <option value="active">展示中</option>
+                        <option value="expired">已过期</option>
+                        <option value="removed">已下架</option>
+                        <option value="banned">已封禁</option>
+                    </select>
+                    <input type="text" id="pKeyword" placeholder="按帖子标题搜索" />
+                    <button id="pSearch">查询</button>
+                </div>
+                <div id="pList"></div>
+                <button class="mc-more" id="pMore" style="display:none">加载更多</button>
+            </div>
+
+            <!-- 举报处理 -->
+            <div id="tab-report" style="display:none">
+                <div id="rList"></div>
+                <button class="mc-more" id="rMore" style="display:none">加载更多</button>
+            </div>
+
+            <div class="mc-msg" id="msg"></div>
+        </div>
+    </div>
+
+    <!-- 确认弹窗 -->
+    <div class="mc-mask" id="mask">
+        <div class="mc-dialog">
+            <h4 id="dlgTitle">确认操作</h4>
+            <p id="dlgText"></p>
+            <div class="mc-dialog-btns">
+                <button class="cancel" id="dlgCancel">取消</button>
+                <button class="ok" id="dlgOk">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var API_BASE = 'https://api.peacelove.top';
+        var PAGE_SIZE = 10;
+
+        var $ = function (id) { return document.getElementById(id); };
+        var msgTimer = null;
+
+        /* ---------- 字典（与小程序 services/merchant.ts 同源） ---------- */
+        var INDUSTRIES = {
+            canyin: '餐饮美食', lingshou: '零售百货', fuzhuang: '服装鞋包', meiye: '美业个护',
+            jiaju: '家居家装', jiancai: '建材五金', qiche: '汽车服务', jiaoyu: '教育培训',
+            wenyu: '文娱体育', yiliao: '医疗健康', wuliu: '物流运输', shangwu: '商务服务',
+            guanggao: '广告设计', it: 'IT互联网', nongye: '农业生鲜', shipin: '食品饮料',
+            jixie: '机械制造', fangzhi: '纺织加工', dianshang: '电商微商', other: '其他'
+        };
+        function industryName(code) { return INDUSTRIES[code] || code || '其他'; }
+
+        var BIZ_TYPES = {
+            store: '实体门店', studio: '工作室', company: '企业品牌', provider: '个人服务商', supplier: '供应商批发'
+        };
+        function bizTypeName(code) { return BIZ_TYPES[code] || code || ''; }
+
+        var POST_TYPES = { talk: '交流', coop: '找合作', need: '需求求助' };
+        function postTypeName(code) { return POST_TYPES[code] || code || ''; }
+        function postTypeClass(code) { return 'type-' + (POST_TYPES[code] ? code : 'talk'); }
+
+        var REPORT_REASONS = {
+            fake: '虚假信息', contact: '联系方式违规', ad: '垃圾广告', illegal: '违法违规', other: '其他'
+        };
+        function reportReasonName(code) { return REPORT_REASONS[code] || code || '其他'; }
+
+        var M_STATUS = { active: '正常展示', banned: '已封禁', off: '举报下架' };
+        var P_STATUS = { active: '展示中', banned: '已封禁', removed: '已下架', expired: '已过期' };
+
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+        function fmtTime(ts) {
+            if (!ts) return '-';
+            var d = new Date(ts);
+            var p = function (n) { return n < 10 ? '0' + n : n; };
+            return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+        }
+        function statusTag(status, map) {
+            var name = map[status] || status || '-';
+            return '<span class="mc-tag st-' + esc(status) + '">' + esc(name) + '</span>';
+        }
+        function firstChar(s) { return String(s || '?').trim().charAt(0) || '?'; }
+        function expireText(p) {
+            if (!p.expireAt || p.expireAt <= 0) return '长期有效';
+            return '有效期至 ' + fmtTime(p.expireAt);
+        }
+
+        function showMsg(text, ok) {
+            var el = $('msg');
+            el.className = 'mc-msg ' + (ok ? 'ok' : 'err');
+            el.textContent = text;
+            clearTimeout(msgTimer);
+            if (ok) msgTimer = setTimeout(function () { el.className = 'mc-msg'; }, 4000);
+        }
+
+        // 统一后台登录态（admin-auth.js），merchant-comm adminAct 凭据通道鉴权
+        function getAdminCreds() {
+            try {
+                return {
+                    adminUserId: localStorage.getItem('postdiy_admin_user_id') || '',
+                    adminPassword: localStorage.getItem('postdiy_admin_password') || ''
+                };
+            } catch (e) { return { adminUserId: '', adminPassword: '' }; }
+        }
+
+        function adminCall(act, extra) {
+            var creds = getAdminCreds();
+            return fetch(API_BASE + '/merchant-comm', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(Object.assign({
+                    action: 'adminAct',
+                    act: act,
+                    adminUserId: creds.adminUserId,
+                    adminPassword: creds.adminPassword
+                }, extra || {}))
+            }).then(function (r) { return r.json(); }).then(function (res) {
+                if (!res || res.success !== true) throw new Error((res && res.message) || '请求失败');
+                return res.data;
+            });
+        }
+
+        /* ---------- 确认弹窗 ---------- */
+        var dlgConfirmCb = null;
+        function askConfirm(title, text, cb) {
+            $('dlgTitle').textContent = title;
+            $('dlgText').textContent = text;
+            dlgConfirmCb = cb;
+            $('mask').classList.add('show');
+        }
+        $('dlgCancel').addEventListener('click', function () { $('mask').classList.remove('show'); dlgConfirmCb = null; });
+        $('dlgOk').addEventListener('click', function () {
+            $('mask').classList.remove('show');
+            if (dlgConfirmCb) { var cb = dlgConfirmCb; dlgConfirmCb = null; cb(); }
+        });
+
+        /* ---------- 数据概览 ---------- */
+        function loadStats() {
+            return adminCall('stats').then(function (d) {
+                $('statMerchant').textContent = d.merchant.total;
+                $('statMerchantDetail').textContent = '正常 ' + d.merchant.active + ' · 封禁 ' + d.merchant.banned + ' · 举报下架 ' + d.merchant.off;
+                $('statPost').textContent = d.post.total;
+                $('statPostDetail').textContent = '展示中 ' + d.post.active + ' · 已过期 ' + d.post.expired + ' · 已下架 ' + (d.post.removed + d.post.banned);
+                $('statReport').textContent = d.reportOpen;
+                var badge = $('reportBadge');
+                badge.textContent = d.reportOpen;
+                badge.style.display = d.reportOpen > 0 ? '' : 'none';
+                return d;
+            }).catch(function (e) {
+                showMsg(e.message || '概览加载失败', false);
+            });
+        }
+
+        /* ---------- Tab 切换 ---------- */
+        var curTab = 'merchant';
+        document.querySelectorAll('.mc-tab').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var tab = btn.getAttribute('data-tab');
+                if (tab === curTab) return;
+                curTab = tab;
+                document.querySelectorAll('.mc-tab').forEach(function (b) {
+                    b.classList.toggle('active', b === btn);
+                });
+                $('tab-merchant').style.display = tab === 'merchant' ? '' : 'none';
+                $('tab-post').style.display = tab === 'post' ? '' : 'none';
+                $('tab-report').style.display = tab === 'report' ? '' : 'none';
+                // 首次进入该模块时自动加载
+                if (tab === 'merchant' && !mLoaded) loadMerchants(true);
+                if (tab === 'post' && !pLoaded) loadPosts(true);
+                if (tab === 'report' && !rLoaded) loadReports(true);
+            });
+        });
+
+        /* ---------- 商家管理 ---------- */
+        var mPage = 0, mHasMore = false, mLoaded = false;
+        var mFilter = { status: 'all', keyword: '' };
+
+        function merchantRow(m) {
+            var logoHtml = m.logo
+                ? '<div class="mc-logo"><img src="' + esc(m.logo) + '" onerror="this.parentNode.innerHTML=\'' + esc(firstChar(m.name)) + '\'" /></div>'
+                : '<div class="mc-logo">' + esc(firstChar(m.name)) + '</div>';
+            var contact = m.contactOpen === true
+                ? '电话 ' + (m.contactPhone || '未填') + ' · 微信 ' + (m.contactWechat || '未填')
+                : '未公开联系方式';
+            return '<div class="mc-row' + (m.status === 'active' ? '' : ' off') + '">'
+                + '<div class="mc-row-head">' + logoHtml
+                + '<div style="flex:1;min-width:0">'
+                + '<div class="mc-title">' + esc(m.name) + '</div>'
+                + '<div style="margin-top:4px">' + statusTag(m.status, M_STATUS) + '</div>'
+                + '</div></div>'
+                + '<div class="mc-meta">'
+                + '行业 <b>' + esc(industryName(m.industryCode)) + '</b> · '
+                + esc(bizTypeName(m.bizType)) + ' · '
+                + '地区 <b>' + esc(m.regionName || m.regionCode || '-') + '</b><br>'
+                + '联系方式：' + esc(contact) + ' · 被查看 <b>' + (m.contactViews || 0) + '</b> 次 · 被举报 <b>' + (m.reportCount || 0) + '</b> 次<br>'
+                + '认领时间：' + fmtTime(m.createdAt)
+                + '</div>'
+                + (m.intro ? '<div class="mc-body">' + esc(m.intro) + '</div>' : '')
+                + ((m.provideText || m.seekText)
+                    ? '<div class="mc-supply">'
+                      + (m.provideText ? '<span class="sp">能提供：' + esc(m.provideText) + '</span>' : '')
+                      + (m.provideText && m.seekText ? '<br>' : '')
+                      + (m.seekText ? '<span class="sk">在寻找：' + esc(m.seekText) + '</span>' : '')
+                      + '</div>'
+                    : '')
+                + '<div class="mc-ops">'
+                + (m.status === 'banned'
+                    ? '<button class="normal" data-act="unban" data-id="' + esc(m._id) + '">解封</button>'
+                    : '<button class="danger" data-act="ban" data-id="' + esc(m._id) + '">封禁</button>')
+                + '</div>'
+                + '</div>';
+        }
+
+        function bindRowOps(container, handlers) {
+            container.querySelectorAll('button[data-act]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var act = btn.getAttribute('data-act');
+                    var id = btn.getAttribute('data-id');
+                    if (handlers[act]) handlers[act](id, btn);
+                });
+            });
+        }
+
+        function loadMerchants(reset) {
+            if (reset) { mPage = 0; $('mList').innerHTML = ''; }
+            var page = mPage + 1;
+            mPage = page;
+            $('mMore').textContent = '加载中...';
+            adminCall('listMerchants', { page: page, status: mFilter.status, keyword: mFilter.keyword })
+                .then(function (d) {
+                    mHasMore = !!d.hasMore;
+                    var html = (d.list || []).map(merchantRow).join('');
+                    if (!html && page === 1) {
+                        $('mList').innerHTML = '<div class="mc-empty">暂无商家数据</div>';
+                    } else {
+                        $('mList').insertAdjacentHTML('beforeend', html);
+                        bindRowOps($('mList'), {
+                            ban: function (id) {
+                                askConfirm('封禁商家', '封禁后该商家在小程序商家社区中不再展示。确认封禁？', function () {
+                                    adminCall('banMerchant', { merchantId: id }).then(function () {
+                                        showMsg('商家已封禁', true);
+                                        loadMerchants(true); loadStats();
+                                    }).catch(function (e) { showMsg(e.message, false); });
+                                });
+                            },
+                            unban: function (id) {
+                                askConfirm('解封商家', '解封后该商家将重新在小程序商家社区中展示。确认解封？', function () {
+                                    adminCall('unbanMerchant', { merchantId: id }).then(function () {
+                                        showMsg('商家已解封', true);
+                                        loadMerchants(true); loadStats();
+                                    }).catch(function (e) { showMsg(e.message, false); });
+                                });
+                            }
+                        });
+                    }
+                    $('mMore').style.display = mHasMore ? '' : 'none';
+                    $('mMore').textContent = '加载更多';
+                    mLoaded = true;
+                })
+                .catch(function (e) {
+                    $('mMore').style.display = 'none';
+                    if (page === 1) $('mList').innerHTML = '<div class="mc-empty">' + esc(e.message || '加载失败') + '</div>';
+                });
+        }
+
+        $('mSearch').addEventListener('click', function () {
+            mFilter.status = $('mStatus').value;
+            mFilter.keyword = $('mKeyword').value.trim();
+            loadMerchants(true);
+        });
+        $('mKeyword').addEventListener('keypress', function (e) { if (e.key === 'Enter') $('mSearch').click(); });
+        $('mMore').addEventListener('click', function () { loadMerchants(false); });
+
+        /* ---------- 帖子管理 ---------- */
+        var pPage = 0, pHasMore = false, pLoaded = false;
+        var pFilter = { status: 'all', type: '', keyword: '' };
+
+        function postCover(p) {
+            var src = (p.images && p.images[0]) || p.ownerLogo || '';
+            if (src) {
+                return '<div class="mc-logo"><img src="' + esc(src) + '" onerror="this.parentNode.innerHTML=\'' + esc(firstChar(p.title)) + '\'" /></div>';
+            }
+            return '<div class="mc-logo">' + esc(firstChar(p.title)) + '</div>';
+        }
+
+        function postRow(p) {
+            return '<div class="mc-row' + (p.status === 'active' ? '' : ' off') + '">'
+                + '<div class="mc-row-head">' + postCover(p)
+                + '<div style="flex:1;min-width:0">'
+                + '<div class="mc-title">' + esc(p.title) + '</div>'
+                + '<div style="margin-top:4px">'
+                + '<span class="mc-tag ' + postTypeClass(p.type) + '">' + esc(postTypeName(p.type)) + '</span>'
+                + statusTag(p.status, P_STATUS)
+                + '</div>'
+                + '</div></div>'
+                + '<div class="mc-meta">'
+                + '发布者 <b>' + esc(p.ownerName || '-') + '</b> · '
+                + esc(industryName(p.industryCode)) + ' · '
+                + esc(p.regionName || p.regionCode || '-') + '<br>'
+                + expireText(p) + ' · 发布于 ' + fmtTime(p.createdAt) + ' · 被举报 <b>' + (p.reportCount || 0) + '</b> 次'
+                + '</div>'
+                + (p.summary ? '<div class="mc-body">' + esc(p.summary) + '</div>' : '')
+                + '<div class="mc-ops">'
+                + (p.status === 'active'
+                    ? '<button class="danger" data-act="del" data-id="' + esc(p._id) + '">下架</button>'
+                    : '<button class="normal" data-act="restore" data-id="' + esc(p._id) + '">恢复展示</button>')
+                + '<button class="danger" data-act="destroy" data-id="' + esc(p._id) + '">彻底删除</button>'
+                + '</div>'
+                + '</div>';
+        }
+
+        function loadPosts(reset) {
+            if (reset) { pPage = 0; $('pList').innerHTML = ''; }
+            var page = pPage + 1;
+            pPage = page;
+            $('pMore').textContent = '加载中...';
+            adminCall('listPosts', { page: page, status: pFilter.status, type: pFilter.type, keyword: pFilter.keyword })
+                .then(function (d) {
+                    pHasMore = !!d.hasMore;
+                    var html = (d.list || []).map(postRow).join('');
+                    if (!html && page === 1) {
+                        $('pList').innerHTML = '<div class="mc-empty">暂无帖子数据</div>';
+                    } else {
+                        $('pList').insertAdjacentHTML('beforeend', html);
+                        bindRowOps($('pList'), {
+                            del: function (id) {
+                                askConfirm('下架帖子', '下架后该帖子在小程序商家社区中不再展示。确认下架？', function () {
+                                    adminCall('delPost', { postId: id }).then(function () {
+                                        showMsg('帖子已下架', true);
+                                        loadPosts(true); loadStats();
+                                    }).catch(function (e) { showMsg(e.message, false); });
+                                });
+                            },
+                            restore: function (id) {
+                                askConfirm('恢复帖子', '恢复后该帖子将重新在小程序商家社区中展示。确认恢复？', function () {
+                                    adminCall('restorePost', { postId: id }).then(function () {
+                                        showMsg('帖子已恢复', true);
+                                        loadPosts(true); loadStats();
+                                    }).catch(function (e) { showMsg(e.message, false); });
+                                });
+                            },
+                            destroy: function (id) {
+                                askConfirm('彻底删除帖子', '删除后数据不可恢复，该帖子的举报记录也会一并清除。确认彻底删除？', function () {
+                                    adminCall('destroyPost', { postId: id }).then(function () {
+                                        showMsg('帖子已彻底删除', true);
+                                        loadPosts(true); loadStats();
+                                    }).catch(function (e) { showMsg(e.message, false); });
+                                });
+                            }
+                        });
+                    }
+                    $('pMore').style.display = pHasMore ? '' : 'none';
+                    $('pMore').textContent = '加载更多';
+                    pLoaded = true;
+                })
+                .catch(function (e) {
+                    $('pMore').style.display = 'none';
+                    if (page === 1) $('pList').innerHTML = '<div class="mc-empty">' + esc(e.message || '加载失败') + '</div>';
+                });
+        }
+
+        $('pSearch').addEventListener('click', function () {
+            pFilter.status = $('pStatus').value;
+            pFilter.type = $('pType').value;
+            pFilter.keyword = $('pKeyword').value.trim();
+            loadPosts(true);
+        });
+        $('pKeyword').addEventListener('keypress', function (e) { if (e.key === 'Enter') $('pSearch').click(); });
+        $('pMore').addEventListener('click', function () { loadPosts(false); });
+
+        /* ---------- 举报处理 ---------- */
+        var rPage = 0, rHasMore = false, rLoaded = false;
+
+        function reportRow(r) {
+            var isPost = r.target === 'post';
+            var t = r.targetSummary;
+            var targetText = t
+                ? (isPost ? ('「' + (t.title || '') + '」(' + postTypeName(t.type) + '，' + (P_STATUS[t.status] || t.status) + ')')
+                          : ('「' + (t.name || '') + '」(' + (M_STATUS[t.status] || t.status) + ')'))
+                : '（目标已被删除）';
+            var targetAlive = t && t.status === 'active';
+            return '<div class="mc-row">'
+                + '<div class="mc-row-head">'
+                + '<div style="flex:1;min-width:0">'
+                + '<div class="mc-title">' + (isPost ? '举报帖子' : '举报商家') + ' · ' + esc(reportReasonName(r.reason)) + '</div>'
+                + '</div>'
+                + '<span class="mc-tag ' + (isPost ? 'type-talk' : 'st-active') + '" style="flex:none">' + (isPost ? '帖子' : '商家') + '</span>'
+                + '</div>'
+                + '<div class="mc-report-reason">举报对象：' + esc(targetText) + '</div>'
+                + (r.note ? '<div class="mc-report-note">补充说明：' + esc(r.note) + '</div>' : '')
+                + '<div class="mc-meta">举报人 <b>' + esc(String(r.reporterOpenId || '').slice(0, 10)) + '…</b> · ' + fmtTime(r.createdAt) + '</div>'
+                + '<div class="mc-ops">'
+                + (targetAlive
+                    ? '<button class="danger" data-act="takedown" data-target="' + esc(r.target) + '" data-id="' + esc(r.targetId) + '" data-report="' + esc(r._id) + '">下架目标并处理</button>'
+                    : '')
+                + '<button class="normal" data-act="resolve" data-id="' + esc(r._id) + '">仅标记已处理</button>'
+                + '</div>'
+                + '</div>';
+        }
+
+        function loadReports(reset) {
+            if (reset) { rPage = 0; $('rList').innerHTML = ''; }
+            var page = rPage + 1;
+            rPage = page;
+            $('rMore').textContent = '加载中...';
+            adminCall('listReports', { page: page })
+                .then(function (d) {
+                    rHasMore = !!d.hasMore;
+                    var html = (d.list || []).map(reportRow).join('');
+                    if (!html && page === 1) {
+                        $('rList').innerHTML = '<div class="mc-empty">暂无待处理举报</div>';
+                    } else {
+                        $('rList').insertAdjacentHTML('beforeend', html);
+                        bindRowOps($('rList'), {
+                            resolve: function (id) {
+                                adminCall('resolveReport', { reportId: id }).then(function () {
+                                    showMsg('举报已处理', true);
+                                    loadReports(true); loadStats();
+                                }).catch(function (e) { showMsg(e.message, false); });
+                            },
+                            takedown: function (id, btn) {
+                                var target = btn.getAttribute('data-target');
+                                var targetId = btn.getAttribute('data-id');
+                                var reportId = btn.getAttribute('data-report');
+                                askConfirm('下架目标', '将同时下架被举报的' + (target === 'post' ? '帖子' : '商家') + '并标记举报已处理。确认执行？', function () {
+                                    var call = target === 'post'
+                                        ? adminCall('delPost', { postId: targetId })
+                                        : adminCall('banMerchant', { merchantId: targetId });
+                                    call.then(function () {
+                                        return adminCall('resolveReport', { reportId: reportId });
+                                    }).then(function () {
+                                        showMsg('已下架目标并处理举报', true);
+                                        loadReports(true); loadStats();
+                                    }).catch(function (e) { showMsg(e.message, false); });
+                                });
+                            }
+                        });
+                    }
+                    $('rMore').style.display = rHasMore ? '' : 'none';
+                    $('rMore').textContent = '加载更多';
+                    rLoaded = true;
+                })
+                .catch(function (e) {
+                    $('rMore').style.display = 'none';
+                    if (page === 1) $('rList').innerHTML = '<div class="mc-empty">' + esc(e.message || '加载失败') + '</div>';
+                });
+        }
+
+        $('rMore').addEventListener('click', function () { loadReports(false); });
+
+        /* ---------- 初始化 ---------- */
+        var statsLoaded = false;
+
+        // 已登录才拉数据（未登录时管理内容不可见，拉了也只会报无权限）
+        function initDataIfLoggedIn() {
+            if (!window.AdminAuth || !window.AdminAuth.isLoggedIn()) return;
+            if (!statsLoaded) { statsLoaded = true; loadStats(); }
+            if (curTab === 'merchant' && !mLoaded) loadMerchants(true);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initDataIfLoggedIn);
+        } else {
+            initDataIfLoggedIn();
+        }
+
+        // 包装统一后台登录入口：登录成功后补拉数据（首次进入未登录的场景）
+        (function () {
+            if (typeof window._adminDoLogin !== 'function') return;
+            var origLogin = window._adminDoLogin;
+            window._adminDoLogin = function () {
+                origLogin();
+                initDataIfLoggedIn();
+            };
+        })();
+    </script>
+</body>
+</html>

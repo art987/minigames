@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
+<video id="cam" playsinline webkit-playsinline muted autoplay></video>
 <canvas id="sky"></canvas>
 
 <div class="auto-bar" id="autoBar"><i id="autoFill"></i></div>
@@ -22,6 +23,7 @@
   <button id="btnInv"><span class="ico"><svg viewBox="0 0 1140 1024" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M580.945455 4.817455l418.78109 208.826181c7.255273 4.200727 13.108364 9.757091 16.733091 16.465455l116.8 208c10.333091 19.211636-8.686545 24.657455-27.357091 35.531636-1.396364 0.541091-3.048727 1.111273-4.44509 1.937455L1016.448 512l5.573818 261.76c0 17.018182-10.868364 30.952727-25.093818 36.555636L580.945455 1018.321455c-11.438545 5.573818-24.552727 5.026909-35.141819 0l-418.775272-209.972364c-13.399273-6.685091-21.725091-20.608-21.725091-34.571636L110.050909 512 12.520727 473.640727c-12.997818-6.126545-12.997818-25.344 0-57.640727l97.530182-185.890909c4.741818-8.104727 11.415273-13.672727 19.211636-17.297455L545.821091 4.817455c11.426909-5.841455 24.535273-5.841455 35.124364 0z m-40.709819 970.432V531.054545l-70.836363 128.186182c-6.144 11.153455-20.654545 15.330909-31.808 8.930909l-0.541091-0.285091L141.847273 531.054545v248.331637l398.382545 195.863273zM564.363636 55.860364c-29.905455 12.369455-51.671273 21.44-65.303272 27.229091-53.12 22.528-117.655273-17.111273-152.878546 0-32.558545 15.808-7.930182 69.102545-48.215273 91.456-13.381818 7.424-56.052364 29.329455-128.023272 65.728L573.090909 442.472727l395.031273-202.199272L564.363636 55.866182z m22.725819 911.889454l385.082181-188.893091V527.330909l-280.366545 142.120727-0.541091 0.290909c-11.159273 6.4-25.669818 2.222545-31.784727-8.936727l-72.389818-133.474909v440.418909zM988.968727 276.363636l-392.971636 192.128 85.306182 153.338182 403.072-179.357091-95.406546-166.109091zM444.858182 621.829818l91.648-160.884363-398.545455-184.581819L51.578182 442.472727l393.285818 179.357091z" fill="currentColor"/><path d="M629.661091 347.589818l-1.594182 94.882909-34.903273-0.581818 0.861091-51.229091C567.726545 406.72 529.931636 416 488.727273 416c-77.282909 0-142.545455-32.634182-142.545455-81.454545 0-45.579636 56.878545-77.044364 127.313455-81.029819C478.510545 253.236364 461.364364 232.727273 485.818182 232.727273c24.453818 0 11.694545 20.468364 16.017454 20.677818 12.218182 0.593455 24.034909 2.013091 35.246546 4.183273a56.395636 56.395636 0 0 1-0.331637-0.744728h-0.238545v-0.570181A53.166545 53.166545 0 0 1 532.363636 235.636364c0-7.255273 1.442909-14.149818 4.148364-20.637091v-20.602182C510.155636 213.073455 469.457455 224 424.727273 224c-43.345455 0-82.914909-10.269091-109.306182-27.898182v136.378182h-34.909091V129.728h3.229091c9.536-38.446545 61.730909-64.418909 125.032727-68.165818C414.021818 61.248 401.687273 35.490909 424.727273 35.490909s9.245091 25.716364 13.789091 25.949091c64.267636 3.275636 117.556364 29.399273 127.197091 68.282182h5.701818v48.709818c22.830545-13.405091 53.841455-21.858909 88.064-23.819636 5.079273-0.290909-13.422545-26.618182 12.520727-26.618182s10.286545 26.257455 13.928727 26.402909c65.506909 2.664727 120.186182 28.974545 129.966546 68.416h5.701818v127.115636h-34.909091V287.488C760.343273 306.164364 719.645091 317.090909 674.909091 317.090909c-16.872727 0-33.175273-1.553455-48.349091-4.497454 3.072 6.865455 4.712727 14.208 4.712727 21.952a53.061818 53.061818 0 0 1-1.611636 13.044363zM674.909091 276.363636c57.675636 0 101.818182-22.074182 101.818182-40.727272 0-17.367273-38.242909-37.690182-90.042182-40.418909-3.857455-0.203636 10.245818 34.600727-14.685091 34.600727s-8.331636-34.693818-13.730909-34.292364c-49.314909 3.700364-85.178182 23.296-85.178182 40.110546 0 18.653091 44.142545 40.727273 101.818182 40.727272z m-250.181818-93.090909c57.675636 0 101.818182-22.074182 101.818182-40.727272 0-17.192727-37.480727-37.282909-88.494546-40.331637-4.346182-0.261818 10.740364 36.241455-13.323636 36.241455s-9.146182-36.497455-13.573818-36.224C360.267636 105.326545 322.909091 125.381818 322.909091 142.545455c0 18.653091 44.142545 40.727273 101.818182 40.727272z m64 192c21.352727 0 40.849455-3.025455 56.942545-7.784727 27.368727-8.087273 44.875636-21.195636 44.875637-32.942545 0-17.448727-38.609455-37.882182-90.792728-40.453819-3.613091-0.180364 10.705455 40.453818-13.934545 40.453819s-7.255273-40.552727-12.16-40.221091c-50.117818 3.397818-86.749091 23.226182-86.749091 40.221091 0 18.653091 44.142545 40.727273 101.818182 40.727272z" fill="currentColor"/></svg></span><span class="lbl">库房</span></button>
   <button id="btnRed"><span class="ico"><svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M736 0 288 0C176.256 0 85.333333 87.296 85.333333 194.581333L85.333333 669.738667C85.333333 687.402667 99.669333 701.738667 117.333333 701.738667 134.997333 701.738667 149.333333 687.402667 149.333333 669.738667L149.333333 194.581333C149.333333 122.581333 211.541333 64 288 64L736 64C812.458667 64 874.666667 122.581333 874.666667 194.581333L874.666667 820.117333C874.666667 919.488 835.797333 960 740.501333 960L283.52 960C186.965333 960 149.333333 920.789333 149.333333 820.117333 149.333333 802.453333 134.997333 788.117333 117.333333 788.117333 99.669333 788.117333 85.333333 802.453333 85.333333 820.117333 85.333333 955.413333 152.021333 1024 283.52 1024L740.501333 1024C872 1024 938.666667 955.413333 938.666667 820.117333L938.666667 194.581333C938.666667 87.296 847.744 0 736 0ZM784.292267 176.625067C775.822933 161.0944 756.324267 155.483733 740.8576 163.931733 525.518933 281.905067 291.406933 164.7424 289.0816 163.547733 273.444267 155.4624 254.1376 161.627733 246.030933 177.329067 237.924267 193.051733 244.0896 212.337067 259.790933 220.443733 266.8736 224.113067 380.238933 281.243733 527.0336 281.243733 602.980267 281.243733 687.8656 265.947733 771.598933 220.059733 787.108267 211.569067 792.782933 192.1344 784.292267 176.625067ZM658.5216 637.687467C676.1856 637.687467 690.5216 623.351467 690.5216 605.687467 690.5216 588.023467 676.1856 573.687467 658.5216 573.687467L571.6096 573.687467 659.886933 440.930133C669.678933 426.210133 665.6896 406.3488 650.9696 396.5568 636.2496 386.7648 616.4096 390.775467 606.596267 405.474133L513.6256 545.314133 420.6336 405.474133C410.8416 390.7968 390.980267 386.786133 376.260267 396.5568 361.540267 406.3488 357.550933 426.210133 367.342933 440.930133L455.620267 573.687467 372.164267 573.687467C354.500267 573.687467 340.164267 588.023467 340.164267 605.687467 340.164267 623.351467 354.500267 637.687467 372.164267 637.687467L483.332267 637.687467 483.332267 691.5968 372.164267 691.5968C354.500267 691.5968 340.164267 705.9328 340.164267 723.5968 340.164267 741.2608 354.500267 755.5968 372.164267 755.5968L483.332267 755.5968 483.332267 837.943467C483.332267 855.607467 497.668267 869.943467 515.332267 869.943467 532.996267 869.943467 547.332267 855.607467 547.332267 837.943467L547.332267 755.5968 658.5216 755.5968C676.1856 755.5968 690.5216 741.2608 690.5216 723.5968 690.5216 705.9328 676.1856 691.5968 658.5216 691.5968L547.332267 691.5968 547.332267 637.687467 658.5216 637.687467Z" fill="currentColor"/></svg></span><span class="lbl">红包</span><span class="badge gold" id="bgRed">1</span></button>
   <button id="btnEnv"><span class="ico">🏔</span><span class="lbl" id="envLbl">雪山</span></button>
+  <button id="btnAR"><span class="ico"><svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path fill="currentColor" d="M682.666667 170.666667a42.666667 42.666667 0 0 1 39.381333 26.026666L745.6 256H810.666667a85.333333 85.333333 0 0 1 85.333333 85.333333v469.333334a85.333333 85.333333 0 0 1-85.333333 85.333333H213.333333a85.333333 85.333333 0 0 1-85.333333-85.333333V341.333333a85.333333 85.333333 0 0 1 85.333333-85.333333h65.066667l23.552-59.306666A42.666667 42.666667 0 0 1 341.333333 170.666667h341.333334z m-40.362667 85.333333H381.696l-23.552 59.306667A42.666667 42.666667 0 0 1 341.333333 341.333333H213.333333v469.333334h597.333334V341.333333h-128a42.666667 42.666667 0 0 1-39.381334-26.026666L642.304 256zM512 384a149.333333 149.333333 0 1 1 0 298.666667 149.333333 149.333333 0 0 1 0-298.666667z m0 85.333333a64 64 0 1 0 0 128 64 64 0 0 0 0-128z"/></svg></span><span class="lbl" id="arLbl">AR 实景</span></button>
   <button id="btnMusic"><span class="ico"><svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M875.52 433.152q-7.168-1.024-12.8-10.24t-8.704-33.792q-5.12-39.936-26.112-58.88t-65.024-27.136q-46.08-9.216-81.408-37.376t-58.88-52.736q-22.528-21.504-34.816-15.36t-12.288 22.528l0 44.032 0 96.256q0 57.344-0.512 123.904t-0.512 125.952l0 104.448 0 58.368q1.024 24.576-7.68 54.784t-32.768 56.832-64 45.568-99.328 22.016q-60.416 3.072-109.056-21.504t-75.264-61.952-26.112-81.92 38.4-83.456 81.92-54.272 84.992-16.896 73.216 5.632 47.616 13.312l0-289.792q0-120.832 1.024-272.384 0-29.696 15.36-48.64t40.96-22.016q21.504-3.072 35.328 8.704t28.16 32.768 35.328 47.616 56.832 52.224q30.72 23.552 53.76 33.792t43.008 18.944 39.424 20.992 43.008 39.936q23.552 26.624 28.672 55.296t0.512 52.224-14.848 38.4-17.408 13.824z" fill="currentColor"/></svg></span><span class="lbl" id="musicLbl">背景音乐</span></button>
   <button id="btnSave"><span class="ico"><svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M384 426.666667a170.666667 170.666667 0 1 0 170.666667 170.666666 170.666667 170.666667 0 0 0-170.666667-170.666666z m0 256a85.333333 85.333333 0 1 1 85.333333-85.333334 85.333333 85.333333 0 0 1-85.333333 85.333334zM682.666667 234.666667h170.666666a42.666667 42.666667 0 0 0 0-85.333334h-170.666666a42.666667 42.666667 0 0 0 0 85.333334z" fill="currentColor"/><path d="M938.666667 481.28a42.666667 42.666667 0 0 0 42.666666-42.666667v-60.16a76.16 76.16 0 0 0-1.706666-15.786666 69.333333 69.333333 0 0 0-4.48-15.146667 93.013333 93.013333 0 0 0-7.466667-13.653333 74.24 74.24 0 0 0-9.6-11.733334 74.88 74.88 0 0 0-11.946667-9.813333 81.706667 81.706667 0 0 0-13.44-7.253333 65.493333 65.493333 0 0 0-15.146666-4.693334 79.786667 79.786667 0 0 0-16-1.706666H591.573333L576 186.026667A42.666667 42.666667 0 0 0 533.333333 149.333333H234.666667a42.666667 42.666667 0 0 0-42.666667 36.693334L176.426667 298.666667H122.453333a76.16 76.16 0 0 0-15.786666 1.706666 69.333333 69.333333 0 0 0-15.146667 4.48 93.013333 93.013333 0 0 0-13.653333 7.466667 74.24 74.24 0 0 0-11.733334 9.6 74.88 74.88 0 0 0-9.813333 11.946667 81.706667 81.706667 0 0 0-7.253333 13.44 65.493333 65.493333 0 0 0-4.693334 15.146666 79.786667 79.786667 0 0 0-1.706666 16v480.426667a81.493333 81.493333 0 0 0 1.706666 16 71.04 71.04 0 0 0 4.48 14.933333 93.013333 93.013333 0 0 0 7.466667 13.653334 85.333333 85.333333 0 0 0 9.6 11.733333 74.88 74.88 0 0 0 11.946667 9.813333 85.333333 85.333333 0 0 0 13.653333 7.466667 85.333333 85.333333 0 0 0 14.933333 4.48 79.786667 79.786667 0 0 0 16 1.706667h779.093334a79.786667 79.786667 0 0 0 16-1.706667 85.333333 85.333333 0 0 0 14.933333-4.48 85.333333 85.333333 0 0 0 13.653333-7.466667 65.066667 65.066667 0 0 0 11.733334-9.813333 73.386667 73.386667 0 0 0 9.813333-11.733333 81.706667 81.706667 0 0 0 7.253333-13.44 65.493333 65.493333 0 0 0 4.693334-15.146667 81.493333 81.493333 0 0 0 1.706666-16V618.666667a42.666667 42.666667 0 0 0-85.333333 0v234.666666H128V384h85.333333a42.666667 42.666667 0 0 0 42.666667-36.693333l15.573333-112.64h224.426667l16 112.64A42.666667 42.666667 0 0 0 554.666667 384h341.333333v54.826667a42.666667 42.666667 0 0 0 42.666667 42.453333z" fill="currentColor"/></svg></span><span class="lbl">存图</span></button>
 </div>
@@ -81,13 +83,16 @@
   </div>
 </div></div>
 
-<!-- 背景音乐音量 -->
-<div class="vol" id="volBox">
-  <span class="vt" id="volTitle">音乐音量</span>
-  <div class="vtrack" id="vTrack"><div class="vfill" id="vFill"></div><div class="vknob" id="vKnob"></div></div>
-  <span class="vv" id="vVal">35%</span>
-  <span class="vx" id="vClose">完成</span>
-</div>
+<!-- AR 实景引导：进入页面即弹出 -->
+<div class="modal" id="mAR"><div class="panel" style="max-width:330px">
+  <div class="p-hd"><b>开启 AR 实景</b></div>
+  <div class="ar-tip">你好！AR 效果建议在<b>黑夜</b>里使用，<br>烟花将绽放在你眼前的真实场景中。</div>
+  <div class="p-foot" style="display:flex;gap:9px">
+    <button class="btn ghost" id="arLater" style="flex:1">现在是白天</button>
+    <button class="btn" id="arGo" style="flex:1.2">马上使用</button>
+  </div>
+</div></div>
+
 
 <!-- 烟花字编排 -->
 <div class="modal" id="editor"><div class="sheet">
@@ -171,8 +176,6 @@ let MAX_P = lowEnd ? 4200 : 5200;
 
 /* ---------- 环境：6 套夜空与地平线剪影 ---------- */
 let ENVS = [
-  {name:'雪山', key:'snow',  hues:[195,210,225,250,275,170], sky:['#050b1e','#0b1a34','#18304c']},
-  {name:'农村', key:'farm',  hues:[28,38,46,52,16,340],      sky:['#090a1b','#141833','#2a2434']},
   {name:'都市', key:'city',  hues:[0,22,45,190,265,310],      sky:['#07081a','#111533','#241a3a']},
   {name:'森林', key:'forest',hues:[95,140,165,45,25,285],     sky:['#040b14','#0a1c24','#102b28']},
   {name:'湖面', key:'lake',  hues:[170,195,215,255,310,45],   sky:['#050a1c','#0d1c34','#152a42']},
@@ -595,7 +598,13 @@ function syncUploadedMusic(){
   MUSIC = files.filter(f=>f && f.url).map(f=>({name:f.name||'未命名曲目', audio:true, src:f.url}));
   if(musicIdx >= MUSIC.length) musicIdx = 0;
   const cur = MUSIC[musicIdx];
-  if(cur) playUploaded(cur); else stopUploaded();
+  if(cur){
+    playUploaded(cur); musicOn = true;
+    $('btnMusic').classList.add('active');
+  }else{
+    stopUploaded(); musicOn = false;
+    $('btnMusic').classList.remove('active');
+  }
   return MUSIC.length;
 }
 
@@ -605,20 +614,9 @@ function startMusic(){
   const cur = MUSIC[musicIdx];
   if(cur) playUploaded(cur);
 }
-function nextMusic(){
-  userAct();
-  if(!MUSIC.length){ floatTip('请先在管理后台上传背景音乐'); return; }
-  musicIdx = (musicIdx+1) % MUSIC.length;
-  startMusic();
-  $('musicLbl').textContent = MUSIC[musicIdx].name;
-}
 function setMusicVol(v){
   musicVol = clamp(v,0,1);
   if(adminAudio) adminAudio.volume = musicVol;
-  const pct = Math.round(musicVol*100);
-  $('vFill').style.height = pct+'%';
-  $('vKnob').style.bottom = pct+'%';
-  $('vVal').textContent = pct+'%';
 }
 
 /* ---------- 粒子 / 火箭 / 冲击波 / 延时事件 ---------- */
@@ -1207,38 +1205,55 @@ function render(t){
 
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
-  ctx.drawImage(bg, 0, 0, W, H);
+  if(arOn){
+    // AR 实景：前置摄像头视频帧作底层（cover 裁切 + 镜像，自拍视角）
+    if(cam.readyState >= 2 && cam.videoWidth){
+      const vw = cam.videoWidth, vh = cam.videoHeight;
+      const s = Math.max(W/vw, H/vh), dw = vw*s, dh = vh*s;
+      ctx.save();
+      ctx.translate(W, 0); ctx.scale(-1, 1);
+      ctx.drawImage(cam, (W-dw)/2, (H-dh)/2, dw, dh);
+      ctx.restore();
+      // 轻微压暗，保证烟花在明亮环境下仍然醒目
+      ctx.fillStyle = 'rgba(3,6,18,.30)'; ctx.fillRect(0,0,W,H);
+    }
+  }else{
+    ctx.drawImage(bg, 0, 0, W, H);
 
-  // 几颗慢闪的星
-  ctx.globalCompositeOperation = 'lighter';
-  for(let i=0;i<5;i++){
-    const sx = (i*137.5 % W), sy = (i*89.3 % (waterY*.8));
-    ctx.globalAlpha = .18 + .5*Math.abs(Math.sin(t*.0011 + i*1.7));
-    ctx.drawImage(glow(null), sx-5, sy-5, 10, 10);
+    // 几颗慢闪的星
+    ctx.globalCompositeOperation = 'lighter';
+    for(let i=0;i<5;i++){
+      const sx = (i*137.5 % W), sy = (i*89.3 % (waterY*.8));
+      ctx.globalAlpha = .18 + .5*Math.abs(Math.sin(t*.0011 + i*1.7));
+      ctx.drawImage(glow(null), sx-5, sy-5, 10, 10);
+    }
   }
 
   ctx.globalAlpha = 1;
   ctx.drawImage(scene, 0, 0, W, H);
 
-  // 镜面水光倒影（条带 + 轻微波纹）
-  const bands = quality < .7 ? Math.max(4, Math.round(CFG.reflectionBands*.6)) : CFG.reflectionBands;
-  const band = waterH/bands, y0 = waterY - waterH;
-  ctx.globalAlpha = .24;
-  for(let i=0;i<bands;i++){
-    const sy = (y0 + i*band)*D, sh = Math.ceil(band*D)+1;
-    const dy = waterY + (waterH - (i+1)*band);
-    const dx = Math.sin(t*.0016 + i*.62)* (1.2 + i*.16);
-    ctx.drawImage(scene, 0, sy, scene.width, sh, dx, dy, W, band+1);
-  }
-  ctx.globalAlpha = 1;
-  ctx.globalCompositeOperation = 'source-over';
+  if(!arOn){
+    // 镜面水光倒影（条带 + 轻微波纹）
+    const bands = quality < .7 ? Math.max(4, Math.round(CFG.reflectionBands*.6)) : CFG.reflectionBands;
+    const band = waterH/bands, y0 = waterY - waterH;
+    ctx.globalAlpha = .24;
+    for(let i=0;i<bands;i++){
+      const sy = (y0 + i*band)*D, sh = Math.ceil(band*D)+1;
+      const dy = waterY + (waterH - (i+1)*band);
+      const dx = Math.sin(t*.0016 + i*.62)* (1.2 + i*.16);
+      ctx.drawImage(scene, 0, sy, scene.width, sh, dx, dy, W, band+1);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
 
-  // 水面压暗与横向微光
-  const wg = ctx.createLinearGradient(0,waterY,0,H);
-  wg.addColorStop(0,'rgba(4,8,24,0)'); wg.addColorStop(1,'rgba(3,6,18,.55)');
-  ctx.fillStyle = wg; ctx.fillRect(0,waterY,W,waterH);
-  ctx.fillStyle = 'rgba(150,180,255,.10)';
-  ctx.fillRect(0, waterY, W, .7);
+    // 水面压暗与横向微光
+    const wg = ctx.createLinearGradient(0,waterY,0,H);
+    wg.addColorStop(0,'rgba(4,8,24,0)'); wg.addColorStop(1,'rgba(3,6,18,.55)');
+    ctx.fillStyle = wg; ctx.fillRect(0,waterY,W,waterH);
+    ctx.fillStyle = 'rgba(150,180,255,.10)';
+    ctx.fillRect(0, waterY, W, .7);
+  }
+  ctx.globalCompositeOperation = 'source-over';
 
   if(flash > .002){
     ctx.fillStyle = 'rgba(210,225,255,'+flash+')';
@@ -2285,6 +2300,47 @@ function nextEnv(){
 }
 $('btnEnv').addEventListener('click', ()=>nextEnv());
 
+/* ---------- AR 实景：前置摄像头 ---------- */
+let arStream = null, arOn = false;
+const cam = $('cam');
+function setARBtn(on){
+  $('arLbl').textContent = on ? '关闭实景' : 'AR 实景';
+  $('btnAR').classList.toggle('active', on);
+}
+async function toggleAR(){
+  if(arOn){ stopAR(); return; }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    alert('当前浏览器不支持摄像头调用\n请使用较新版本的浏览器并在 HTTPS 环境下访问');
+    return;
+  }
+  try{
+    arStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user', width: {ideal: 1280}, height: {ideal: 720} },
+      audio: false
+    });
+    cam.srcObject = arStream;
+    await cam.play();
+    arOn = true;
+    setARBtn(true);
+  }catch(err){
+    const why = err && err.name === 'NotAllowedError' ? '你拒绝了相机权限'
+      : err && err.name === 'NotFoundError' ? '没有找到可用摄像头'
+      : '需要 HTTPS 环境且浏览器允许相机权限';
+    alert('无法打开前置摄像头：' + why);
+  }
+}
+function stopAR(){
+  if(arStream){ arStream.getTracks().forEach(tr => tr.stop()); arStream = null; }
+  try{ cam.pause(); cam.srcObject = null; }catch(e){}
+  arOn = false;
+  setARBtn(false);
+  drawBackground();
+}
+$('btnAR').addEventListener('click', ()=>toggleAR());
+/* AR 引导：进入页面即弹出，马上使用 → 请求相机；现在是白天 → 沿用手绘夜景 */
+$('arGo').addEventListener('click', ()=>{ $('mAR').classList.remove('show'); toggleAR(); });
+$('arLater').addEventListener('click', ()=>$('mAR').classList.remove('show'));
+
 /* ---------- 工具条：平台额度 / 音效 / 存图 ---------- */
 function toggleAuto(){
   userAct();
@@ -2309,47 +2365,18 @@ function platFinale(){
   floatTip('今日还剩'+S.finaleLeft+'次');
 }
 $('btnFinale').addEventListener('click', platFinale);
-/* 音乐：点按切歌，长按弹出竖滑杆调音量 */
-let mLongT = 0, mLongFired = false, mStartX = 0, mStartY = 0;
-function openVol(){
-  const r = $('btnMusic').getBoundingClientRect();
-  const box = $('volBox');
-  box.style.left = clamp(r.left + r.width/2 - 46, 6, W-100)+'px';
-  box.style.bottom = (H - r.top + 12)+'px';
-  setMusicVol(musicVol);
-  box.classList.add('show');
+/* 音乐：只保留开 / 关两种状态 */
+let musicOn = false;
+function musicSet(on){
+  musicOn = on;
+  if(on){
+    stopUploaded(); startMusic();
+  }else{
+    stopUploaded();
+  }
+  $('btnMusic').classList.toggle('active', on);
 }
-$('btnMusic').addEventListener('pointerdown', e => {
-  e.preventDefault();
-  mStartX = e.clientX; mStartY = e.clientY; mLongFired = false;
-  clearTimeout(mLongT);
-  mLongT = setTimeout(() => { mLongFired = true; userAct(); startMusic(); openVol(); }, 460);
-});
-$('btnMusic').addEventListener('pointermove', e => {
-  if(Math.abs(e.clientX-mStartX)>9 || Math.abs(e.clientY-mStartY)>9) clearTimeout(mLongT);
-});
-$('btnMusic').addEventListener('pointerup', e => {
-  clearTimeout(mLongT);
-  if(!mLongFired) nextMusic();
-});
-$('btnMusic').addEventListener('pointercancel', ()=>clearTimeout(mLongT));
-$('vClose').addEventListener('click', ()=>$('volBox').classList.remove('show'));
-document.addEventListener('pointerdown', e => {
-  if($('volBox').classList.contains('show') &&
-     !e.target.closest('#volBox') && !e.target.closest('#btnMusic')) $('volBox').classList.remove('show');
-});
-/* 竖直拖动调音量 */
-let vDrag = false;
-function volFromY(y){
-  const r = $('vTrack').getBoundingClientRect();
-  setMusicVol(clamp(1-(y-r.top)/r.height, 0, 1));
-}
-$('vTrack').addEventListener('pointerdown', e => {
-  e.preventDefault(); vDrag = true; $('vTrack').setPointerCapture(e.pointerId); volFromY(e.clientY);
-});
-$('vTrack').addEventListener('pointermove', e => { if(vDrag) volFromY(e.clientY); });
-$('vTrack').addEventListener('pointerup', ()=>vDrag=false);
-$('vTrack').addEventListener('pointercancel', ()=>vDrag=false);
+$('btnMusic').addEventListener('click', () => { userAct(); musicSet(!musicOn); });
 $('btnSave').addEventListener('click', () => {
   userAct();
   try{ $('saveImg').src=cv.toDataURL('image/png'); show('saveView'); }catch(err){}
@@ -2555,6 +2582,7 @@ renderRack(); renderInv(); renderDraft(); renderPresets();
 setInterval(()=>{ if(autoShow) syncDock(); }, 120);
 requestAnimationFrame(loop);
 if(CFG.redAutoOpen && (S.redbagDay !== today() || !S.seenGift)) setTimeout(openRed, 350);
+$('mAR').classList.add('show');
 
 })();
 </script>

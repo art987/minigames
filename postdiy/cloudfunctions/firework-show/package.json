@@ -1,0 +1,9 @@
+{
+  "name": "firework-show",
+  "version": "1.0.0",
+  "description": "商家定制烟花秀（saveShow/myShow 商家鉴权 / getShow 公开拉取，存 firework_show 集合）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

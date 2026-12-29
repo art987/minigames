@@ -4,6 +4,8 @@
     overscroll-behavior:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
     font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
   #sky{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  /* AR 实景：前置摄像头解码源，画面经 canvas 绘制，元素本身藏于画布之下 */
+  #cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;opacity:0;pointer-events:none;background:#000}
 
   /* 底部可横向滑动的工具条 */
   .dock{position:fixed;left:50%;transform:translateX(-50%);
@@ -23,6 +25,14 @@
   .dock .ico{font-size:19px;line-height:23px;color:#fff;filter:drop-shadow(0 0 8px rgba(150,190,255,.5))}
   .dock .ico svg{width:20px;height:20px;display:block;margin:1px auto 2px;fill:currentColor}
   .dock .lbl{font-size:9px;letter-spacing:0;color:rgba(255,255,255,.78);white-space:nowrap}
+  /* 按钮组间距：齐射与超市之间、红包两侧；存图暂隐藏 */
+  #btnFinale{margin-right:9px}
+  #btnRed{margin-left:9px;margin-right:9px}
+  #btnSave{display:none}
+  /* 音乐两态：关=图标压暗，开=图标点亮+按钮高亮 */
+  #btnMusic .ico,#btnMusic .lbl{transition:opacity .2s}
+  #btnMusic:not(.active) .ico{opacity:.42}
+  #btnMusic:not(.active) .lbl{opacity:.62}
   .badge{position:absolute;top:0;right:4px;min-width:15px;height:15px;padding:0 3px;
     border-radius:999px;background:#e8412f;color:#fff;font-size:9px;line-height:15px;
     text-align:center;font-weight:700;box-shadow:0 0 8px rgba(255,80,60,.6)}
@@ -103,6 +113,8 @@
   .p-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;
     padding:13px 14px;border-bottom:1px solid rgba(255,255,255,.1);flex:0 0 auto}
   .p-hd b{font-size:14px;letter-spacing:1.5px;color:#fff}
+  .ar-tip{padding:18px 18px 4px;text-align:center;color:#cfd6e4;font-size:13px;line-height:1.9}
+  .ar-tip b{color:#ffd88a}
   .p-hd .bal{font-size:12px;color:#ffd88a;font-weight:700}
   .p-hd .bal em{font-style:normal;color:rgba(255,255,255,.5);font-weight:400;margin:0 4px}
   .p-hd .x{font-size:12px;color:rgba(255,255,255,.6);padding:4px 11px;

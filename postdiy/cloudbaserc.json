@@ -341,6 +341,37 @@
       "vpc": {},
       "installDependency": false,
       "deployMethod": "cos"
+    },
+    {
+      "name": "firework-show",
+      "runtime": "Nodejs18.15",
+      "handler": "index.main",
+      "timeout": 15,
+      "memorySize": 256,
+      "environment": {},
+      "vpc": {},
+      "installDependency": true,
+      "deployMethod": "cos"
+    },
+    {
+      "name": "merchant-comm",
+      "handler": "index.main",
+      "timeout": 20,
+      "memorySize": 256,
+      "environment": {},
+      "vpc": {},
+      "installDependency": false,
+      "deployMethod": "cos"
+    },
+    {
+      "name": "brand-doc-pdf",
+      "handler": "index.main",
+      "timeout": 60,
+      "memorySize": 512,
+      "environment": {},
+      "vpc": {},
+      "installDependency": true,
+      "deployMethod": "cos"
     }
   ]
 }

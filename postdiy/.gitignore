@@ -89,3 +89,8 @@ tools/tmplmaker/.trae-html-share-packages/
 tools/cnpv/videos/
 tools/cnpv/sync-state.json
 tools/cnpv/thumb-state.json
+
+# —— 本地生成产物（预览二维码 / 测试截图 / 小程序上传凭据，不上传） ——
+_tmp/
+/preview-qr*.png
+.auth/

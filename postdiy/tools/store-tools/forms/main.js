@@ -251,6 +251,13 @@ function setBrand(color){
  saveState();
  renderPages();
 }
+/* 品牌色与白色按比例混合（表头底色 color-mix 等价实现） */
+function mixWhite(hex,ratio){
+ const c=i=>parseInt(hex.slice(i,i+2),16);
+ const to=x=>Math.round(x).toString(16).padStart(2,"0");
+ const w=1-ratio;
+ return "#"+to(255*ratio+c(1)*w)+to(255*ratio+c(3)*w)+to(255*ratio+c(5)*w);
+}
 function adjustColor(){
  const h=+document.getElementById("hueRange").value;
  const s=+document.getElementById("satRange").value;
@@ -382,7 +389,12 @@ function tableHTML(form,from,to){
  for(let r=from;r<to;r++){
   body+=`<tr>${form.cols.map((c,i)=>`<td>${i===0&&/序号/.test(c)?r+1:""}</td>`).join("")}</tr>`;
  }
- return `<table class="sheet">${colgroup}<thead><tr>${form.cols.map(c=>`<th>${escapeHTML(c)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>`;
+ /* 表头字色按底色亮度自适应：品牌色很暗时混出的表头底色接近深色，改用白字保证可读 */
+ const bg=mixWhite(state.brand,.14);
+ const cc=i=>parseInt(bg.slice(i,i+2),16);
+ const lum=(0.299*cc(1)+0.587*cc(3)+0.114*cc(5))/255;
+ const ink=lum>=0.45?"#3A413A":"#FFFFFF";
+ return `<table class="sheet">${colgroup}<thead><tr>${form.cols.map(c=>`<th style="color:${ink}">${escapeHTML(c)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>`;
 }
 function formPageHTML(form,rows){
  return `${headerHTML()}

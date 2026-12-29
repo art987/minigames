@@ -1,0 +1,11 @@
+{
+  "name": "brand-doc-pdf",
+  "version": "2.0.0",
+  "description": "品牌经营文档：小程序端绘制位图 → 云函数 pdf-lib 合成 PDF（位图方案兼容所有查看器）+ 商家名拼音转换 + 内容指纹缓存",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3",
+    "pdf-lib": "^1.17.1",
+    "pinyin-pro": "^3.29.0"
+  }
+}
