@@ -12,7 +12,8 @@ a{text-decoration:none;color:inherit}
 .tool-list{max-width:560px;margin:0 auto;padding:28px 16px 40px;display:flex;flex-direction:column;gap:12px}
 .tool-card{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 16px;box-shadow:0 2px 10px #1e2b1a08;transition:transform .15s ease,box-shadow .15s ease}
 .tool-card:active{transform:scale(.98)}
-.tool-icon{font-size:60px;line-height:1;flex-shrink:0}
+.tool-icon{flex-shrink:0}
+.tool-icon svg{width:52px;height:52px;display:block;color:#565E55}
 .tool-body{flex:1;min-width:0}
 .tool-name{font-size:20px;font-weight:750}
 .tool-desc{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.6}
@@ -24,7 +25,7 @@ a{text-decoration:none;color:inherit}
 
 <main class="tool-list">
  <a class="tool-card" href="checkbook/index.html">
-  <div class="tool-icon">📋</div>
+  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg></div>
   <div class="tool-body">
    <div class="tool-name">开店闭店检查手册</div>
    <div class="tool-desc">让每一次开门营业，都有标准可循。可定制门店资料、检查事项与品牌风格，一键下载 PDF。</div>
@@ -32,7 +33,7 @@ a{text-decoration:none;color:inherit}
   <div class="tool-arrow">›</div>
  </a>
  <a class="tool-card" href="forms/index.html?cat=staff">
-  <div class="tool-icon">👥</div>
+  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
   <div class="tool-body">
    <div class="tool-name">员工管理表单</div>
    <div class="tool-desc">排班表、考勤记录、每日工作安排、绩效考核、会议记录、奖惩记录等 7 张表单。</div>
@@ -40,7 +41,7 @@ a{text-decoration:none;color:inherit}
   <div class="tool-arrow">›</div>
  </a>
  <a class="tool-card" href="forms/index.html?cat=service">
-  <div class="tool-icon">🤝</div>
+  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.2"/><rect x="17" y="14" width="4" height="6" rx="1.2"/></svg></div>
   <div class="tool-body">
    <div class="tool-name">客户服务与售后表单</div>
    <div class="tool-desc">预约登记、到店登记、回访、投诉处理、退换货、物品寄存等 10 张表单。</div>
@@ -48,7 +49,7 @@ a{text-decoration:none;color:inherit}
   <div class="tool-arrow">›</div>
  </a>
  <a class="tool-card" href="forms/index.html?cat=stock">
-  <div class="tool-icon">📦</div>
+  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v9l-9 5-9-5V8l9-5 9 5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v9"/></svg></div>
   <div class="tool-body">
    <div class="tool-name">商品与库存表单</div>
    <div class="tool-desc">库存盘点、进货登记、出库登记、损耗报废等 4 张表单。</div>
@@ -56,7 +57,7 @@ a{text-decoration:none;color:inherit}
   <div class="tool-arrow">›</div>
  </a>
  <a class="tool-card" href="forms/index.html?cat=finance">
-  <div class="tool-icon">💰</div>
+  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg></div>
   <div class="tool-body">
    <div class="tool-name">财务与收支表单</div>
    <div class="tool-desc">每日营业收入、日常支出、费用报销、备用金、现金交接等 5 张表单。</div>
@@ -64,7 +65,7 @@ a{text-decoration:none;color:inherit}
   <div class="tool-arrow">›</div>
  </a>
  <a class="tool-card" href="forms/index.html?cat=supply">
-  <div class="tool-icon">🚚</div>
+  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg></div>
   <div class="tool-body">
    <div class="tool-name">采购与供应商表单</div>
    <div class="tool-desc">采购申请、送货验收、到货核对、供应商对账等 6 张表单。</div>
@@ -72,7 +73,7 @@ a{text-decoration:none;color:inherit}
   <div class="tool-arrow">›</div>
  </a>
  <a class="tool-card" href="forms/index.html?cat=asset">
-  <div class="tool-icon">🔧</div>
+  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
   <div class="tool-body">
    <div class="tool-name">设备与物品表单</div>
    <div class="tool-desc">设备维修、保养记录、工具与钥匙领用、物资申请等 5 张表单。</div>
@@ -80,7 +81,7 @@ a{text-decoration:none;color:inherit}
   <div class="tool-arrow">›</div>
  </a>
  <a class="tool-card" href="forms/index.html?cat=safety">
-  <div class="tool-icon">🧯</div>
+  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></div>
   <div class="tool-body">
    <div class="tool-name">安全与卫生表单</div>
    <div class="tool-desc">卫生清洁、消防设施检查、安全隐患排查、消毒记录等 4 张表单。</div>
@@ -88,7 +89,7 @@ a{text-decoration:none;color:inherit}
   <div class="tool-arrow">›</div>
  </a>
  <a class="tool-card" href="forms/index.html?cat=dailyops">
-  <div class="tool-icon">📋</div>
+  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg></div>
   <div class="tool-body">
    <div class="tool-name">交接与日常业务表单</div>
    <div class="tool-desc">快递收发、物品交接、来访登记、文件签收等 5 张表单。</div>
@@ -96,7 +97,7 @@ a{text-decoration:none;color:inherit}
   <div class="tool-arrow">›</div>
  </a>
  <a class="tool-card" href="forms/index.html?cat=event">
-  <div class="tool-icon">🎁</div>
+  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></div>
   <div class="tool-body">
    <div class="tool-name">活动与临时业务表单</div>
    <div class="tool-desc">礼品赠送登记、活动物料领用等 2 张表单。</div>
@@ -104,7 +105,7 @@ a{text-decoration:none;color:inherit}
   <div class="tool-arrow">›</div>
  </a>
  <a class="tool-card" href="forms/index.html?cat=review">
-  <div class="tool-icon">📊</div>
+  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M8 17v-6"/><path d="M13 17V7"/><path d="M18 17v-4"/></svg></div>
   <div class="tool-body">
    <div class="tool-name">经营记录与复盘表单</div>
    <div class="tool-desc">每日经营、销售统计、异常记录、月度复盘等 7 张表单。</div>
@@ -112,7 +113,7 @@ a{text-decoration:none;color:inherit}
   <div class="tool-arrow">›</div>
  </a>
  <a class="tool-card" href="forms/index.html?cat=food">
-  <div class="tool-icon">🍜</div>
+  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h1a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg></div>
   <div class="tool-body">
    <div class="tool-name">餐饮美食专项表单</div>
    <div class="tool-desc">食材验收、每日食材损耗、冰箱温度检查等 3 张表单。</div>
@@ -120,7 +121,7 @@ a{text-decoration:none;color:inherit}
   <div class="tool-arrow">›</div>
  </a>
  <a class="tool-card" href="forms/index.html?cat=beauty">
-  <div class="tool-icon">💆</div>
+  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3z"/><path d="M5 3v4M3 5h4M19 17v4M17 19h4"/></svg></div>
   <div class="tool-body">
    <div class="tool-name">美容美业专项表单</div>
    <div class="tool-desc">顾客护理服务、产品消耗、仪器清洁消毒等 3 张表单。</div>
@@ -128,7 +129,7 @@ a{text-decoration:none;color:inherit}
   <div class="tool-arrow">›</div>
  </a>
  <a class="tool-card" href="forms/index.html?cat=retail">
-  <div class="tool-icon">🛒</div>
+  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg></div>
   <div class="tool-body">
    <div class="tool-name">零售商店专项表单</div>
    <div class="tool-desc">商品进货验收、商品调拨、商品退换货等 3 张表单。</div>
@@ -136,7 +137,7 @@ a{text-decoration:none;color:inherit}
   <div class="tool-arrow">›</div>
  </a>
  <a class="tool-card" href="forms/index.html?cat=pet">
-  <div class="tool-icon">🐾</div>
+  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="6" r="1.8"/><circle cx="12" cy="4.5" r="1.8"/><circle cx="17" cy="6" r="1.8"/><path d="M12 10.5c-2.8 0-5 2-5 4.5 0 1.5.5 3 2 3.5 1 .3 2-.5 3-.5s2 .8 3 .5c1.5-.5 2-2 2-3.5 0-2.5-2.2-4.5-5-4.5z"/></svg></div>
   <div class="tool-body">
    <div class="tool-name">宠物服务专项表单</div>
    <div class="tool-desc">宠物到店登记、洗护服务、寄养交接等 3 张表单。</div>
@@ -144,7 +145,7 @@ a{text-decoration:none;color:inherit}
   <div class="tool-arrow">›</div>
  </a>
  <a class="tool-card" href="forms/index.html?cat=photo">
-  <div class="tool-icon">📷</div>
+  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></div>
   <div class="tool-body">
    <div class="tool-name">摄影工作室专项表单</div>
    <div class="tool-desc">拍摄订单确认、服装道具登记、选片交付等 3 张表单。</div>
@@ -152,7 +153,7 @@ a{text-decoration:none;color:inherit}
   <div class="tool-arrow">›</div>
  </a>
  <a class="tool-card" href="forms/index.html?cat=education">
-  <div class="tool-icon">🎓</div>
+  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg></div>
   <div class="tool-body">
    <div class="tool-name">教育培训专项表单</div>
    <div class="tool-desc">学生课堂表现、学生请假、家长沟通等 3 张表单。</div>
@@ -160,7 +161,7 @@ a{text-decoration:none;color:inherit}
   <div class="tool-arrow">›</div>
  </a>
  <a class="tool-card" href="forms/index.html?cat=customer">
-  <div class="tool-icon">💬</div>
+  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"/></svg></div>
   <div class="tool-body">
    <div class="tool-name">顾客维护与复购表单</div>
    <div class="tool-desc">老顾客回访、沉睡顾客唤醒、会员生日关怀等 3 张表单。</div>
@@ -168,7 +169,7 @@ a{text-decoration:none;color:inherit}
   <div class="tool-arrow">›</div>
  </a>
  <a class="tool-card" href="forms/index.html?cat=marketing">
-  <div class="tool-icon">📣</div>
+  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg></div>
   <div class="tool-body">
    <div class="tool-name">营销活动策划表单</div>
    <div class="tool-desc">月度活动计划、促销执行跟进、活动效果复盘等 3 张表单。</div>
@@ -176,7 +177,7 @@ a{text-decoration:none;color:inherit}
   <div class="tool-arrow">›</div>
  </a>
  <a class="tool-card" href="forms/index.html?cat=sales">
-  <div class="tool-icon">🎯</div>
+  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div>
   <div class="tool-body">
    <div class="tool-name">销售目标与业绩表单</div>
    <div class="tool-desc">月度目标分解、每日目标追踪、员工目标跟进等 3 张表单。</div>
@@ -184,7 +185,7 @@ a{text-decoration:none;color:inherit}
   <div class="tool-arrow">›</div>
  </a>
  <a class="tool-card" href="forms/index.html?cat=content">
-  <div class="tool-icon">📱</div>
+  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg></div>
   <div class="tool-body">
    <div class="tool-name">宣传与内容运营表单</div>
    <div class="tool-desc">朋友圈发布计划、拍摄素材清单、好评案例收集等 3 张表单。</div>
@@ -192,7 +193,7 @@ a{text-decoration:none;color:inherit}
   <div class="tool-arrow">›</div>
  </a>
  <a class="tool-card" href="forms/index.html?cat=pricing">
-  <div class="tool-icon">💹</div>
+  <div class="tool-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></svg></div>
   <div class="tool-body">
    <div class="tool-name">商品定价与利润表单</div>
    <div class="tool-desc">成本定价核算、折扣利润测算、畅销滞销分析等 3 张表单。</div>
