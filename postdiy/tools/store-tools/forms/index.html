@@ -9,12 +9,12 @@
 <body>
 
 <header class="topbar">
- <div class="logo-title">门店经营工具 <span style="color:#b40000;font-weight:400">/ 门店纸质表单库</span></div>
+ <div class="logo-title"><a class="back-link" href="../index.html">‹</a> 门店经营工具 <span style="color:#b40000;font-weight:400" id="catTitle">/ 门店纸质表单库</span></div>
 </header>
 
 <section class="intro" id="intro" style="display: none;">
  <h1>门店纸质表单库</h1>
- <p>勾选需要的表单，自动生成专属表单册。</p>
+ <p>自动套用门店抬头，按 A4 版面排满生成。</p>
 </section>
 
 <main class="preview-area" id="previewArea">
@@ -22,27 +22,8 @@
  <div class="page-indicator" id="pageIndicator">正在生成表单册…</div>
 </main>
 
-<div class="modal-mask" id="pickerMask">
- <div class="modal">
-  <div class="modal-head">
-   <h3>选择表单</h3>
-   <button class="close" onclick="closePicker()">×</button>
-  </div>
-  <p style="color:#858B83;font-size:13px;margin-top:-12px">勾选需要的表单生成表单册，可调整每张表单的行数。修改仅保存在当前浏览器。</p>
-  <div class="picker-toolbar">
-   <select id="formCat" onchange="renderPicker()"></select>
-   <span class="sel-count" id="selCount">已选 0 张表单</span>
-  </div>
-  <div id="formPicker"></div>
-  <div class="modal-actions">
-   <button class="primary" onclick="saveAndReturn()">保存并返回</button>
-  </div>
- </div>
-</div>
-
 <div class="bottom-bar" id="bottomBar">
  <button class="primary" onclick="openWizard()">开始定制 →</button>
- <button class="secondary" onclick="showPicker()">选择表单</button>
  <button class="primary" onclick="downloadPDF()">下载 PDF</button>
 </div>
 
