@@ -261,15 +261,15 @@ function coverHTML(){
    </div>
   </div>
   <div class="section-heading">使用说明</div>
-  <div style="font-size:18px;line-height:1.9;color:#454B44">
+  <div style="font-size:2.6cqw;line-height:1.9;color:#454B44">
    1. 每日按照检查项目逐项执行，完成后及时勾选。<br>
    2. 检查过程中发现异常，应及时处理并做好记录。<br>
    3. 每日检查由当班负责人落实，管理人员定期复核。<br>
    4. 每周维护项目应按计划执行，保持设备与环境良好。
   </div>
   <div class="section-heading">门店管理要求</div>
-  <div style="font-size:18px;line-height:1.9;color:#454B44;overflow-wrap:anywhere">${escapeHTML(state.manager)}</div>
-  <div style="margin-top:auto;padding:16px;background:#F6F8F4;border-left:3px solid var(--brand);font-size:16.5px;line-height:1.8;color:#454B44">
+  <div style="font-size:2.6cqw;line-height:1.9;color:#454B44;overflow-wrap:anywhere">${escapeHTML(state.manager)}</div>
+  <div style="margin-top:auto;padding:2.3cqw;background:#F6F8F4;border-left:.4cqw solid var(--brand);font-size:2.4cqw;line-height:1.8;color:#454B44">
    标准化不是增加负担，而是让每一件重要的小事，都有人负责、有据可查。
   </div>`;
 }
@@ -278,22 +278,22 @@ function coverHTML(){
 function groupPageHTML(group,items,continued){
  return `${headerHTML()}
   <div style="margin:8% 0 5%;flex-shrink:0">
-   <div style="font-size:15px;color:var(--brand);letter-spacing:1.5px">DAILY CHECKLIST</div>
-   <h2 style="font-size:46px;margin:8px 0">${group.name}${continued?" · 续页":""}</h2>
-   <div style="font-size:16.5px;color:#747B72">${group.desc}</div>
+   <div style="font-size:2.2cqw;color:var(--brand);letter-spacing:.22cqw">DAILY CHECKLIST</div>
+   <h2 style="font-size:6.6cqw;margin:1.2cqw 0">${group.name}${continued?" · 续页":""}</h2>
+   <div style="font-size:2.4cqw;color:#747B72">${group.desc}</div>
   </div>
-  <div style="border:1px solid var(--line);padding:16px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:16.5px;color:#555D54;min-height:58px;flex-shrink:0">
-   <span style="white-space:nowrap">日期：<span style="display:inline-block;min-width:25px;border-bottom:1px solid #AEB5AA">&nbsp;</span>年<span style="display:inline-block;min-width:18px;border-bottom:1px solid #AEB5AA">&nbsp;</span>月<span style="display:inline-block;min-width:18px;border-bottom:1px solid #AEB5AA">&nbsp;</span>日</span>
-   <span style="white-space:nowrap;display:flex;align-items:center;gap:5px">负责人：<span style="display:inline-block;width:105px;height:22px;border-bottom:1px solid #AEB5AA"></span></span>
+  <div style="border:1px solid var(--line);padding:2.3cqw 2cqw;margin-bottom:2cqw;display:flex;justify-content:space-between;align-items:center;gap:1.7cqw;font-size:2.4cqw;color:#555D54;min-height:8.3cqw;flex-shrink:0">
+   <span style="white-space:nowrap">日期：<span style="display:inline-block;min-width:3.6cqw;border-bottom:1px solid #AEB5AA">&nbsp;</span>年<span style="display:inline-block;min-width:2.6cqw;border-bottom:1px solid #AEB5AA">&nbsp;</span>月<span style="display:inline-block;min-width:2.6cqw;border-bottom:1px solid #AEB5AA">&nbsp;</span>日</span>
+   <span style="white-space:nowrap;display:flex;align-items:center;gap:5px">负责人：<span style="display:inline-block;width:15cqw;height:3.2cqw;border-bottom:1px solid #AEB5AA"></span></span>
   </div>
   <div class="task-list">${items.map(taskHTML).join("")}</div>
-  <div style="margin-top:18px;font-size:16.5px;color:#60665F;flex-shrink:0">
-   <div style="margin-bottom:8px;font-weight:700">异常情况及处理记录</div>
-   <div style="height:55px;border:1px solid #DDE2D9;padding:8px"></div>
+  <div style="margin-top:2.6cqw;font-size:2.4cqw;color:#60665F;flex-shrink:0">
+   <div style="margin-bottom:1.2cqw;font-weight:700">异常情况及处理记录</div>
+   <div style="height:7.9cqw;border:1px solid #DDE2D9;padding:1.2cqw"></div>
   </div>
-  <div style="margin-top:17px;padding:12px 10px;border:1px solid #E5E8E2;display:flex;justify-content:space-between;gap:18px;font-size:16.5px;color:#555D54;flex-shrink:0">
-   <div style="flex:1;white-space:nowrap">检查人签字：<span style="display:inline-block;width:65px;height:28px;vertical-align:middle;border-bottom:1px solid #AEB5AA"></span></div>
-   <div style="flex:1;white-space:nowrap">复核人签字：<span style="display:inline-block;width:65px;height:28px;vertical-align:middle;border-bottom:1px solid #AEB5AA"></span></div>
+  <div style="margin-top:2.4cqw;padding:1.7cqw 1.4cqw;border:1px solid #E5E8E2;display:flex;justify-content:space-between;gap:2.6cqw;font-size:2.4cqw;color:#555D54;flex-shrink:0">
+   <div style="flex:1;white-space:nowrap">检查人签字：<span style="display:inline-block;width:9.4cqw;height:4cqw;vertical-align:middle;border-bottom:1px solid #AEB5AA"></span></div>
+   <div style="flex:1;white-space:nowrap">复核人签字：<span style="display:inline-block;width:9.4cqw;height:4cqw;vertical-align:middle;border-bottom:1px solid #AEB5AA"></span></div>
   </div>`;
 }/* =========================
    五、A4 智能分页
@@ -382,10 +382,10 @@ function buildDocumentPages(){
 
   const managerPage=`${headerHTML()}
    <div style="margin:8% 0 5%;flex-shrink:0">
-    <div style="font-size:15px;color:var(--brand);letter-spacing:1.5px">STORE MANAGEMENT</div>
-    <h2 style="font-size:46px;margin:8px 0">门店管理要求</h2>
+    <div style="font-size:2.2cqw;color:var(--brand);letter-spacing:.22cqw">STORE MANAGEMENT</div>
+    <h2 style="font-size:6.6cqw;margin:1.2cqw 0">门店管理要求</h2>
    </div>
-   <div style="font-size:18px;line-height:1.9;color:#454B44;overflow-wrap:anywhere">${escapeHTML(state.manager)}</div>`;
+   <div style="font-size:2.6cqw;line-height:1.9;color:#454B44;overflow-wrap:anywhere">${escapeHTML(state.manager)}</div>`;
   pages.push(managerPage);
  }
 
