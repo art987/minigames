@@ -33,7 +33,7 @@
 
 <!-- 我的红包 -->
 <div class="modal" id="mRed"><div class="panel" style="max-width:330px">
-  <div class="p-hd"><b>我的红包</b><span class="x" data-close="mRed">关闭</span></div>
+  <div class="p-hd"><b>我的红包</b><span class="x" data-close="mRed">x</span></div>
   <div class="gift">
     <div class="env"></div>
     <div class="gl" id="redGl">今日红包</div>
@@ -46,7 +46,7 @@
 
 <!-- 烟花超市 / 购物车 左右对分 -->
 <div class="modal" id="mShop"><div class="panel">
-  <div class="p-hd"><b>烟花超市</b><span class="bal" id="shopBal">¥0</span><span class="x" data-close="mShop">关闭</span></div>
+  <div class="p-hd"><b>烟花超市</b><span class="bal" id="shopBal">¥0</span><span class="x" data-close="mShop">x</span></div>
   <div class="split">
     <div class="pane left">
       <div class="pane-hd">烟花货柜架 <em>补贴价</em></div>
@@ -65,14 +65,14 @@
 
 <!-- 我的烟花库房 / 燃放架 -->
 <div class="modal" id="mInv"><div class="panel">
-  <div class="p-hd"><b>我的烟花库房</b><span class="bal" id="invTotal">¥0<em>·</em>0 个</span><span class="x" data-close="mInv">关闭</span></div>
+  <div class="p-hd"><b>我的烟花库房</b><span class="bal" id="invTotal">¥0<em>·</em>0 个</span><span class="x" data-close="mInv">x</span></div>
   <div class="split">
     <div class="pane left">
       <div class="pane-hd">烟花库房 <em id="invCount">0 种</em></div>
       <div class="pane-scroll"><div class="inv-grid" id="invList"></div></div>
       <div class="pane-btns">
-        <button class="btn" id="qAllRack" style="flex:1;height:34px;font-size:11px">各类摆一个</button>
-        <button class="btn ghost" id="invShop" style="flex:1;height:34px;font-size:11px">去烟花超市</button>
+        <button class="btn" id="qAllRack" style="flex:1;height:34px;font-size:11px">各摆一个</button>
+        <button class="btn ghost" id="invShop" style="flex:1;height:34px;font-size:11px">去超市买</button>
       </div>
     </div>
     <div class="pane">
@@ -80,7 +80,7 @@
       <div class="pane-scroll"><div class="rack-grid" id="rackGrid"></div></div>
       <div class="pane-btns">
         <button class="btn ghost" id="qAllBack" style="flex:1;height:34px;font-size:11px">全部放回</button>
-        <button class="btn" id="goFire" style="flex:1.25;height:34px;font-size:11px">去燃放烟花</button>
+        <button class="btn" id="goFire" style="flex:1.25;height:34px;font-size:11px">去放烟花</button>
       </div>
     </div>
   </div>
@@ -88,18 +88,19 @@
 
 <!-- AR 实景引导：进入页面即弹出 -->
 <div class="modal" id="mAR"><div class="panel" style="max-width:330px">
-  <div class="p-hd"><b>开启 AR 实景</b></div>
-  <div class="ar-tip">你好！AR 效果建议在<b>黑夜</b>里使用，<br>烟花将绽放在你眼前的真实场景中。</div>
+  <div class="p-hd"><b>是否开启摄像头取景</b></div>
+  <div class="ar-tip">真实场景效果建议在<b>黑夜</b>里使用。</div>
   <div class="p-foot" style="display:flex;gap:9px">
+    <button class="btn" id="arGo" style="flex:1.2">开启摄像头</button>
     <button class="btn ghost" id="arLater" style="flex:1">现在是白天</button>
-    <button class="btn" id="arGo" style="flex:1.2">马上使用</button>
+    
   </div>
 </div></div>
 
 
 <!-- 烟花字编排 -->
 <div class="modal" id="editor"><div class="sheet">
-  <div class="sheet-hd"><b>烟花字 · 编排</b><span id="edClose">关闭</span></div>
+  <div class="sheet-hd"><b>烟花字 · 编排</b><span id="edClose">x</span></div>
   <div class="ed-scroll">
     <div class="ed-row">
       <input id="edInput" maxlength="8" enterkeyhint="done">
@@ -635,8 +636,6 @@ function addP(p){ if(particles.length < MAX_P) particles.push(p); }
 let wordGroup = 0, wordSession = 0;
 
 function fire(x,y,opt){
-  // AR 实景：发射点按当前镜头偏移反补偿，使烟花固定在世界方向而非屏幕上
-  if(arOn){ x -= arOff.x; y -= arOff.y; }
   if(rockets.length > 26) return;
   if(opt && opt.auto) autoActive++;
   // 手动点射消耗已购买的普通烟花；文字烟花在上架时已扣库存；平台礼花不消耗
@@ -1210,7 +1209,6 @@ function render(t){
 
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
-  arUpdateOffset();
   if(arOn){
     // AR 实景：摄像头视频帧作底层（cover 裁切；前置镜像自拍视角，后置不镜像）
     if(cam.readyState >= 2 && cam.videoWidth){
@@ -1240,8 +1238,7 @@ function render(t){
   }
 
   ctx.globalAlpha = 1;
-  // 烟花层按镜头朝向偏移绘制 → 烟花固定在世界方向，转动手机会移出视野
-  ctx.drawImage(scene, arOff.x, arOff.y, W, H);
+  ctx.drawImage(scene, 0, 0, W, H);
 
   if(!arOn){
     // 镜面水光倒影（条带 + 轻微波纹）
@@ -1346,7 +1343,7 @@ function autoBurst(sc){
     {auto:true, platform:true, hue:pick(th.hues), kind:pick(th.kinds),
      scale: rand(s0[0],s0[1])});
 }
-function userAct(){ interacted = true; idleUntil = now() + 2600; ensureAudio(); startMusic(); }
+function userAct(){ interacted = true; idleUntil = now() + 2600; ensureAudio(); if(musicOn) startMusic(); }
 
 cv.addEventListener('pointerdown', e => {
   e.preventDefault();
@@ -1792,7 +1789,7 @@ function floatTip(text){
 }
 
 /* ---------- 烟花超市 / 购物车：黑底缩略图 ---------- */
-let cart = [], picks = {};
+let cart = [];
 
 function sThumb(label,q,hue,kind,badge){
   return '<div class="s-thumb'+(kind?' has-art':' word')+'" style="--h:'+hue+'">'+
@@ -1803,9 +1800,16 @@ function sThumb(label,q,hue,kind,badge){
 function sKey(type,text,kind){
   return type + '|' + (kind || text || '');
 }
-let shopTab = 'shape', customRecent = [];
+let shopTab = 'shape';
+/* 定制烟花词条：本地缓存，跨会话保留 */
+let customRecent = [];
+try{ customRecent = JSON.parse(localStorage.getItem('fw_custom_recent')||'[]')
+  .filter(x=>typeof x==='string' && x).slice(0,12); }catch(e){}
+function saveCustomRecent(){
+  try{ localStorage.setItem('fw_custom_recent', JSON.stringify(customRecent)); }catch(e){}
+}
 function shopHTML(){
-  const tabs=[['shape','造型烟花'],['word','祝福语烟花'],['custom','定制烟花']];
+  const tabs=[['shape','造型烟花'],['word','祝福语'],['custom','定制文字']];
   const tabBar='<div class="v-tabs">'+tabs.map(([k,n])=>
     '<button class="v-tab'+(k===shopTab?' on':'')+'" data-tab="'+k+'">'+n+'</button>').join('')+'</div>';
   const p=PRICE[shopTab==='shape'?'normal':(shopTab==='word'?'preset':'custom')];
@@ -1816,20 +1820,20 @@ function shopHTML(){
     const cards=SHAPES.map(([k,n])=>
       '<div class="s-card" data-skey="'+sKey('normal','',k)+'">'+sThumb(n,0,shapeHue(k),k)+'</div>').join('');
     body=price+'<div class="s-grid" id="shapeGrid">'+cards+'</div>';
-    foot='<button class="plus wide buy-breathe" data-buy="shapes">批量加入所选</button>'+
-      '<div class="g-hint">点一下加一，点两下加二；确认后按数量加入购物车</div>';
+    foot='<div class="g-hint">点一下缩略图直接加入购物车，可重复点击累加</div>';
   }else if(shopTab==='word'){
     const cards=PRESETS.map(t=>
       '<div class="s-card" data-skey="'+sKey('preset',t)+'">'+sThumb(t,0,0,'')+'</div>').join('');
     body=price+'<div class="s-grid" id="presetGrid">'+cards+'</div>';
-    foot='<button class="plus wide buy-breathe" data-buy="presets">批量加入所选</button>'+
-      '<div class="g-hint">点一下加一，点两下加二；确认后按数量加入购物车</div>';
+    foot='<div class="g-hint">点一下缩略图直接加入购物车，可重复点击累加</div>';
   }else{
-    const chips=customRecent.map(t=>'<span class="c-recent" data-recent="'+esc(t)+'">'+esc(t)+'</span>').join('');
+    const cards=customRecent.map(t=>
+      '<div class="s-card" data-recent="'+esc(t)+'">'+sThumb(t,0,0,'')+'</div>').join('');
     body=price+'<div class="g-row"><input id="gSelCustom" maxlength="8">'+
       '<button class="plus" data-buy="custom">+</button></div>'+
-      '<div class="shop-hint">输入不超过 8 个字，加入后结算即可进库房；点下方词条可再加一发。</div>'+
-      '<div class="c-recents">'+chips+'</div>';
+      '<div class="shop-hint">输入不超过 8 个字，点「+」生成专属文字烟花；点下方缩略图加入购物车。</div>'+
+      (cards ? '<div class="s-grid">'+cards+'</div>'
+             : '<div class="cart-empty">还没有定制烟花<br>输入文字点「+」创建一个吧</div>');
     foot='<div class="g-hint">定制烟花按补贴价 ¥'+p.now+' 计费</div>';
   }
   return '<div class="shop-wrap">'+tabBar+'<div class="shop-main">'+
@@ -1837,17 +1841,23 @@ function shopHTML(){
     '<div class="shop-foot">'+foot+'</div></div></div>';
 }
 function renderShop(){ $('shopList').innerHTML=shopHTML(); syncPickGrid(); requestAnimationFrame(refreshArt); }
+/* 货柜架选中高亮（数量由购物车面板展示，缩略图不再叠加数字角标） */
 function syncPickGrid(){
   document.querySelectorAll('#shopList .s-card[data-skey]').forEach(el=>{
-    const n = picks[el.dataset.skey]||0;
-    el.classList.toggle('on', n>0);
-    let b=el.querySelector('.pick');
-    if(n){
-      if(!b){ b=document.createElement('span'); b.className='pick';
-        el.querySelector('.s-thumb').appendChild(b); }
-      b.textContent = n;
-    }else if(b) b.remove();
+    el.classList.toggle('on', cart.some(c=>c.key===el.dataset.skey));
   });
+}
+/* 点货柜架缩略图：从货架飞向购物车对应卡片（复用库房的飞行轨迹），落点卡片数字果冻回弹 */
+function flyShopToCart(srcEl){
+  try{
+    const a = srcEl.getBoundingClientRect();
+    const clone = srcEl.querySelector('.s-thumb').cloneNode(true);
+    const label = ((srcEl.querySelector('.wname')||{}).textContent||'').trim();
+    const cards = Array.from(document.querySelectorAll('#cartList .c-card'));
+    const destEl = cards.find(c => ((c.querySelector('.wname')||{}).textContent||'').trim() === label)
+      || document.querySelector('#cartList');
+    flyBetween(clone, a, destEl, false, false);
+  }catch(e){}
 }
 function cartItemMeta(c){
   return {
@@ -1887,39 +1897,32 @@ function addCart(type,text,kind,qty){
   renderCart();
 }
 $('btnShop').addEventListener('click', () => {
-  userAct(); picks={}; shopTab='shape';
+  userAct(); shopTab='shape';
   renderShop(); renderCart(); show('mShop');
 });
 $('shopList').addEventListener('click', e => {
   const tab=e.target.closest('[data-tab]');
   if(tab){ sndClick(); shopTab=tab.dataset.tab; renderShop(); return; }
   const rc=e.target.closest('[data-recent]');
-  if(rc){ sndClick(); addCart('custom',rc.dataset.recent,'',1); return; }
+  if(rc){ sndClick(); addCart('custom',rc.dataset.recent,'',1); flyShopToCart(rc); return; }
+  /* 点缩略图直接加入购物车；重复点击累加数量 */
   const card=e.target.closest('#shopList .s-card[data-skey]');
   if(card){
-    const k=card.dataset.skey;
-    picks[k]=Math.min(MAX_COUNT,(picks[k]||0)+1);
-    sndClick(); syncPickGrid(); return;
+    const parts=card.dataset.skey.split('|');
+    if(parts[0]==='normal') addCart('normal','',parts[1],1);
+    else if(parts[0]==='preset') addCart('preset',parts[1],'' ,1);
+    sndClick(); flyShopToCart(card); syncPickGrid(); return;
   }
   const b=e.target.closest('[data-buy]'); if(!b) return;
   sndClick();
-  const k=b.dataset.buy;
-  if(k==='shapes' || k==='presets'){
-    const prefix = k==='shapes' ? 'normal|' : 'preset|';
-    Object.keys(picks).forEach(key=>{
-      const n=picks[key];
-      if(!n || key.indexOf(prefix)!==0) return;
-      if(k==='shapes') addCart('normal','',key.split('|')[1],n);
-      else addCart('preset',key.split('|')[1],'',n);
-      delete picks[key];
-    });
-    syncPickGrid();
-  }else if(k==='custom'){
+  const bk=b.dataset.buy;
+  if(bk==='custom'){
     const text=cleanText($('gSelCustom').value);
     if(text){
       addCart('custom',text,'',1);
       if(customRecent.indexOf(text)<0) customRecent.unshift(text);
       customRecent=customRecent.slice(0,12);
+      saveCustomRecent();
       renderShop();
     }
   }
@@ -1950,9 +1953,8 @@ function thumbBlock(label,q,hue,kind){
     '<span class="cq">×'+q+'</span></div>';
 }
 function invCell(label,q,hue,kind,cellAttr,putAttr,extraClass,backAttr){
-  return '<div class="inv-cell'+(extraClass||'')+'" '+(cellAttr||'')+'>'+
+  return '<div class="inv-cell'+(extraClass||'')+'" '+(cellAttr||'')+' '+(putAttr||'')+'>'+
     thumbBlock(label,q,hue,kind)+
-    (putAttr ? '<button class="put" '+putAttr+'>摆一个</button>' : '')+
     (backAttr ? '<button class="put back" '+backAttr+'>放回</button>' : '')+'</div>';
 }
 function rackKey(r){ return (r.shape ? 's:'+r.shape : 'w:'+r.text); }
@@ -1991,11 +1993,18 @@ function renderRackGrid(){
   $('rackGrid').innerHTML = gs.map(g =>
     invCell(rackLabel(g.r), g.n, g.r.hue, g.r.shape||'', 'data-rkey="'+esc(g.key)+'"', '', ' rack-cell',
       'data-back="'+esc(g.key)+'"')
-  ).join('') || '<div class="inv-empty">燃放架空空<br>点左侧「摆一个」</div>';
+  ).join('') || '<div class="inv-empty">燃放架空空<br>点左侧缩略图摆上</div>';
   requestAnimationFrame(refreshArt);
 }
 /* 摆上 / 放回时卡片在左右区间飞移 */
-function flyBetween(clone, a, destEl, reverse){
+function jellyEl(el){
+  if(!el) return;
+  el.classList.remove('jelly'); void el.offsetWidth;
+  el.classList.add('jelly');
+  setTimeout(()=>el.classList.remove('jelly'), 620);
+}
+/* isNew=true 仅在目标为新建格子时隐藏占位；已有格子保持可见，落点后数字果冻回弹 */
+function flyBetween(clone, a, destEl, reverse, isNew){
   const b = destEl.getBoundingClientRect();
   clone.classList.add('fly-item');
   clone.style.left = a.left+'px'; clone.style.top = a.top+'px';
@@ -2008,9 +2017,10 @@ function flyBetween(clone, a, destEl, reverse){
     {transform:'translate('+(dx*.55)+'px,'+(dy*.55+(reverse?-24:24))+'px) scale('+((1+sx)/2)+','+((1+sy)/2)+')', opacity:.95, offset:.55},
     {transform:'translate('+dx+'px,'+dy+'px) scale('+sx+','+sy+')', opacity:.25}
   ], {duration:560, easing:'cubic-bezier(.3,.72,.3,1)', fill:'forwards'});
-  destEl.style.visibility = 'hidden';
-  anim.onfinish = () => { clone.remove(); destEl.style.visibility = ''; };
-  setTimeout(()=>{ clone.remove(); destEl.style.visibility = ''; }, 700);
+  if(isNew) destEl.style.visibility = 'hidden';
+  const done = () => { clone.remove(); if(isNew) destEl.style.visibility = ''; jellyEl(destEl.querySelector('.cq, .pick')); };
+  anim.onfinish = done;
+  setTimeout(done, 700);
 }
 function findCell(root, attr, key){
   return Array.from(root.querySelectorAll('[data-'+attr+']'))
@@ -2020,16 +2030,18 @@ function putOnRack(key, doShelf){
   const cell = findCell($('invList'), 'key', key);
   const src = cell && cell.querySelector('.inv-thumb');
   if(!src || !doShelf()) return;
+  const existed = !!findCell($('rackGrid'), 'rkey', key);
   const clone = src.cloneNode(true), rect = src.getBoundingClientRect();
   renderInv();
   const destCell = findCell($('rackGrid'), 'rkey', key);
   const dest = destCell && destCell.querySelector('.inv-thumb');
-  if(dest) flyBetween(clone, rect, dest, false);
+  if(dest) flyBetween(clone, rect, dest, false, !existed);
 }
 /* 把燃放架的一组（全部实例）退回库房 */
 function putBack(key){
   const hits = rackData.filter(r=>rackKey(r)===key);
   if(!hits.length) return false;
+  const hadInv = !!findCell($('invList'),'key',key);
   const r = hits[0], n = hits.length, cell = findCell($('rackGrid'),'rkey',key);
   const src = cell && cell.querySelector('.inv-thumb');
   const clone = src && src.cloneNode(true), rect = src && src.getBoundingClientRect();
@@ -2043,7 +2055,7 @@ function putBack(key){
   saveRack(); renderRack(); renderInv();
   const destCell = findCell($('invList'),'key',key);
   const dest = destCell && destCell.querySelector('.inv-thumb');
-  if(dest && clone) flyBetween(clone, rect, dest, true);
+  if(dest && clone) flyBetween(clone, rect, dest, true, !hadInv);
   return true;
 }
 $('rackGrid').addEventListener('click', e => {
@@ -2058,6 +2070,7 @@ $('qAllRack').addEventListener('click', () => {
     const thumb = cell && cell.querySelector('.inv-thumb');
     const clone = thumb && thumb.cloneNode(true), rect = thumb && thumb.getBoundingClientRect();
     let ok=false;
+    const existed = !!findCell($('rackGrid'),'rkey',key);
     if(key.indexOf('s:')===0){ const k=key.slice(2);
       if((S.inv.types[k]||0)>0 && takeShape(k,1)){ shelfShape(k,1); ok=true; } }
     else { const t=key.slice(2);
@@ -2066,7 +2079,7 @@ $('qAllRack').addEventListener('click', () => {
       const r = rackData[rackData.length-1];
       const destCell = findCell($('rackGrid'),'rkey',rackKey(r));
       const dest = destCell && destCell.querySelector('.inv-thumb');
-      if(dest) flyBetween(clone, rect, dest, false);
+      if(dest) flyBetween(clone, rect, dest, false, !existed);
     }
   });
   renderInv();
@@ -2085,16 +2098,17 @@ $('goFire').addEventListener('click', () => {
   rackEl.classList.add('pulse');
   setTimeout(()=>rackEl.classList.remove('pulse'), 1300);
 });
+/* 点缩略图摆上一个；连点几下就摆几个 */
 $('invList').addEventListener('click', e => {
-  const sb=e.target.closest('[data-put-shape]');
-  if(sb){
-    const k=sb.dataset.putShape;
+  const cell = e.target.closest('[data-put-shape],[data-put]');
+  if(!cell) return;
+  if(cell.dataset.putShape !== undefined){
+    const k = cell.dataset.putShape;
     if((S.inv.types[k]||0)>0){ sndClick();
       putOnRack('s:'+k, ()=>{ if(!takeShape(k,1)) return false; shelfShape(k,1); return true; }); }
     return;
   }
-  const b=e.target.closest('[data-put]'); if(!b) return;
-  const t=b.dataset.put;
+  const t = cell.dataset.put;
   if(invOf(t)>0){ sndClick();
     putOnRack('w:'+t, ()=>{ if(!takeInv(t,1)) return false; shelf(t,1); return true; }); }
 });
@@ -2311,45 +2325,9 @@ function nextEnv(){
 }
 $('btnEnv').addEventListener('click', ()=>nextEnv());
 
-/* ---------- AR 实景：默认后置摄像头，可切换前/后置；陀螺仪模拟世界锚定 ---------- */
+/* ---------- AR 实景：默认后置摄像头，可切换前/后置 ---------- */
 let arStream = null, arOn = false, arFacing = 'environment';
 const cam = $('cam');
-/* 世界锚定：AR 开启时记录朝向基准，镜头转动 → 烟花层整体反向平移 */
-let arYawAbs = 0, arYawPrev = null, arPitch = 0;
-let arYaw0 = 0, arPitch0 = 0, arOrientSeen = false;
-let arOff = {x:0, y:0}, arTarget = {x:0, y:0};
-function arOrientHandler(e){
-  let yaw;
-  if(typeof e.webkitCompassHeading === 'number') yaw = -e.webkitCompassHeading;
-  else if(e.alpha != null) yaw = e.alpha;
-  else return;
-  if(arYawPrev != null){
-    let d = yaw - arYawPrev;
-    if(d > 180) d -= 360; else if(d < -180) d += 360;
-    arYawAbs += d;
-  }
-  arYawPrev = yaw;
-  if(e.beta != null) arPitch = e.beta;
-  if(arOn) arOrientSeen = true;
-}
-window.addEventListener('deviceorientationabsolute', arOrientHandler);
-window.addEventListener('deviceorientation', arOrientHandler);
-function arResetAnchor(){
-  arYaw0 = arYawAbs; arPitch0 = arPitch; arOrientSeen = false;
-  arOff.x = arOff.y = arTarget.x = arTarget.y = 0;
-}
-function arUpdateOffset(){
-  if(arOn && arOrientSeen){
-    // 假设手机相机垂直视场约 62°，水平视场由宽高比推算
-    const vFov = 62;
-    const hFov = 2 * Math.atan(Math.tan(vFov * Math.PI / 360) * (W / H)) * 180 / Math.PI;
-    arTarget.x = clamp((arYawAbs - arYaw0) * (W / Math.max(hFov, 40)), -W * 1.6, W * 1.6);
-    arTarget.y = clamp((arPitch - arPitch0) * (H / vFov), -H * 1.6, H * 1.6);
-  }
-  const k = .3;
-  arOff.x += (arTarget.x - arOff.x) * k;
-  arOff.y += (arTarget.y - arOff.y) * k;
-}
 function setARBtn(on){
   $('arLbl').textContent = on ? '关闭实景' : 'AR 实景';
   $('btnAR').classList.toggle('active', on);
@@ -2372,12 +2350,6 @@ async function startAR(facing){
     alert('当前浏览器不支持摄像头调用\n请使用较新版本的浏览器并在 HTTPS 环境下访问');
     return;
   }
-  // iOS 陀螺仪权限（必须在用户手势里请求；拒绝则退化为屏幕固定烟花）
-  try{
-    if(typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission){
-      await DeviceOrientationEvent.requestPermission().catch(()=>{});
-    }
-  }catch(e){}
   try{
     arStream = await openCamera(facing);
   }catch(err){
@@ -2393,7 +2365,6 @@ async function startAR(facing){
   cam.srcObject = arStream;
   await cam.play();
   arOn = true;
-  arResetAnchor();
   setARBtn(true);
 }
 async function toggleAR(){
@@ -2643,7 +2614,7 @@ function playMerchantShow(){
   userAct();
   mshowMark();
   try{ ensureAudio(); }catch(e){}
-  try{ startMusic(); }catch(e){}
+  if(musicOn){ try{ startMusic(); }catch(e){} }
   autoShow = true; autoUntil = now()+30000; nextAuto = 0;
   showSeq++;
   showTheme = SHOW_THEMES[(showSeq-1)%SHOW_THEMES.length];
