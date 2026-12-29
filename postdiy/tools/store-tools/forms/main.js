@@ -330,12 +330,34 @@ function signHTML(form){
  if(!list.length)return "";
  return `<div class="form-sigs">${list.map(t=>`<span>${escapeHTML(t)}：<span class="sigline"></span></span>`).join("")}</div>`;
 }
+/* 按列名推断列宽：长内容列加宽，数量/日期等短列收窄 */
+function colWidths(form){
+ const NARROW=/序号|日期|时间|数量|单位|单价|金额|年龄|分值|编号|票号|人数|班次|周期/;
+ const WIDE=/项目|内容|说明|要求|事由|意见|备注|地址|描述|反馈|措施|原因|用途|情况|主题|标准|评价|纪要|经过|现象|建议|名称|姓名|产品|摘要|事项/;
+ const units=form.cols.map(c=>{
+  if(/序号/.test(c))return 2;
+  let u=0;
+  for(const ch of c.replace(/\s+/g,"")){
+   u+=/[\u2E80-\u9FFF\uFF00-\uFFEF]/.test(ch)?1:0.55;
+  }
+  u+=1.6; /* 填写留白余量 */
+  if(NARROW.test(c))u*=0.72;
+  else if(WIDE.test(c))u*=1.45;
+  return Math.max(u,2.4);
+ });
+ let pcts=units.map(u=>u/units.reduce((a,b)=>a+b,0)*100);
+ pcts=pcts.map(p=>Math.min(Math.max(p,5),24));
+ const sum=pcts.reduce((a,b)=>a+b,0);
+ return pcts.map(p=>p/sum*100);
+}
 function tableHTML(form,from,to){
+ const widths=colWidths(form);
+ const colgroup=`<colgroup>${widths.map(w=>`<col style="width:${w.toFixed(2)}%">`).join("")}</colgroup>`;
  let body="";
  for(let r=from;r<to;r++){
   body+=`<tr>${form.cols.map((c,i)=>`<td>${i===0&&/序号/.test(c)?r+1:""}</td>`).join("")}</tr>`;
  }
- return `<table class="sheet"><thead><tr>${form.cols.map(c=>`<th>${escapeHTML(c)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>`;
+ return `<table class="sheet">${colgroup}<thead><tr>${form.cols.map(c=>`<th>${escapeHTML(c)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>`;
 }
 function formPageHTML(form,rows){
  return `${headerHTML()}
