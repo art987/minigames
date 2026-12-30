@@ -14,29 +14,130 @@
   .cam-flip svg{width:22px;height:22px;display:block}
   .cam-flip.show{display:flex}
   .cam-flip:active{transform:scale(.9)}
+  /* 烟花秀：进度条弃用，改为顶部白色数字倒计时 */
+  #autoBar{display:none!important}
+  #autoCountdown{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);z-index:7;display:none;
+    font-size:42px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;
+    text-shadow:0 0 18px rgba(255,255,255,.8),0 0 44px rgba(150,190,255,.55);pointer-events:none}
 
-  /* 底部可横向滑动的工具条 */
-  .dock{position:fixed;left:50%;transform:translateX(-50%);
-    bottom:calc(env(safe-area-inset-bottom, 0px) + 14px);z-index:6;
-    width:calc(100vw - 16px);max-width:420px;
-    display:flex;gap:2px;padding:6px 6px;border-radius:24px;
-    overflow-x:auto;scrollbar-width:none;touch-action:pan-x;
-    background:rgba(16,20,40,.5);border:1px solid rgba(255,255,255,.13);
-    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-    box-shadow:0 10px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08)}
+  /* 底部工具条：宽度随按钮自适应，整体居中 */
+  .dock{
+    position:fixed;
+    left:50%;
+    transform:translateX(-50%);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 17px);
+    z-index:6;
+    width:auto;
+    max-width:calc(100vw - 16px);
+    display:flex;
+    justify-content:center;
+    gap:2px;
+    padding:6px 8px;
+    border-radius:24px;
+    overflow-x:auto;
+    scrollbar-width:none;
+    touch-action:pan-x;
+    background: rgb(16 20 40 / 17%);
+    border:1px solid rgba(255,255,255,.13);
+    backdrop-filter:blur(18px);
+    -webkit-backdrop-filter:blur(18px);
+    box-shadow:0 10px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08)
+    }
   .dock::-webkit-scrollbar{display:none}
-  .dock button{position:relative;flex:0 0 43px;min-width:0;padding:4px 0 3px;border:0;border-radius:18px;background:transparent;
-    color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;
-    transition:background .2s, transform .15s;font-family:inherit}
+  .dock button{
+    position:relative;
+    flex:0 0 43px;
+    min-width:0;
+    padding:4px 0 3px;
+    border-radius: 19px;
+    border: 0;
+    border-radius: 23px;
+    background:transparent;
+    color:#fff;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:2px;
+    cursor:pointer;
+    transition:background .2s, transform .15s;
+    font-family:inherit
+    }
   .dock button:active{transform:scale(.9)}
   .dock button.active{background:rgba(255,255,255,.16);box-shadow:0 0 20px rgba(140,180,255,.25)}
   .dock .ico{font-size:19px;line-height:23px;color:#fff;filter:drop-shadow(0 0 8px rgba(150,190,255,.5))}
-  .dock .ico svg{width:20px;height:20px;display:block;margin:1px auto 2px;fill:currentColor}
+  .dock .ico svg{width:20px;height:20px;display:block;margin: 3px auto 2px;fill:currentColor}
   .dock .lbl{font-size:9px;letter-spacing:0;color:rgba(255,255,255,.78);white-space:nowrap}
-  /* 按钮组间距：齐射与超市之间、红包两侧；存图暂隐藏 */
+  /* 按钮组间距：齐射与超市之间；存图暂隐藏 */
   #btnFinale{margin-right:9px}
-  #btnRed{margin-left:9px;margin-right:9px}
   #btnSave{display:none}
+  /* 「发射」按钮：特别醒目样式 */
+  #btnFire{flex:0 0 52px;justify-content:center}
+  #btnFire::before{
+    content:'';
+    position:absolute;
+    inset:0;
+    border-radius: 41px;
+    background:linear-gradient(160deg,rgba(255,110,60,.4),rgba(232,65,47,.2));
+    border:1px solid rgba(255,150,90,.55);
+    box-shadow:0 0 18px rgba(255,120,60,.5), inset 0 0 14px rgba(255,160,90,.3)
+    }
+  #btnFire .ico{color:#ffb26b;filter:drop-shadow(0 0 10px rgba(255,120,60,.95))}
+  #btnFire .lbl{display:none}          /* 只留图标 */
+  #btnFire .ico svg{margin:0 auto}     /* 图标垂直居中 */
+  #btnFire:active{transform:scale(.92)}
+  /* 右侧竖排工具列（背景更换 / AR 实景 / 背景音乐） */
+  .side-col{
+    position:fixed;
+    right:10px;
+    bottom: calc(env(safe-area-inset-bottom,0px) + 106px);
+    z-index:6;
+    display:flex;
+    flex-direction:column;
+    gap:7px
+    }
+  .side-col button,.side-red button{
+    width: 38px;
+    height: 38px;
+    padding:0;
+    border:1px solid rgba(255,255,255,.14);
+    border-radius:50%;
+    background:rgba(16,20,40,.55);
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+    color:#fff;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:0;
+    cursor:pointer;
+    font-family:inherit;
+    position:relative;
+    transition:background .2s,transform .15s
+    }
+  .side-col button:active,.side-red button:active{transform:scale(.9)}
+  .side-col button.active,.side-red button.active{background: rgb(255 255 255 / 1%);box-shadow: 0 0 20px rgb(140 180 255 / 21%);}
+  .side-col .ico,.side-red .ico{font-size:18px;line-height:22px;color:#fff;filter:drop-shadow(0 0 8px rgba(150,190,255,.5))}
+  .side-col .ico svg,.side-red .ico svg{width:19px;height:19px;display:block;margin:0 auto;fill:currentColor}
+  .side-col .lbl,.side-red .lbl{display:none}
+  .side-col .badge,.side-red .badge{
+    position:absolute;
+    top: -8px;
+    right: -4px;
+    min-width:15px;
+    height:15px;
+    padding:0 3px;
+    border-radius:999px;
+    background:#e8412f;
+    color:#fff;
+    font-size:9px;
+    line-height:15px;
+    text-align:center;
+    font-weight:700;
+    box-shadow:0 0 8px rgba(255,80,60,.6)
+    }
+  /* 红包：屏幕左侧下方 */
+  .side-red{position:fixed;left:10px;bottom: calc(env(safe-area-inset-bottom,0px) + 106px);z-index:6}
   /* 音乐两态：关=图标压暗，开=图标点亮+按钮高亮 */
   #btnMusic .ico,#btnMusic .lbl{transition:opacity .2s}
   #btnMusic:not(.active) .ico{opacity:.42}
@@ -58,7 +159,7 @@
     box-shadow: 0 0 8px rgb(167 167 167 / 60%);
     }
   .badge.gold{background:linear-gradient(135deg,#ffd77a,#ff9b3d);color:#3a1a00}
-  .badge.off{background:rgba(255,255,255,.28);color:rgba(255,255,255,.7);box-shadow:none}
+  .badge.off{background: rgb(134 0 0 / 62%);color:rgba(255,255,255,.7);box-shadow:none}
 
   /* 自动秀 60 秒进度条：贴在底部面板上方 */
   .auto-bar{position:fixed;left:12px;right:12px;z-index:6;display:none;
@@ -85,7 +186,8 @@
     overflow-x:auto;
     overflow-y:hidden;
     touch-action:none;
-    padding:10px 10px 12px;
+    padding: 10px 14% 12px;
+    clip-path: inset(0 14% 0 8%); /* 左右 8% 硬裁切：滚出边距区的烟花完全不显示 */
     scrollbar-width:none
     }
   .rack::-webkit-scrollbar{display:none}
@@ -95,6 +197,7 @@
     width: 37px;
     position:relative;
     cursor:pointer;
+    transition: transform .22s cubic-bezier(.3,.72,.3,1);
     border-radius:8px;
     padding:3px;
     /* background:rgba(255,225,180,.08); */
@@ -151,17 +254,24 @@
   .modal{position:fixed;inset:0;z-index:12;display:none;align-items:center;justify-content:center;
     padding:14px;background:rgba(3,5,14,.6);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
   .modal.show{display:flex}
-  .panel{width:100%;max-width:460px;max-height:86vh;display:flex;flex-direction:column;
-    border-radius:20px;overflow:hidden;
+  .panel{
+    width:100%;
+    max-width:460px;
+    max-height: 80vh;
+    display:flex;
+    flex-direction:column;
+    border-radius:20px;
+    overflow:hidden;
     background:linear-gradient(180deg,rgba(28,32,62,.98),rgba(12,16,36,.99));
     border:1px solid rgba(180,205,255,.24);
     box-shadow:0 20px 70px rgba(0,0,0,.7);
-    animation:pop .24s ease}
+    animation:pop .24s ease
+    }
   @keyframes pop{from{transform:translateY(16px) scale(.97);opacity:.3}to{transform:none;opacity:1}}
   .p-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;
     padding:13px 14px;border-bottom:1px solid rgba(255,255,255,.1);flex:0 0 auto}
   .p-hd b{font-size: 17px;letter-spacing:1.5px;color:#fff}
-  .ar-tip{padding:18px 18px 4px;text-align:center;color: #000000;font-size:13px;line-height:1.9}
+  .ar-tip{padding: 18px 18px 21px;text-align:center;color: #000000;font-size: 17px;line-height:1.9}
   .ar-tip b{color: #ce0000;}
   .p-hd .bal{font-size: 14px;color:#ffd88a;/* line-height: 1.8; */font-weight:700}
   .p-hd .bal em{font-style:normal;color:rgba(255,255,255,.5);font-weight:400;margin:0 4px}
@@ -178,10 +288,19 @@
   .p-body::-webkit-scrollbar{display:none}
   .p-foot{flex:0 0 auto;padding:11px 14px calc(env(safe-area-inset-bottom,0px) + 12px);
     border-top:1px solid rgba(255,255,255,.1)}
-  .btn{height:42px;border:0;border-radius:12px;font-size:13px;font-weight:700;
-    font-family:inherit;cursor:pointer;color:#231400;
+  .btn{
+    height:42px;
+    border:0;
+    border-radius:12px;
+    letter-spacing: 4px;
+    font-size: 15px;
+    font-weight:700;
+    font-family:inherit;
+    cursor:pointer;
+    color:#231400;
     background:linear-gradient(135deg,#ffe9a8,#ffb46b);
-    box-shadow:0 5px 18px rgba(255,175,100,.24)}
+    box-shadow:0 5px 18px rgba(255,175,100,.24)
+    }
   .btn:active{transform:scale(.98)}
   .btn.ghost{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);
     color:rgba(255,255,255,.8);box-shadow:none}
@@ -533,7 +652,7 @@
     transition:transform .12s,border-color .15s,box-shadow .15s
     }
   .s-card:active{transform:scale(.95)}
-  .s-card.on{border-color:#ffd88a;box-shadow:0 0 0 1px rgba(255,216,138,.5),0 0 14px rgba(255,190,90,.3)}
+  .s-card.on{border-color:#ffd88a;/* box-shadow:0 0 0 1px rgba(255,216,138,.5),0 0 14px rgba(255,190,90,.3); */}
   .s-thumb{
     height:56px;
     border-radius:8px;
@@ -542,17 +661,24 @@
     background: #090f3a;
     border:1px solid rgba(255,206,120,.2);
     }
-  .s-thumb::before{content:'';position:absolute;inset:0;
+  .s-thumb::before{
+    content:'';
+    position:absolute;
+    inset:0;
     background:repeating-conic-gradient(from 0deg at 50% 50%,
       hsla(var(--h) 100% 72% / .62) 0 2.4deg,transparent 2.4deg 20deg);
     -webkit-mask-image:radial-gradient(circle at 50% 50%,#000 8%,rgba(0,0,0,.9) 48%,transparent 74%);
-    mask-image:radial-gradient(circle at 50% 50%,#000 8%,rgba(0,0,0,.9) 48%,transparent 74%)}
+    mask-image:radial-gradient(circle at 50% 50%,#000 8%,rgba(0,0,0,.9) 48%,transparent 74%)
+    }
   .s-thumb::after{content:'';position:absolute;left:50%;top:50%;width:9px;height:9px;
     transform:translate(-50%,-50%);border-radius:50%;
     background:radial-gradient(circle,#fff8e0,hsla(var(--h) 100% 70% / .9) 55%,transparent 75%);
     box-shadow:0 0 12px hsla(var(--h) 100% 72% / .9)}
-  .s-thumb.word::before{background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.07),transparent 65%);
-    -webkit-mask-image:none;mask-image:none}
+  .s-thumb.word::before{
+    background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.07),transparent 65%);
+    -webkit-mask-image:none;
+    mask-image:none
+    }
   .s-thumb.word::after{content:none}
   .s-thumb .word-txt{position:absolute;left:3px;right:3px;top:3px;bottom:17px;z-index:2;
     display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;
@@ -571,7 +697,7 @@
     padding:9px 3px 3px;
     font-size:10px;
     text-align:center;
-    color:#ffe9c8;
+    color: #ffffff;
     background:linear-gradient(0deg,rgba(0,0,0,.9),rgba(0,0,0,.45) 55%,transparent);
     white-space:nowrap;
     overflow:hidden;
@@ -620,7 +746,7 @@
   .c-card .qb{
     flex:1;
     min-width:0;
-    height: 24px;
+    height: 31px;
     border:0;
     border-radius:10px;
     background: #9191911a;
@@ -637,6 +763,7 @@
     position:absolute;
     top: -1px;
     left: 0px;
+    display: none;
     z-index:5;
     width:19px;
     height:19px;
@@ -659,7 +786,7 @@
   .rack-cell .put{background:linear-gradient(135deg,#ffd0a0,#ff9a7a);color:#4a1008}
   .rack-cell .put.back{background:rgba(255,205,130,.14);border:1px solid rgba(255,206,120,.45);color:#ffe0a0}
 
-  #mShop .panel{height:86vh}
+  #mShop .panel{height:80vh}
 
   /* 烟花货柜架：左侧竖排 tab */
   /* 左栏内部自滚动仅用于烟花超市（内嵌 goods-scroll）；库房弹窗左栏保持常规滚动 */
@@ -716,7 +843,7 @@
   .shop-price .sub{margin-left:auto;color:#ffb38a;font-size:9px}
   .shop-foot{flex:0 0 auto;padding:7px 6px;border-top:1px solid rgba(255,206,120,.26);
     background:linear-gradient(0deg,rgba(255,180,90,.07),transparent)}
-  .shop-foot .g-hint{margin:5px 0 0}
+  .shop-foot .g-hint{margin:5px 0 0;display: none;}
   .shop-hint{font-size:10px;color:rgba(255,220,180,.6);line-height:1.6;margin:6px 0}
   /* 库房两栏底部按钮行 */
   .pane-btns{display:flex;gap:5px;padding:8px}
@@ -766,7 +893,7 @@
     -webkit-background-clip:text;
     background-clip:text;
     color:transparent;
-    filter:drop-shadow(0 0 3px rgba(255,255,255,.6)) drop-shadow(0 0 7px rgba(120,200,255,.85));
+    filter: drop-shadow(0 0 3px rgba(255,255,255,.4)) drop-shadow(0 0 7px rgba(120,200,255,.35));
     animation:rainbow 4.5s linear infinite
     }
   .word-txt.roll .wt-in{animation:rainbow 4.5s linear infinite, wtRoll var(--wt-dur,3s) ease-in-out infinite alternate}
@@ -843,13 +970,12 @@
   .shop-foot{
     border-top:1px solid rgba(232,65,47,.18);
     background:linear-gradient(0deg,rgba(232,65,47,.04),transparent);
-    display: none;
     }
   .shop-foot .plus{background:linear-gradient(135deg,#ff6a4d,#e8412f);color:#fff}
   .shop-hint{color:rgba(150,110,105,.85)}
   .c-recent{background:#fff;border:1px solid rgba(232,65,47,.3);color:#6b5651}
   .shop-scroll input{background:#fff;border-color:rgba(232,65,47,.3);color:#3a2b28}
-  .shop-scroll .plus{background:linear-gradient(135deg,#ff6a4d,#e8412f);color:#fff}
+  .shop-scroll .plus{background: #a90303;color:#fff}
   /* 我的烟花库房宫格卡 */
   .inv-cell{
     /* background: linear-gradient(180deg, #000000, #000000); */
@@ -878,3 +1004,27 @@
   }
   .jelly{display:inline-block;transform-origin:center;
     animation:jellyCount .6s cubic-bezier(.3,.72,.3,1)}
+
+  /* 结算弹窗 */
+  .pay-body{padding:26px 18px 12px;text-align:center;line-height: 1.8;color: #000;}
+  .pay-label{font-size:11px;letter-spacing:3px;color:#a08a85}
+  .pay-amount{font-size:42px;font-weight:800;color:#e8412f;margin:10px 0 8px;
+    font-variant-numeric:tabular-nums;letter-spacing:1px}
+  .pay-status{font-size:12px;color: #000000;min-height:18px}
+  .pay-status.ok{color:#e8412f;font-weight:700}
+  .shop-foot .buy-all{
+    width:100%;
+    height:34px;
+    border:0;
+    margin: 4px 0;
+    letter-spacing: 2px;
+    border-radius:9px;
+    background: #fff;
+    border: 1px solid #ac0000;
+    color: #ac0000;
+    font-size:12px;
+    font-weight:700;
+    font-family:inherit;
+    cursor:pointer;
+    }
+  .shop-foot .buy-all:active{transform:scale(.98)}
