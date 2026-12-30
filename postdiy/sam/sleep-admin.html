@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>夜曲内容管理</title>
+<!-- 统一后台认证与导航 -->
+<link rel="stylesheet" href="../admin.css">
+<script src="../admin-auth.js"></script>
+<script src="../admin-nav.js"></script>
+<style>
+:root{
+  --primary:#6B78D6;
+  --primary-light:#F0F1FF;
+  --ink:#25283A;
+  --muted:#9297A8;
+  --line:#ECEEF3;
+  --bg:#F6F7FA;
+  --green:#35A77B;
+  --orange:#E8A44C;
+  --red:#E36D79;
+  --shadow:0 8px 28px rgba(35,42,75,.045);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.sn-wrap{max-width:1180px;margin:0 auto;padding:20px 16px 80px;}
+.sn-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;}
+.sn-toolbar h2{margin:0;font-size:20px;color:var(--ink);}
+.sn-tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.sn-tab{border:1px solid var(--line);background:#fff;color:#73798C;border-radius:20px;padding:8px 18px;font-size:13px;cursor:pointer;transition:.2s;}
+.sn-tab:hover{border-color:#C5C9F1;color:var(--primary)}
+.sn-tab.active{background:var(--primary);border-color:var(--primary);color:#fff;}
+.btn{border:1px solid var(--line);background:#fff;color:#656B7C;padding:8px 15px;border-radius:8px;font-size:12px;transition:.2s;display:inline-flex;align-items:center;gap:6px;}
+.btn:hover{border-color:#B9BFF0;color:var(--primary)}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:0 3px 9px rgba(107,120,214,.16);}
+.btn-primary:hover{background:#5968CA;color:#fff}
+.btn-danger{color:var(--red)}
+.btn-small{padding:5px 10px;font-size:11px;border-radius:6px;}
+.panel{background:#fff;border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow);}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px;}
+.stat-card{padding:18px 20px}
+.stat-top{display:flex;justify-content:space-between;align-items:center}
+.stat-label{font-size:12px;color:#969BAA}
+.stat-icon{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-size:16px;}
+.stat-number{font-size:26px;font-weight:700;margin-top:12px;letter-spacing:-.5px}
+.stat-foot{font-size:11px;color:#A0A5B2;margin-top:5px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:8px;}
+.panel-body{padding:18px 20px}
+.section-title{font-size:14px;font-weight:650}
+.section-sub{font-size:11px;color:#A0A5B2;margin-top:4px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap;}
+.toolbar-left,.toolbar-right{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.search{height:34px;border:1px solid var(--line);border-radius:7px;padding:0 11px;width:200px;outline:none;color:var(--ink);background:#fff;font-size:12px;}
+.filter{height:34px;border:1px solid var(--line);border-radius:7px;background:#fff;padding:0 10px;color:#73798C;font-size:12px;outline:none;}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:720px}
+th{text-align:left;padding:12px 16px;background:#FAFBFD;font-size:11px;font-weight:500;color:#9BA0AD;white-space:nowrap;}
+td{padding:12px 16px;border-top:1px solid #F0F1F5;font-size:12px;color:#53596B;white-space:nowrap;}
+tbody tr:hover{background:#FCFCFE}
+.content-cell{display:flex;align-items:center;gap:11px}
+.cover{width:42px;height:42px;border-radius:7px;object-fit:cover;background:#E9EBF7;display:block;flex-shrink:0;}
+.cover-ph{width:42px;height:42px;border-radius:7px;display:grid;place-items:center;font-size:18px;flex-shrink:0;}
+.item-title{font-weight:600;color:#34394B;font-size:12px}
+.item-sub{font-size:10px;color:#A1A6B3;margin-top:3px;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.tag{display:inline-flex;padding:3px 8px;border-radius:5px;font-size:10px;background:#F2F3F7;color:#7E8494;}
+.status{display:inline-flex;align-items:center;gap:5px;font-size:11px}
+.status:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.status.online{color:var(--green)}
+.status.draft{color:#B1A0A0}
+.status.offline{color:#A4A8B4}
+.actions{display:flex;gap:5px;flex-wrap:wrap}
+.quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+.quick-card{border:1px solid var(--line);border-radius:9px;padding:15px;cursor:pointer;transition:.2s;}
+.quick-card:hover{border-color:#C5C9F1;background:#FBFBFF;transform:translateY(-2px)}
+.quick-icon{font-size:19px;margin-bottom:10px}
+.quick-name{font-size:12px;font-weight:650}
+.quick-desc{font-size:10px;color:#A0A5B2;margin-top:4px}
+.category-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;padding:18px;}
+.category-card{border:1px solid var(--line);border-radius:9px;padding:16px;transition:.2s;}
+.category-card:hover{border-color:#C6CAF0}
+.category-top{display:flex;justify-content:space-between;align-items:center}
+.category-symbol{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:18px;background:#F0F1FF;}
+.category-name{font-size:13px;font-weight:650;margin-top:12px}
+.category-meta{font-size:11px;color:#A1A6B3;margin-top:5px}
+.category-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:11px;border-top:1px solid #F0F1F5;}
+.asset-grid{padding:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;}
+.asset-card{border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.asset-preview{height:110px;display:grid;place-items:center;font-size:28px;background:#EEF0F8;overflow:hidden;}
+.asset-preview img{width:100%;height:100%;object-fit:cover;display:block}
+.asset-preview audio{width:100%;padding:0 10px}
+.asset-info{padding:12px}
+.asset-name{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.asset-meta{font-size:10px;color:#A0A5B2;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.asset-actions{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:12px;color:#666;margin-bottom:5px;}
+.field label span{color:var(--red);font-weight:normal}
+.field-hint{font-size:11px;color:#A0A5B2;margin-top:4px;line-height:1.6}
+input[type=text],input[type=number],input[type=url],input:not([type]),textarea,select{
+  width:100%;border:1px solid var(--line);border-radius:7px;padding:9px 11px;font-size:13px;outline:none;background:#fff;color:var(--ink);}
+input:focus,textarea:focus,select:focus{border-color:#AEB5EF;box-shadow:0 0 0 3px #F1F2FF;}
+textarea{resize:vertical;min-height:64px;font-family:inherit;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;}
+.form-grid .full{grid-column:1/-1}
+.modal-mask{position:fixed;inset:0;background:rgba(28,32,52,.35);z-index:30;display:none;align-items:center;justify-content:center;padding:20px;}
+.modal-mask.show{display:flex}
+.modal{background:#fff;border-radius:13px;width:600px;max-width:100%;max-height:90vh;overflow:auto;box-shadow:0 20px 70px rgba(30,35,65,.18);display:block;position:relative;top:auto;left:auto;height:auto;}
+.modal-header{padding:17px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;margin:0;}
+.modal-title{font-size:15px;font-weight:700}
+.close{border:0;background:none;color:#A1A5B1;font-size:20px}
+.modal-body{padding:20px 22px}
+.modal-footer{padding:14px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px;}
+.upload-inline{display:flex;gap:8px;align-items:center}
+.upload-inline input{flex:1}
+.progress-line{display:none;align-items:center;gap:9px;margin-top:8px;}
+.progress-line.show{display:flex}
+.progress-outer{flex:1;height:5px;background:#EEF0F6;border-radius:3px;overflow:hidden;}
+.progress-inner{height:100%;width:0;background:var(--primary);transition:width .2s;}
+.progress-text{font-size:11px;color:var(--muted);white-space:nowrap;min-width:90px;text-align:right;}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;}
+.toggle-title{font-size:12px;font-weight:600}
+.toggle-desc{font-size:11px;color:#A0A5B2;margin-top:3px}
+.switch{position:relative;display:inline-block;width:38px;height:21px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0}
+.switch span{position:absolute;inset:0;background:#D9DCE8;border-radius:21px;transition:.2s;}
+.switch span:before{content:"";position:absolute;width:15px;height:15px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;}
+.switch input:checked+span{background:var(--primary)}
+.switch input:checked+span:before{transform:translateX(17px)}
+.empty{padding:36px 20px;text-align:center;color:#A0A5B2;font-size:12px;}
+.toast{position:fixed;left:50%;bottom:36px;transform:translateX(-50%) translateY(16px);background:#2E3143;color:#fff;font-size:13px;padding:11px 22px;border-radius:24px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:80vw;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.stat-rows{font-size:12px;color:#777D8E;line-height:2;}
+.status-note{font-size:12px;color:#777D8E;line-height:1.9;}
+</style>
+</head>
+<body>
+<div class="manage-content">
+<div class="sn-wrap">
+
+  <div class="sn-toolbar">
+    <h2>🌙 夜曲内容管理</h2>
+    <span style="font-size:13px;color:#999;">内容数据：CloudBase 数据库 · 图片/文字：七牛云 · 音频：Cloudflare R2</span>
+  </div>
+
+  <div class="sn-tabs" id="snTabs">
+    <button class="sn-tab active" data-tab="dashboard">概览</button>
+    <button class="sn-tab" data-tab="contents">内容库</button>
+    <button class="sn-tab" data-tab="categories">内容分类</button>
+    <button class="sn-tab" data-tab="ambience">环境音</button>
+    <button class="sn-tab" data-tab="images">背景图片</button>
+    <button class="sn-tab" data-tab="audio">音频素材</button>
+    <button class="sn-tab" data-tab="settings">系统设置</button>
+  </div>
+
+  <!-- ============ 概览 ============ -->
+  <section class="page" id="page-dashboard">
+    <div class="stats">
+      <div class="panel stat-card">
+        <div class="stat-top"><span class="stat-label">全部内容</span><span class="stat-icon" style="background:#EEF0FF;color:#6876D9">📚</span></div>
+        <div class="stat-number" id="statContents">—</div>
+        <div class="stat-foot">故事、诗歌、白噪音等</div>
+      </div>
+      <div class="panel stat-card">
+        <div class="stat-top"><span class="stat-label">已发布</span><span class="stat-icon" style="background:#EAF7F0;color:#35A77B">✔</span></div>
+        <div class="stat-number" id="statOnline">—</div>
+        <div class="stat-foot"><span style="color:var(--green)">●</span> 当前可在用户端展示</div>
+      </div>
+      <div class="panel stat-card">
+        <div class="stat-top"><span class="stat-label">环境音素材</span><span class="stat-icon" style="background:#FFF5E9;color:#D99B4A">♫</span></div>
+        <div class="stat-number" id="statAmbience">—</div>
+        <div class="stat-foot">可独立播放与调节音量</div>
+      </div>
+      <div class="panel stat-card">
+        <div class="stat-top"><span class="stat-label">内容分类</span><span class="stat-icon" style="background:#FCEFF2;color:#D57D91">▧</span></div>
+        <div class="stat-number" id="statCategories">—</div>
+        <div class="stat-foot">用户端内容入口</div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><div><div class="section-title">快捷操作</div><div class="section-sub">常用管理功能</div></div></div>
+      <div class="panel-body">
+        <div class="quick-grid">
+          <div class="quick-card" onclick="openContent()"><div class="quick-icon">✎</div><div class="quick-name">添加新内容</div><div class="quick-desc">创建故事、诗歌或白噪音</div></div>
+          <div class="quick-card" onclick="switchTab('categories')"><div class="quick-icon">▧</div><div class="quick-name">管理分类</div><div class="quick-desc">调整内容分类和排序</div></div>
+          <div class="quick-card" onclick="openAmbience()"><div class="quick-icon">♫</div><div class="quick-name">添加环境音</div><div class="quick-desc">上传独立环境音素材</div></div>
+          <div class="quick-card" onclick="openAsset('image')"><div class="quick-icon">🖼️</div><div class="quick-name">上传背景图片</div><div class="quick-desc">管理播放页面背景</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <div class="panel-head"><div><div class="section-title">最近更新</div><div class="section-sub">最近维护的内容</div></div><button class="btn btn-small" onclick="switchTab('contents')">查看全部 →</button></div>
+      <div class="panel-body" id="recentList"><div class="empty">暂无数据</div></div>
+    </div>
+  </section>
+
+  <!-- ============ 内容库 ============ -->
+  <section class="page" id="page-contents" style="display:none">
+    <div class="panel">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <button class="btn btn-primary" onclick="openContent()">＋ 新建内容</button>
+          <input class="search" id="contentSearch" placeholder="搜索内容名称..." oninput="renderContents()">
+          <select class="filter" id="categoryFilter" onchange="renderContents()"><option value="">全部分类</option></select>
+          <select class="filter" id="statusFilter" onchange="renderContents()">
+            <option value="">全部状态</option><option value="published">已发布</option><option value="draft">草稿</option><option value="offline">已停用</option>
+          </select>
+        </div>
+        <div class="toolbar-right"><span style="font-size:11px;color:#A0A5B2" id="contentCount"></span></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>内容名称</th><th>所属分类</th><th>内容类型</th><th>时长</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody id="contentTable"><tr><td colspan="6"><div class="empty">加载中...</div></td></tr></tbody>
+        </table>
+      </div>
+      <div class="panel-head" style="border-top:1px solid var(--line);border-bottom:none">
+        <span class="status-note">正文自动存入七牛云（sleep/text/），发布后用户端读取已发布内容。</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 分类 ============ -->
+  <section class="page" id="page-categories" style="display:none">
+    <div class="panel">
+      <div class="panel-head">
+        <div><div class="section-title">全部分类</div><div class="section-sub">分类名称、图标与展示状态</div></div>
+        <div style="display:flex;gap:9px;align-items:center">
+          <span class="tag" id="categoryTotal"></span>
+          <button class="btn btn-primary" onclick="openCategory()">＋ 新建分类</button>
+        </div>
+      </div>
+      <div class="category-grid" id="categoryGrid"><div class="empty" style="grid-column:1/-1">加载中...</div></div>
+    </div>
+  </section>
+
+  <!-- ============ 环境音 ============ -->
+  <section class="page" id="page-ambience" style="display:none">
+    <div class="panel">
+      <div class="panel-head">
+        <div><div class="section-title">环境音素材库</div><div class="section-sub">每种环境音独立控制，互不绑定故事内容；音频上传至 Cloudflare R2</div></div>
+        <div style="display:flex;gap:9px;align-items:center">
+          <span class="tag" id="ambienceTotal"></span>
+          <button class="btn btn-primary" onclick="openAmbience()">＋ 添加环境音</button>
+        </div>
+      </div>
+      <div class="asset-grid" id="ambienceGrid"><div class="empty" style="grid-column:1/-1">加载中...</div></div>
+    </div>
+  </section>
+
+  <!-- ============ 背景图片 ============ -->
+  <section class="page" id="page-images" style="display:none">
+    <div class="panel">
+      <div class="panel-head">
+        <div><div class="section-title">背景图片素材库</div><div class="section-sub">建议使用高质量竖版或横版场景图片；上传至七牛云</div></div>
+        <div style="display:flex;gap:9px;align-items:center">
+          <span class="tag" id="imageTotal"></span>
+          <button class="btn btn-primary" onclick="openAsset('image')">＋ 上传背景图片</button>
+        </div>
+      </div>
+      <div class="asset-grid" id="imageGrid"><div class="empty" style="grid-column:1/-1">加载中...</div></div>
+    </div>
+  </section>
+
+  <!-- ============ 音频素材 ============ -->
+  <section class="page" id="page-audio" style="display:none">
+    <div class="panel">
+      <div class="panel-head">
+        <div><div class="section-title">音频素材库</div><div class="section-sub">朗读音频与环境音文件，上传至 Cloudflare R2</div></div>
+        <div style="display:flex;gap:9px;align-items:center">
+          <span class="tag" id="audioTotal"></span>
+          <button class="btn btn-primary" onclick="openAsset('audio')">＋ 上传音频</button>
+        </div>
+      </div>
+      <div class="asset-grid" id="audioGrid"><div class="empty" style="grid-column:1/-1">加载中...</div></div>
+    </div>
+  </section>
+
+  <!-- ============ 设置 ============ -->
+  <section class="page" id="page-settings" style="display:none">
+    <div class="panel" style="max-width:760px">
+      <div class="panel-head"><div class="section-title">平台基本信息</div></div>
+      <div class="panel-body">
+        <div class="field"><label>平台名称</label><input id="siteName" value="夜曲"></div>
+        <div class="field"><label>平台介绍</label><textarea id="siteDesc">为每一个夜晚准备温柔的声音。</textarea></div>
+        <button class="btn btn-primary" id="btnSaveSettings" onclick="saveSettings()">保存设置</button>
+      </div>
+      <div class="panel-head" style="border-top:1px solid var(--line)"><div><div class="section-title">存储与服务说明</div><div class="section-sub">数据全部存储在云端，不需要本地备份</div></div></div>
+      <div class="panel-body">
+        <div class="toggle-row"><div><div class="toggle-title">内容数据 API</div><div class="toggle-desc">腾讯云函数 sleep-manage（CloudBase 数据库）</div></div><span class="tag" style="background:#EAF7F0;color:var(--green)">已接入</span></div>
+        <div class="toggle-row"><div><div class="toggle-title">图片与文字存储</div><div class="toggle-desc">七牛云 posterbg 桶（sleep/img/、sleep/text/）</div></div><span class="tag" style="background:#EAF7F0;color:var(--green)">已接入</span></div>
+        <div class="toggle-row"><div><div class="toggle-title">音频存储</div><div class="toggle-desc">Cloudflare R2 postdiy 桶（sleep/audio/）</div></div><span class="tag" style="background:#EAF7F0;color:var(--green)">已接入</span></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+</div>
+
+<!-- 内容编辑弹窗 -->
+<div class="modal-mask" id="contentModal">
+<div class="modal">
+  <div class="modal-header"><div class="modal-title" id="contentModalTitle">新建内容</div><button class="close" onclick="closeModal('contentModal')">×</button></div>
+  <div class="modal-body">
+    <input type="hidden" id="editContentId">
+    <div class="form-grid">
+      <div class="field full"><label>内容名称 <span>*</span></label><input id="cTitle" placeholder="例如：月光下的森林"></div>
+      <div class="field"><label>所属分类 <span>*</span></label><select id="cCategory"></select></div>
+      <div class="field"><label>内容类型</label><select id="cType"><option>故事朗读</option><option>诗歌朗读</option><option>儿童读物</option><option>历史人文</option><option>白噪音</option><option>纯粹声音</option></select></div>
+      <div class="field"><label>音频时长</label><input id="cDuration" placeholder="例如：18:35"></div>
+      <div class="field"><label>发布状态</label><select id="cStatus"><option value="draft">草稿</option><option value="published">已发布</option><option value="offline">已停用</option></select></div>
+      <div class="field full"><label>内容简介</label><textarea id="cDesc" placeholder="简短介绍这段内容，让用户了解它。"></textarea></div>
+      <div class="field full"><label>朗读文本 <span style="color:#A0A5B2">可选，保存时自动上传到云端正文存储</span></label><textarea id="cText" style="min-height:110px" placeholder="在这里填写故事或诗歌的正文……"></textarea></div>
+      <div class="field full"><label>朗读音频地址 <span style="color:#A0A5B2">第二阶段将支持直传 R2 与素材库选择</span></label><div class="upload-inline"><input id="cAudio" placeholder="音频 URL"><button class="btn" type="button" onclick="document.getElementById('cAudioFile').click()">上传</button></div><input type="file" id="cAudioFile" accept="audio/*" style="display:none" onchange="uploadInto(this,'audio','cAudio')"><div class="progress-line" id="cAudioProg"><div class="progress-outer"><div class="progress-inner"></div></div><div class="progress-text"></div></div></div>
+      <div class="field full"><label>封面图片地址</label><div class="upload-inline"><input id="cCover" placeholder="图片 URL"><button class="btn" type="button" onclick="document.getElementById('cCoverFile').click()">上传</button></div><input type="file" id="cCoverFile" accept="image/*" style="display:none" onchange="uploadInto(this,'img','cCover')"><div class="progress-line" id="cCoverProg"><div class="progress-outer"><div class="progress-inner"></div></div><div class="progress-text"></div></div></div>
+      <div class="field full"><label>播放背景图片地址</label><div class="upload-inline"><input id="cBackground" placeholder="图片 URL"><button class="btn" type="button" onclick="document.getElementById('cBgFile').click()">上传</button></div><input type="file" id="cBgFile" accept="image/*" style="display:none" onchange="uploadInto(this,'img','cBackground')"><div class="progress-line" id="cBgProg"><div class="progress-outer"><div class="progress-inner"></div></div><div class="progress-text"></div></div></div>
+    </div>
+  </div>
+  <div class="modal-footer"><button class="btn" onclick="closeModal('contentModal')">取消</button><button class="btn btn-primary" id="btnSaveContent" onclick="saveContent()">保存内容</button></div>
+</div>
+</div>
+
+<!-- 分类编辑 -->
+<div class="modal-mask" id="categoryModal">
+<div class="modal" style="width:460px">
+  <div class="modal-header"><div class="modal-title" id="categoryModalTitle">新建分类</div><button class="close" onclick="closeModal('categoryModal')">×</button></div>
+  <div class="modal-body">
+    <input type="hidden" id="editCategoryId">
+    <div class="field"><label>分类名称 <span>*</span></label><input id="catName" placeholder="例如：自然白噪音"></div>
+    <div class="field"><label>分类图标</label><input id="catIcon" placeholder="例如：🌙"></div>
+    <div class="field"><label>分类简介</label><input id="catDesc" placeholder="简短说明这个分类的内容"></div>
+    <div class="field"><label>排序数字（越小越靠前）</label><input id="catSort" type="number" value="10"></div>
+    <div class="toggle-row"><div><div class="toggle-title">在用户端显示</div><div class="toggle-desc">关闭后用户端不显示此分类</div></div><label class="switch"><input type="checkbox" id="catEnabled" checked><span></span></label></div>
+  </div>
+  <div class="modal-footer"><button class="btn" onclick="closeModal('categoryModal')">取消</button><button class="btn btn-primary" id="btnSaveCategory" onclick="saveCategory()">保存分类</button></div>
+</div>
+</div>
+
+<!-- 环境音编辑 -->
+<div class="modal-mask" id="ambienceModal">
+<div class="modal" style="width:460px">
+  <div class="modal-header"><div class="modal-title" id="ambienceModalTitle">添加环境音</div><button class="close" onclick="closeModal('ambienceModal')">×</button></div>
+  <div class="modal-body">
+    <input type="hidden" id="editAmbienceId">
+    <div class="field"><label>环境音名称 <span>*</span></label><input id="aName" placeholder="例如：轻柔雨声"></div>
+    <div class="field"><label>环境音图标</label><input id="aIcon" placeholder="例如：🌧️"></div>
+    <div class="field"><label>音频地址</label><div class="upload-inline"><input id="aUrl" placeholder="上传后自动填写音频 URL"><button class="btn" type="button" onclick="document.getElementById('aFile').click()">上传</button></div><input type="file" id="aFile" accept="audio/*" style="display:none" onchange="uploadAmbienceAudio(this)"><div class="progress-line" id="aProg"><div class="progress-outer"><div class="progress-inner"></div></div><div class="progress-text"></div></div><div class="field-hint">音频上传至 Cloudflare R2，文件较大请耐心等待上传完成。</div></div>
+    <div class="field"><label>描述</label><input id="aDesc" placeholder="例如：细雨落在窗边的声音"></div>
+    <div class="toggle-row"><div><div class="toggle-title">允许用户使用</div><div class="toggle-desc">启用后在用户端环境音列表中显示</div></div><label class="switch"><input type="checkbox" id="aEnabled" checked><span></span></label></div>
+  </div>
+  <div class="modal-footer"><button class="btn" onclick="closeModal('ambienceModal')">取消</button><button class="btn btn-primary" id="btnSaveAmbience" onclick="saveAmbience()">保存环境音</button></div>
+</div>
+</div>
+
+<!-- 素材上传（图片/音频） -->
+<div class="modal-mask" id="assetModal">
+<div class="modal" style="width:460px">
+  <div class="modal-header"><div class="modal-title" id="assetModalTitle">上传素材</div><button class="close" onclick="closeModal('assetModal')">×</button></div>
+  <div class="modal-body">
+    <input type="hidden" id="assetType">
+    <div class="field"><label>素材名称</label><input id="assetName" placeholder="不填则使用文件名"></div>
+    <div class="field"><label>选择文件</label><div class="upload-inline"><button class="btn btn-primary" type="button" onclick="document.getElementById('assetFile').click()">选择本地文件</button><span id="assetFileName" style="font-size:12px;color:#A0A5B2">未选择文件</span></div><input type="file" id="assetFile" style="display:none" onchange="document.getElementById('assetFileName').textContent=this.files[0]?this.files[0].name:'未选择文件'"></div>
+    <div class="field"><label>或直接填写素材 URL</label><input id="assetUrl" placeholder="已经上传到云端的文件地址"></div>
+    <div class="progress-line" id="assetProg"><div class="progress-outer"><div class="progress-inner"></div></div><div class="progress-text"></div></div>
+  </div>
+  <div class="modal-footer"><button class="btn" onclick="closeModal('assetModal')">取消</button><button class="btn btn-primary" id="btnSaveAsset" onclick="saveAsset()">添加素材</button></div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================== 基础工具 ================== */
+const API_BASE = 'https://api.peacelove.top';
+function getAdminCreds(){
+  try{ return { adminUserId: localStorage.getItem('postdiy_admin_user_id')||'',
+    adminPassword: localStorage.getItem('postdiy_admin_password')||'' }; }
+  catch(e){ return { adminUserId:'', adminPassword:'' }; }
+}
+function apiPost(name, data){
+  return fetch(API_BASE + '/' + name, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(data||{})
+  }).then(r=>r.json());
+}
+function safeFileName(name){
+  const dot = name.lastIndexOf('.');
+  let base = dot>0 ? name.slice(0,dot) : name;
+  const ext = dot>0 ? name.slice(dot).toLowerCase() : '';
+  base = base.replace(/[^\w\u4e00-\u9fa5-]+/g,'_').slice(0,60) || 'file';
+  return base + ext;
+}
+function toast(msg){
+  const el=document.getElementById("toast");el.textContent=msg;
+  el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2400);
+}
+function esc(v){
+  return String(v==null?"":v).replace(/[&<>"']/g,s=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[s]));
+}
+const STATUS_TEXT={published:"已发布",draft:"草稿",offline:"已停用"};
+function statusHTML(s){
+  const cl=s==="published"?"online":s==="draft"?"draft":"offline";
+  return `<span class="status ${cl}">${esc(STATUS_TEXT[s]||s)}</span>`;
+}
+function timeText(ts){
+  if(!ts) return "";
+  const d=new Date(ts);
+  return `${d.getMonth()+1}月${d.getDate()}日`;
+}
+function fmtSize(bytes){
+  if(!bytes&&bytes!==0) return "—";
+  if(bytes<1024) return bytes+" B";
+  if(bytes<1024*1024) return (bytes/1024).toFixed(1)+" KB";
+  return (bytes/1024/1024).toFixed(2)+" MB";
+}
+
+/* ================== 云端直传 ================== */
+/* kind: img -> 七牛 sleep/img/；audio -> R2 sleep/audio/；返回 {url,size} */
+function uploadFile(file, kind, onProgress){
+  const creds = getAdminCreds();
+  const ext = (file.name.match(/\.[a-z0-9]+$/i)||[''])[0].toLowerCase();
+  const ym = new Date().toISOString().slice(0,7).replace('-','');
+  const key = 'sleep/' + (kind==='img'?'img':'audio') + '/' + ym + '/' +
+    Date.now().toString(36) + Math.random().toString(36).slice(2,6) + '-' + safeFileName(file.name);
+  return apiPost('sleep-upload-token', { adminUserId:creds.adminUserId, adminPassword:creds.adminPassword, key })
+    .then(res=>{ if(!res.success) throw new Error(res.message||'获取上传凭证失败'); return res.data; })
+    .then(tk=>{
+      if(tk.qiniu){
+        const fd=new FormData();
+        fd.append('token',tk.qiniu.token); fd.append('key',tk.key); fd.append('file',file);
+        return xhrSend('POST',tk.qiniu.uploadUrl,fd,null,onProgress).then(()=>({url:tk.qiniu.fileUrl,size:file.size,key:tk.key}));
+      }
+      if(tk.r2){
+        return xhrSend('PUT',tk.r2.uploadUrl,null,file,onProgress, file.type||'application/octet-stream')
+          .then(()=>({url:tk.r2.fileUrl,size:file.size,key:tk.key}));
+      }
+      throw new Error('上传凭证返回异常');
+    });
+}
+function xhrSend(method,url,formData,putBody,onProgress,contentType){
+  return new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();
+    xhr.open(method,url);
+    if(putBody) xhr.setRequestHeader('Content-Type',contentType);
+    xhr.upload.onprogress=e=>{ if(e.lengthComputable&&onProgress) onProgress(Math.round(e.loaded/e.total*100)); };
+    xhr.onload=()=>{
+      if(xhr.status>=200&&xhr.status<300) resolve();
+      else {
+        let msg='HTTP '+xhr.status;
+        try{ const r=JSON.parse(xhr.responseText); msg=r.error||r.message||msg; }catch(e){}
+        reject(new Error('上传失败: '+msg));
+      }
+    };
+    xhr.onerror=()=>reject(new Error('网络错误'));
+    xhr.send(formData||putBody);
+  });
+}
+/* 把上传的 URL 填进输入框（弹窗内小上传按钮） */
+function uploadInto(input,kind,targetId){
+  const file=input.files&&input.files[0];
+  input.value='';
+  if(!file) return;
+  const line=document.getElementById(targetId==='cAudio'?'cAudioProg':targetId==='cCover'?'cCoverProg':'cBgProg');
+  const setP=p=>{ line.querySelector('.progress-inner').style.width=p+'%'; line.querySelector('.progress-text').textContent=p+'%'; };
+  line.classList.add('show'); setP(0);
+  uploadFile(file,kind,setP).then(r=>{
+    document.getElementById(targetId).value=r.url;
+    line.classList.remove('show');
+    toast('上传成功');
+  }).catch(e=>{
+    line.classList.remove('show');
+    toast(e.message);
+  });
+}
+function uploadAmbienceAudio(input){
+  const file=input.files&&input.files[0];
+  input.value='';
+  if(!file) return;
+  const line=document.getElementById('aProg');
+  const setP=p=>{ line.querySelector('.progress-inner').style.width=p+'%'; line.querySelector('.progress-text').textContent=p+'%'; };
+  line.classList.add('show'); setP(0);
+  uploadFile(file,'audio',setP).then(r=>{
+    document.getElementById('aUrl').value=r.url;
+    line.classList.remove('show');
+    toast('音频上传成功');
+  }).catch(e=>{
+    line.classList.remove('show');
+    toast(e.message);
+  });
+}
+
+/* ================== 数据层 ================== */
+let categories=[], contents=[], ambience=[], assets=[], settings=null;
+async function loadAll(){
+  const creds=getAdminCreds();
+  const res=await apiPost('sleep-manage',Object.assign({action:'list',type:'all'},creds));
+  if(!res.success) throw new Error(res.message||'读取数据失败');
+  const d=res.data||{};
+  categories=d.categories||[];
+  contents=d.contents||[];
+  ambience=d.ambience||[];
+  assets=d.assets||[];
+  settings=d.settings||{siteName:'夜曲',siteDesc:'为每一个夜晚准备温柔的声音。'};
+}
+function updateStats(){
+  document.getElementById('statContents').textContent=contents.length;
+  document.getElementById('statOnline').textContent=contents.filter(x=>x.status==='published').length;
+  document.getElementById('statAmbience').textContent=ambience.length;
+  document.getElementById('statCategories').textContent=categories.length;
+}
+function updateCategoryOptions(){
+  const sorted=[...categories].sort((a,b)=>(a.sort||0)-(b.sort||0));
+  const opts=sorted.map(c=>`<option value="${esc(c._id)}">${esc(c.name)}</option>`).join('');
+  document.getElementById('categoryFilter').innerHTML='<option value="">全部分类</option>'+opts;
+  document.getElementById('cCategory').innerHTML=sorted.length?opts:'<option value="">请先创建分类</option>';
+}
+function catName(id){
+  const c=categories.find(x=>x._id===id);
+  return c?c.name:'—';
+}
+function renderRecent(){
+  const list=[...contents].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)).slice(0,5);
+  document.getElementById('recentList').innerHTML=list.length?list.map(x=>`
+    <div class="toggle-row"><div><div class="toggle-title">${esc(x.title)} <span style="color:#A0A5B2;font-weight:normal">· ${esc(catName(x.categoryId))}</span></div><div class="toggle-desc">${esc(x.desc||'')}</div></div><div class="tag">${statusHTML(x.status)}</div></div>`).join('')
+    :'<div class="empty">还没有内容，点击右上角「新建内容」开始。</div>';
+}
+
+/* ================== 页面切换 ================== */
+function switchTab(name){
+  document.querySelectorAll('.page').forEach(p=>p.style.display='none');
+  document.querySelectorAll('.sn-tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===name));
+  document.getElementById('page-'+name).style.display='block';
+  if(name==='contents')renderContents();
+  if(name==='categories')renderCategories();
+  if(name==='ambience')renderAmbience();
+  if(name==='images')renderImages();
+  if(name==='audio')renderAudio();
+  if(name==='settings'){
+    document.getElementById('siteName').value=(settings&&settings.siteName)||'夜曲';
+    document.getElementById('siteDesc').value=(settings&&settings.siteDesc)||'为每一个夜晚准备温柔的声音。';
+  }
+}
+document.getElementById('snTabs').addEventListener('click',e=>{
+  const b=e.target.closest('.sn-tab'); if(b)switchTab(b.dataset.tab);
+});
+
+/* ================== 内容库 ================== */
+function renderContents(){
+  updateCategoryOptions();
+  const q=(document.getElementById('contentSearch').value||'').toLowerCase();
+  const cat=document.getElementById('categoryFilter').value;
+  const st=document.getElementById('statusFilter').value;
+  const list=contents.filter(x=>(x.title||'').toLowerCase().includes(q)&&(!cat||x.categoryId===cat)&&(!st||x.status===st));
+  document.getElementById('contentCount').textContent='共 '+list.length+' 条内容';
+  document.getElementById('contentTable').innerHTML=list.length?list.map(x=>`
+  <tr>
+  <td><div class="content-cell"><div class="cover-ph" style="background:#EEF0FA">${x.coverUrl?`<img class="cover" src="${esc(x.coverUrl)}" alt="">`:'🌙'}</div><div><div class="item-title">${esc(x.title)}</div><div class="item-sub">${esc(x.desc||'暂无简介')}</div></div></div></td>
+  <td>${esc(catName(x.categoryId))}</td><td><span class="tag">${esc(x.type||'故事朗读')}</span></td>
+  <td>${esc(x.duration||'—')}</td><td>${statusHTML(x.status)}</td>
+  <td><div class="actions"><button class="btn btn-small" onclick="openContent('${esc(x._id)}')">编辑</button><button class="btn btn-small" onclick="toggleContent('${esc(x._id)}')">${x.status==='published'?'停用':'发布'}</button><button class="btn btn-small btn-danger" onclick="deleteContent('${esc(x._id)}')">删除</button></div></td>
+  </tr>`).join(''):'<tr><td colspan="6"><div class="empty">没有找到相关内容</div></td></tr>';
+}
+function openContent(id){
+  document.getElementById('contentModalTitle').textContent=id?'编辑内容':'新建内容';
+  document.getElementById('editContentId').value=id||'';
+  ['cTitle','cDuration','cDesc','cText','cAudio','cCover','cBackground'].forEach(k=>document.getElementById(k).value='');
+  document.getElementById('cStatus').value='draft';
+  ['cAudioProg','cCoverProg','cBgProg'].forEach(k=>document.getElementById(k).classList.remove('show'));
+  updateCategoryOptions();
+  if(id){
+    const x=contents.find(v=>v._id===id); if(!x)return;
+    document.getElementById('cTitle').value=x.title||'';
+    document.getElementById('cCategory').value=x.categoryId||'';
+    document.getElementById('cType').value=x.type||'故事朗读';
+    document.getElementById('cDuration').value=x.duration||'';
+    document.getElementById('cStatus').value=x.status||'draft';
+    document.getElementById('cDesc').value=x.desc||'';
+    // 云端正文回填到编辑框（若无缓存则拉取 textUrl）
+    document.getElementById('cText').value='';
+    document.getElementById('cText').dataset.url=x.textUrl||'';
+    document.getElementById('cText').dataset.fetchFailed='';
+    if(x.textUrl){
+      fetch(x.textUrl).then(r=>r.ok?r.json():null).then(j=>{
+        if(j&&(j.text!=null))document.getElementById('cText').value=j.text;
+      }).catch(()=>{ document.getElementById('cText').dataset.fetchFailed='1'; });
+    }
+    document.getElementById('cAudio').value=x.audioUrl||'';
+    document.getElementById('cCover').value=x.coverUrl||'';
+    document.getElementById('cBackground').value=x.backgroundUrl||'';
+  } else {
+    document.getElementById('cText').dataset.url='';
+    document.getElementById('cText').dataset.fetchFailed='';
+  }
+  showModal('contentModal');
+}
+async function saveContent(){
+  const id=document.getElementById('editContentId').value;
+  const title=document.getElementById('cTitle').value.trim();
+  if(!title){toast('请填写内容名称');return}
+  const categoryId=document.getElementById('cCategory').value;
+  if(!categoryId){toast('请先创建分类');return}
+  const btn=document.getElementById('btnSaveContent');
+  btn.disabled=true; btn.textContent='保存中...';
+  try{
+    const text=document.getElementById('cText').value;
+    const textPrevUrl=document.getElementById('cText').dataset.url||'';
+    const creds=getAdminCreds();
+    const base={
+      title,
+      categoryId,
+      categoryName:catName(categoryId),
+      type:document.getElementById('cType').value,
+      duration:document.getElementById('cDuration').value.trim(),
+      status:document.getElementById('cStatus').value,
+      desc:document.getElementById('cDesc').value.trim(),
+      audioUrl:document.getElementById('cAudio').value.trim(),
+      coverUrl:document.getElementById('cCover').value.trim(),
+      backgroundUrl:document.getElementById('cBackground').value.trim()
+    };
+    let textUrl='';
+    // 新建：先建记录拿 _id，再传正文
+    if(!id){
+      const res=await apiPost('sleep-manage',Object.assign({action:'save',type:'contents',item:base},creds));
+      if(!res.success) throw new Error(res.message||'保存失败');
+      const newId=res.data._id;
+      if(text.trim()){
+        textUrl=await uploadText(newId,title,text);
+        const r2=await apiPost('sleep-manage',Object.assign({action:'save',type:'contents',item:{_id:newId,title,textUrl,textPreview:text.trim().slice(0,120)}},creds));
+        if(!r2.success) throw new Error(r2.message||'正文回写失败');
+      }
+    } else {
+      // 编辑：正文有改动才重新上传（覆盖原 key）
+      const old=contents.find(x=>x._id===id);
+      const fetchFailed=document.getElementById('cText').dataset.fetchFailed==='1';
+      if(old&&fetchFailed&&!text.trim()){
+        // 原文回填失败（防盗链/弱网）且用户未改写 → 保留原正文引用，避免误清空
+        textUrl=(old&&old.textUrl)||'';
+      } else if(old){
+        let oldText='';
+        if(old.textUrl){
+          try{ const j=await (await fetch(old.textUrl)).json(); oldText=(j&&j.text)||''; }catch(e){}
+        }
+        const textChanged=oldText!==text;
+        if(textChanged&&text.trim()){
+          textUrl=await uploadText(id,title,text);
+        } else if(!text.trim()){
+          textUrl='';
+        } else {
+          textUrl=(old&&old.textUrl)||'';
+        }
+      } else {
+        if(text.trim()) textUrl=await uploadText(id,title,text);
+      }
+      const item=Object.assign({},base,{textUrl,textPreview:textUrl?text.trim().slice(0,120):''});
+      const res=await apiPost('sleep-manage',Object.assign({action:'save',type:'contents',item:Object.assign({_id:id},item)},creds));
+      if(!res.success) throw new Error(res.message||'保存失败');
+    }
+    await loadAll();
+    renderContents();renderRecent();updateStats();
+    closeModal('contentModal');
+    toast('内容已保存');
+  }catch(e){
+    toast(e.message||'保存失败');
+  }finally{
+    btn.disabled=false; btn.textContent='保存内容';
+  }
+}
+/* 正文上传到七牛 sleep/text/{id}.json */
+async function uploadText(id,title,text){
+  const creds=getAdminCreds();
+  const key='sleep/text/'+id+'.json';
+  const res=await apiPost('sleep-upload-token',Object.assign({key},creds));
+  if(!res.success) throw new Error(res.message||'获取正文凭证失败');
+  const tk=res.data.qiniu;
+  const fd=new FormData();
+  fd.append('token',tk.token); fd.append('key',key);
+  fd.append('file',new Blob([JSON.stringify({title,text,updatedAt:Date.now()})],{type:'application/json'}),'content.json');
+  return xhrSend('POST',tk.uploadUrl,fd,null).then(()=>tk.fileUrl);
+}
+async function toggleContent(id){
+  const creds=getAdminCreds();
+  try{
+    const res=await apiPost('sleep-manage',Object.assign({action:'toggle',type:'contents',id},creds));
+    if(!res.success) throw new Error(res.message||'操作失败');
+    await loadAll();renderContents();renderRecent();updateStats();
+    toast('状态已更新');
+  }catch(e){toast(e.message)}
+}
+async function deleteContent(id){
+  if(!confirm('确定删除这条内容吗？删除后不可恢复。'))return;
+  const creds=getAdminCreds();
+  try{
+    const res=await apiPost('sleep-manage',Object.assign({action:'del',type:'contents',id},creds));
+    if(!res.success) throw new Error(res.message||'删除失败');
+    await loadAll();renderContents();renderRecent();updateStats();
+    toast('内容已删除');
+  }catch(e){toast(e.message)}
+}
+
+/* ================== 分类 ================== */
+function renderCategories(){
+  const sorted=[...categories].sort((a,b)=>(a.sort||0)-(b.sort||0));
+  document.getElementById('categoryTotal').textContent=categories.length+' 个分类';
+  document.getElementById('categoryGrid').innerHTML=sorted.map(c=>`
+  <div class="category-card">
+  <div class="category-top"><div class="category-symbol">${esc(c.icon||'🌙')}</div>${c.enabled!==false?'<span class="status online">启用中</span>':'<span class="status offline">已隐藏</span>'}</div>
+  <div class="category-name">${esc(c.name)}</div><div class="category-meta">${esc(c.description||'暂无简介')}</div>
+  <div class="category-bottom"><span style="font-size:11px;color:#9297A8">${contents.filter(x=>x.categoryId===c._id).length} 条内容 · 排序 ${esc(c.sort==null?'—':c.sort)}</span>
+  <div class="actions"><button class="btn btn-small" onclick="openCategory('${esc(c._id)}')">编辑</button><button class="btn btn-small btn-danger" onclick="deleteCategory('${esc(c._id)}')">删除</button></div></div>
+  </div>`).join('')||'<div class="empty" style="grid-column:1/-1">还没有分类，点击右上角「新建分类」。</div>';
+}
+function openCategory(id){
+  document.getElementById('categoryModalTitle').textContent=id?'编辑分类':'新建分类';
+  document.getElementById('editCategoryId').value=id||'';
+  if(id){
+    const c=categories.find(x=>x._id===id); if(!c)return;
+    document.getElementById('catName').value=c.name||'';
+    document.getElementById('catIcon').value=c.icon||'🌙';
+    document.getElementById('catDesc').value=c.description||'';
+    document.getElementById('catSort').value=c.sort==null?10:c.sort;
+    document.getElementById('catEnabled').checked=c.enabled!==false;
+  } else {
+    document.getElementById('catName').value='';
+    document.getElementById('catIcon').value='🌙';
+    document.getElementById('catDesc').value='';
+    document.getElementById('catSort').value=categories.length+1;
+    document.getElementById('catEnabled').checked=true;
+  }
+  showModal('categoryModal');
+}
+async function saveCategory(){
+  const id=document.getElementById('editCategoryId').value;
+  const name=document.getElementById('catName').value.trim();
+  if(!name){toast('请填写分类名称');return}
+  const btn=document.getElementById('btnSaveCategory');
+  btn.disabled=true; btn.textContent='保存中...';
+  try{
+    const creds=getAdminCreds();
+    const item={
+      name,
+      icon:document.getElementById('catIcon').value.trim()||'🌙',
+      description:document.getElementById('catDesc').value.trim(),
+      sort:Number(document.getElementById('catSort').value)||10,
+      enabled:document.getElementById('catEnabled').checked
+    };
+    if(id)item._id=id;
+    const res=await apiPost('sleep-manage',Object.assign({action:'save',type:'categories',item},creds));
+    if(!res.success) throw new Error(res.message||'保存失败');
+    await loadAll();
+    renderCategories();renderContents();updateStats();
+    closeModal('categoryModal');
+    toast('分类已保存');
+  }catch(e){
+    toast(e.message||'保存失败');
+  }finally{
+    btn.disabled=false; btn.textContent='保存分类';
+  }
+}
+async function deleteCategory(id){
+  const c=categories.find(x=>x._id===id);
+  if(contents.some(x=>x.categoryId===id)){toast('该分类下还有内容，请先调整内容所属分类');return}
+  if(!confirm('确定删除分类「'+(c?c.name:'')+'」吗？'))return;
+  const creds=getAdminCreds();
+  try{
+    const res=await apiPost('sleep-manage',Object.assign({action:'del',type:'categories',id},creds));
+    if(!res.success) throw new Error(res.message||'删除失败');
+    await loadAll();renderCategories();renderContents();updateStats();
+    toast('分类已删除');
+  }catch(e){toast(e.message)}
+}
+
+/* ================== 环境音 ================== */
+function renderAmbience(){
+  document.getElementById('ambienceTotal').textContent=ambience.length+' 个素材';
+  document.getElementById('ambienceGrid').innerHTML=ambience.map(a=>`
+  <div class="asset-card">
+  <div class="asset-preview" style="background:#F0F1FA">${esc(a.icon||'♫')}</div>
+  <div class="asset-info"><div class="asset-name">${esc(a.name)}</div><div class="asset-meta">${esc(a.desc||'暂无描述')}</div>
+  <div style="margin-top:7px">${a.enabled!==false?'<span class="status online">允许用户使用</span>':'<span class="status offline">已停用</span>'}</div>
+  <div class="asset-actions"><button class="btn btn-small" onclick="openAmbience('${esc(a._id)}')">编辑</button><button class="btn btn-small" onclick="toggleAmbience('${esc(a._id)}')">${a.enabled!==false?'停用':'启用'}</button><button class="btn btn-small btn-danger" onclick="deleteAmbience('${esc(a._id)}')">删除</button></div>
+  </div></div>`).join('')||'<div class="empty" style="grid-column:1/-1">还没有环境音，点击右上角「添加环境音」。</div>';
+}
+function openAmbience(id){
+  document.getElementById('ambienceModalTitle').textContent=id?'编辑环境音':'添加环境音';
+  document.getElementById('editAmbienceId').value=id||'';
+  if(id){
+    const a=ambience.find(x=>x._id===id); if(!a)return;
+    document.getElementById('aName').value=a.name||'';
+    document.getElementById('aIcon').value=a.icon||'♫';
+    document.getElementById('aUrl').value=a.url||'';
+    document.getElementById('aDesc').value=a.desc||'';
+    document.getElementById('aEnabled').checked=a.enabled!==false;
+  } else {
+    document.getElementById('aName').value='';
+    document.getElementById('aIcon').value='🌧️';
+    document.getElementById('aUrl').value='';
+    document.getElementById('aDesc').value='';
+    document.getElementById('aEnabled').checked=true;
+  }
+  document.getElementById('aProg').classList.remove('show');
+  showModal('ambienceModal');
+}
+async function saveAmbience(){
+  const id=document.getElementById('editAmbienceId').value;
+  const name=document.getElementById('aName').value.trim();
+  if(!name){toast('请填写环境音名称');return}
+  const btn=document.getElementById('btnSaveAmbience');
+  btn.disabled=true; btn.textContent='保存中...';
+  try{
+    const creds=getAdminCreds();
+    const item={
+      name,
+      icon:document.getElementById('aIcon').value.trim()||'♫',
+      url:document.getElementById('aUrl').value.trim(),
+      desc:document.getElementById('aDesc').value.trim(),
+      enabled:document.getElementById('aEnabled').checked
+    };
+    if(id)item._id=id;
+    const res=await apiPost('sleep-manage',Object.assign({action:'save',type:'ambience',item},creds));
+    if(!res.success) throw new Error(res.message||'保存失败');
+    await loadAll();renderAmbience();updateStats();
+    closeModal('ambienceModal');
+    toast('环境音已保存');
+  }catch(e){
+    toast(e.message||'保存失败');
+  }finally{
+    btn.disabled=false; btn.textContent='保存环境音';
+  }
+}
+async function toggleAmbience(id){
+  const creds=getAdminCreds();
+  try{
+    const res=await apiPost('sleep-manage',Object.assign({action:'toggle',type:'ambience',id},creds));
+    if(!res.success) throw new Error(res.message||'操作失败');
+    await loadAll();renderAmbience();updateStats();
+    toast('状态已更新');
+  }catch(e){toast(e.message)}
+}
+async function deleteAmbience(id){
+  if(!confirm('确定删除这条环境音吗？'))return;
+  const creds=getAdminCreds();
+  try{
+    const res=await apiPost('sleep-manage',Object.assign({action:'del',type:'ambience',id},creds));
+    if(!res.success) throw new Error(res.message||'删除失败');
+    await loadAll();renderAmbience();updateStats();
+    toast('已删除');
+  }catch(e){toast(e.message)}
+}
+
+/* ================== 素材（图片/音频） ================== */
+function renderImages(){
+  const list=assets.filter(x=>x.type==='image');
+  document.getElementById('imageTotal').textContent=list.length+' 张图片';
+  document.getElementById('imageGrid').innerHTML=list.map(a=>`
+  <div class="asset-card"><div class="asset-preview">${a.url?`<img src="${esc(a.url)}" alt="">`:'🖼️'}</div><div class="asset-info"><div class="asset-name">${esc(a.name)}</div><div class="asset-meta">${esc(a.size||'')}</div><div class="asset-actions"><button class="btn btn-small" onclick="copyUrl('${esc(a.url)}')">复制地址</button><button class="btn btn-small btn-danger" onclick="deleteAsset('${esc(a._id)}')">删除</button></div></div></div>`).join('')
+  ||'<div class="empty" style="grid-column:1/-1">还没有背景图片，点击右上角上传。</div>';
+}
+function renderAudio(){
+  const list=assets.filter(x=>x.type==='audio');
+  document.getElementById('audioTotal').textContent=list.length+' 个音频';
+  document.getElementById('audioGrid').innerHTML=list.map(a=>`
+  <div class="asset-card"><div class="asset-preview" style="background:#F1F0FA">♫</div><div class="asset-info"><div class="asset-name">${esc(a.name)}</div><div class="asset-meta">${esc((a.format||'音频')+' · '+(a.size||''))}</div><div class="asset-actions"><button class="btn btn-small" onclick="copyUrl('${esc(a.url)}')">复制地址</button><button class="btn btn-small btn-danger" onclick="deleteAsset('${esc(a._id)}')">删除</button></div></div></div>`).join('')
+  ||'<div class="empty" style="grid-column:1/-1">还没有音频素材，点击右上角上传。</div>';
+}
+function copyUrl(url){
+  if(!url){toast('该素材没有地址');return}
+  if(navigator.clipboard) navigator.clipboard.writeText(url).then(()=>toast('已复制')).catch(()=>toast('复制失败'));
+  else { const i=document.createElement('input');i.value=url;document.body.appendChild(i);i.select();document.execCommand('copy');i.remove();toast('已复制'); }
+}
+function openAsset(type){
+  document.getElementById('assetType').value=type;
+  document.getElementById('assetModalTitle').textContent=type==='image'?'上传背景图片':'上传音频';
+  document.getElementById('assetName').value='';
+  document.getElementById('assetUrl').value='';
+  document.getElementById('assetFile').value='';
+  document.getElementById('assetFileName').textContent='未选择文件';
+  document.getElementById('assetFile').accept=type==='image'?'image/*':'audio/*';
+  document.getElementById('assetProg').classList.remove('show');
+  showModal('assetModal');
+}
+async function saveAsset(){
+  const type=document.getElementById('assetType').value;
+  const file=document.getElementById('assetFile').files[0];
+  let name=document.getElementById('assetName').value.trim()||(file?file.name:'');
+  let url=document.getElementById('assetUrl').value.trim();
+  if(!name&&!url){toast('请填写素材名称或选择文件');return}
+  const btn=document.getElementById('btnSaveAsset');
+  btn.disabled=true; btn.textContent='保存中...';
+  try{
+    if(file&&!url){
+      const line=document.getElementById('assetProg');
+      const setP=p=>{ line.querySelector('.progress-inner').style.width=p+'%'; line.querySelector('.progress-text').textContent=p+'%'; };
+      line.classList.add('show'); setP(0);
+      const r=await uploadFile(file,type==='image'?'img':'audio',setP);
+      url=r.url;
+      if(!name)name=file.name;
+    }
+    const creds=getAdminCreds();
+    const item={
+      type,
+      name:name||'未命名素材',
+      filename:file?file.name:'',
+      size:file?fmtSize(file.size):(url?'':'—'),
+      format:file?file.name.split('.').pop().toUpperCase():'',
+      url
+    };
+    const res=await apiPost('sleep-manage',Object.assign({action:'save',type:'assets',item},creds));
+    if(!res.success) throw new Error(res.message||'保存失败');
+    await loadAll();renderImages();renderAudio();
+    closeModal('assetModal');
+    toast('素材已添加');
+  }catch(e){
+    toast(e.message||'保存失败');
+  }finally{
+    document.getElementById('assetProg').classList.remove('show');
+    btn.disabled=false; btn.textContent='添加素材';
+  }
+}
+async function deleteAsset(id){
+  if(!confirm('确定删除该素材记录吗？（不会删除云端文件）'))return;
+  const creds=getAdminCreds();
+  try{
+    const res=await apiPost('sleep-manage',Object.assign({action:'del',type:'assets',id},creds));
+    if(!res.success) throw new Error(res.message||'删除失败');
+    await loadAll();renderImages();renderAudio();
+    toast('素材已删除');
+  }catch(e){toast(e.message)}
+}
+
+/* ================== 弹窗与设置 ================== */
+function showModal(id){document.getElementById(id).classList.add('show')}
+function closeModal(id){document.getElementById(id).classList.remove('show')}
+document.querySelectorAll('.modal-mask').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show')}));
+async function saveSettings(){
+  const btn=document.getElementById('btnSaveSettings');
+  btn.disabled=true; btn.textContent='保存中...';
+  try{
+    const creds=getAdminCreds();
+    const res=await apiPost('sleep-manage',Object.assign({
+      action:'settings.save',
+      siteName:document.getElementById('siteName').value.trim()||'夜曲',
+      siteDesc:document.getElementById('siteDesc').value.trim()
+    },creds));
+    if(!res.success) throw new Error(res.message||'保存失败');
+    settings=Object.assign({},settings,{siteName:document.getElementById('siteName').value.trim()||'夜曲',siteDesc:document.getElementById('siteDesc').value.trim()});
+    toast('设置已保存');
+  }catch(e){
+    toast(e.message||'保存失败');
+  }finally{
+    btn.disabled=false; btn.textContent='保存设置';
+  }
+}
+
+/* ================== 启动 ================== */
+(async function init(){
+  try{
+    await loadAll();
+    updateStats();updateCategoryOptions();renderRecent();
+    switchTab('dashboard');
+  }catch(e){
+    toast('数据加载失败: '+(e.message||'网络错误'));
+    document.querySelectorAll('#page-dashboard .empty').forEach(el=>{ if(el.textContent==='暂无数据')el.textContent='数据加载失败，请刷新重试'; });
+    updateCategoryOptions();
+  }
+})();
+</script>
+</body>
+</html>

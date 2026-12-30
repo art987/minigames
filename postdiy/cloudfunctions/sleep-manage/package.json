@@ -1,0 +1,9 @@
+{
+  "name": "sleep-manage",
+  "version": "1.0.0",
+  "description": "夜曲助眠内容后台管理（分类/内容/环境音/素材 CRUD、发布状态、设置，统一管理员鉴权）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

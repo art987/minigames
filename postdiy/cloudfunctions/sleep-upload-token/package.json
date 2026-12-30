@@ -1,0 +1,9 @@
+{
+  "name": "sleep-upload-token",
+  "version": "1.0.0",
+  "description": "夜曲助眠内容上传凭证（七牛 uptoken：sleep/img/ sleep/text/；R2 预签名 PUT：sleep/audio/）",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}
