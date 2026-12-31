@@ -41,6 +41,20 @@ button:disabled{opacity:.4;cursor:not-allowed}
  animation:float var(--duration) ease-in-out infinite alternate;
 }
 @keyframes twinkle{from{opacity:.12;transform:scale(.7)}to{opacity:.9;transform:scale(1.5)}}
+/* 详情页浮游生物星点：大幅游动 + 明暗呼吸 */
+.plankton{
+ position:absolute;width:3px;height:3px;border-radius:50%;pointer-events:none;
+ background:#fff;box-shadow:0 0 10px 3px rgba(255,255,255,.6);
+ animation:plankton var(--duration) ease-in-out infinite;
+}
+@keyframes plankton{
+ 0%{transform:translate(0,0) scale(1);opacity:.2}
+ 18%{transform:translate(calc(var(--dx)*.45),calc(var(--dy)*-.7)) scale(1.4);opacity:.95}
+ 40%{transform:translate(var(--dx),calc(var(--dy)*.35)) scale(.75);opacity:.4}
+ 62%{transform:translate(calc(var(--dx)*-.55),var(--dy)) scale(1.25);opacity:.85}
+ 82%{transform:translate(calc(var(--dx)*-.2),calc(var(--dy)*-.45)) scale(.9);opacity:.5}
+ 100%{transform:translate(0,0) scale(1);opacity:.2}
+}
 @keyframes float{
  0%{transform:translate(0,0);opacity:.15}
  50%{opacity:.85}
@@ -113,6 +127,12 @@ button:disabled{opacity:.4;cursor:not-allowed}
 /* 详情页声浪：随音频起伏的半透明波浪 */
 .player-waves{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
 .player-overlay.open .player-waves{opacity:.8}
+/* 详情页顶部 40% 星点（多数分布在顶部 25% 区域） */
+.player-stars{position:absolute;left:0;right:0;top:0;height:40%;pointer-events:none;z-index:1;overflow:hidden;opacity:0;transition:opacity 1.2s ease}
+.player-overlay.open .player-stars{opacity:1}
+.player-stars .star{box-shadow:0 0 8px 2px rgba(255,255,255,.6)}
+.player-stars .plankton{box-shadow:0 0 12px 3px rgba(255,255,255,.7)}
+.player-stars .firefly{box-shadow:0 0 12px 3px rgba(255,255,255,.35)}
 /* 封面与关闭按钮始终在波浪之上 */
 .player-content{z-index:2}
 .player-close{z-index:2}
@@ -470,7 +490,8 @@ h1{font-weight:400;font-size:clamp(22px,3vw,39px);letter-spacing:2px;margin:0 0 
  .brand-sub{font-size:9px;margin:9px 0 28px 3px;letter-spacing:.5px}
  .nav-label{font-size:10px;letter-spacing:1.5px;margin:24px 0 10px 5px}
  .nav-item{padding:14px 10px;gap:10px;font-size:14px;border-radius:12px}
- .nav-icon{width:24px;font-size:18px}
+ /* 手机端导航隐藏图标 */
+ .nav-icon{display:none}
  .nav-bottom{margin-top:24px;padding-top:15px}
  .avatar{width:34px;height:34px;font-size:13px}
  .user-info{gap:8px}
@@ -630,6 +651,7 @@ h1{font-weight:400;font-size:clamp(22px,3vw,39px);letter-spacing:2px;margin:0 0 
 <div class="player-overlay" id="playerOverlay">
  <div class="player-bg" id="playerBg"></div>
  <canvas class="player-waves" id="playerWaves"></canvas>
+ <div class="player-stars" id="playerStars"></div>
  <div class="ns-particles" id="nsParticles"></div>
  <button class="icon-btn player-close" onclick="closePlayer()">↓</button>
  <div class="player-content">
@@ -761,6 +783,43 @@ function makeStars(){
   s.style.setProperty("--duration",(3+Math.random()*7)+"s");
   s.style.animationDelay=(-Math.random()*8)+"s";
   root.appendChild(s);
+ }
+ /* 详情页底部 40% 星点：密度更低，70% 集中在容器下半（≈屏幕底部 25%） */
+ const ps=document.getElementById("playerStars");
+ const starTop=()=>Math.random()<.7?40+Math.random()*60:Math.random()*40;
+ if(ps){
+  for(let i=0;i<32;i++){
+   const s=document.createElement("i");s.className="star";
+   s.style.left=Math.random()*100+"%";
+   s.style.top=starTop()+"%";
+   s.style.setProperty("--duration",(3+Math.random()*7)+"s");
+   s.style.animationDelay=(-Math.random()*8)+"s";
+   if(Math.random()<.35){const sc=.6+Math.random()*.8;s.style.transform=`scale(${sc})`}
+   ps.appendChild(s);
+  }
+  /* 浮游生物：10 颗大幅游动、轨迹各异 */
+  for(let i=0;i<10;i++){
+   const s=document.createElement("i");s.className="plankton";
+   s.style.left=Math.random()*100+"%";
+   s.style.top=starTop()+"%";
+   s.style.setProperty("--duration",(9+Math.random()*14)+"s");
+   s.style.setProperty("--dx",(Math.random()*150-75)+"px");
+   s.style.setProperty("--dy",(Math.random()*90-45)+"px");
+   s.style.animationDelay=(-Math.random()*22)+"s";
+   const size=(2+Math.random()*2.4).toFixed(1);
+   s.style.width=size+"px";s.style.height=size+"px";
+   ps.appendChild(s);
+  }
+  for(let i=0;i<4;i++){
+   const f=document.createElement("i");f.className="firefly";
+   f.style.left=Math.random()*100+"%";
+   f.style.top=starTop()+"%";
+   f.style.setProperty("--duration",(12+Math.random()*18)+"s");
+   f.style.setProperty("--x",(Math.random()*130-65)+"px");
+   f.style.setProperty("--y",(Math.random()*110-55)+"px");
+   f.style.animationDelay=(-Math.random()*20)+"s";
+   ps.appendChild(f);
+  }
  }
  for(let i=0;i<16;i++){
   const f=document.createElement("i");f.className="firefly";
@@ -1231,7 +1290,7 @@ function spawnParticle(){
  const p=document.createElement("i");
  p.className="ns-particle";
  const size=(2+Math.random()*4.5).toFixed(1);
- const dur=(3.5+Math.random()*3.5).toFixed(2);
+ const dur=(5.5+Math.random()*5.5).toFixed(2);
  p.style.cssText="width:"+size+"px;height:"+size+"px;left:"+(Math.random()*100).toFixed(1)+"%;"+
   "animation-duration:"+dur+"s;--dx:"+Math.round(Math.random()*70-35)+"px;";
  box.appendChild(p);
@@ -1240,7 +1299,7 @@ function spawnParticle(){
 function startParticles(){
  if(particleTimer)return;
  for(let i=0;i<6;i++)setTimeout(spawnParticle,i*120);
- particleTimer=setInterval(spawnParticle,340);
+ particleTimer=setInterval(spawnParticle,430);
 }
 function stopParticles(){
  if(particleTimer){clearInterval(particleTimer);particleTimer=null}
