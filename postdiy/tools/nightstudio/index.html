@@ -3,8 +3,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Night Studio · 星夜秘境</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>晚安夜曲 · 星夜秘境</title>
 <style>
 :root{
  --bg:#0b1022;--panel:#151d36;--text:#eeeefa;
@@ -66,7 +66,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .mini-progress{position:relative}
 .mini-progress .player-bar-fill{transition:width .3s linear}
 .audio-status{
- display:none;margin:16px auto 0;font-size:11px;color:#c9c2e8;
+ display:none;margin:16px auto 0;font-size:11px;color:#e6e6ea;
  line-height:2;max-width:430px;overflow-wrap:break-word;
 }
 .audio-status.show{display:block}
@@ -81,11 +81,11 @@ button:disabled{opacity:.4;cursor:not-allowed}
 }
 .retry-btn:hover{background:rgba(255,255,255,.25)}
 .player-art.loading{animation:spin 2.4s linear infinite}
-.cover img{width:100%;height:100%;object-fit:cover;border-radius:13px;display:block}
+.cover img{width:100%;height:100%;object-fit:cover;display:block}
 .list-cover{position:relative;overflow:hidden}
-.list-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
+.list-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .mini-cover{position:relative;overflow:hidden}
-.mini-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
+.mini-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .player-art{position:relative}
 .player-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;animation:nsCoverBreathe 5.5s ease-in-out infinite alternate}
 @keyframes nsCoverBreathe{from{transform:scale(1);filter:brightness(1)}to{transform:scale(1.07);filter:brightness(1.18)}}
@@ -110,6 +110,12 @@ button:disabled{opacity:.4;cursor:not-allowed}
  opacity:0;transition:opacity 1.2s ease;
 }
 .player-bg.show{opacity:1}
+/* 详情页声浪：随音频起伏的半透明波浪 */
+.player-waves{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
+.player-overlay.open .player-waves{opacity:.8}
+/* 封面与关闭按钮始终在波浪之上 */
+.player-content{z-index:2}
+.player-close{z-index:2}
 
 /* 播放页上升光点（参考 beethoven 播放器效果） */
 .ns-particles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -125,6 +131,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
  pointer-events:none;animation:nsFloat linear forwards;
 }
 
+html,body{touch-action:manipulation}
 .app{
  display:grid;
  grid-template-columns:30% 70%;
@@ -150,9 +157,9 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .brand-sub{font-size:9px;color:#78829f;margin:9px 0 32px 46px;letter-spacing:1px}
 .nav-label{font-size:9px;letter-spacing:2px;color:#687491;margin:25px 0 10px 10px}
 .nav-item{
- display:flex;align-items:center;gap:10px;
- padding:11px 10px;border-radius:10px;margin:4px 0;
- color:#a4abc1;font-size:clamp(10px,1vw,13px);
+ display:flex;align-items:center;gap:12px;
+ padding:13px 12px;border-radius:12px;margin:5px 0;
+ color:#a4abc1;font-size:14.5px;
  cursor:pointer;border:1px solid transparent;
  transition:background .3s,color .3s,transform .3s,border-color .3s;
 }
@@ -163,7 +170,8 @@ button:disabled{opacity:.4;cursor:not-allowed}
  border-color:#b5a5eb20;
  box-shadow:inset 2px 0 #b9a8ed;
 }
-.nav-icon{width:19px;text-align:center;font-size:15px;flex-shrink:0}
+.nav-icon{width:26px;height:26px;text-align:center;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center}
+.nav-icon svg{width:19px;height:19px;display:block}
 .nav-bottom{margin-top:35px;border-top:1px solid var(--line);padding-top:18px}
 .user-info{display:flex;align-items:center;gap:10px}
 .avatar{
@@ -187,6 +195,8 @@ main{
  color:#c3bedb;display:grid;place-items:center;
  transition:all .25s;
 }
+.icon-btn svg{width:18px;height:18px;display:block}
+.player-close{color:#dcdce2}
 .icon-btn:hover{background:#b6a5ed22;transform:rotate(8deg)}
 .greeting{margin-bottom:30px}
 .eyebrow{font-size:10px;letter-spacing:3px;color:#a69bce;margin-bottom:15px}
@@ -211,13 +221,27 @@ h1{font-weight:400;font-size:clamp(22px,3vw,39px);letter-spacing:2px;margin:0 0 
 }
 .continue-info{position:relative;z-index:1;min-width:0;flex:1}
 .continue-cover{
- width:112px;height:112px;flex-shrink:0;border-radius:14px;
+ width:112px;height:112px;flex-shrink:0;
  position:relative;overflow:hidden;z-index:1;
  display:grid;place-items:center;font-size:34px;color:#c1b5e8;
  background:radial-gradient(circle at 50% 40%,#5c5682,#1d2447);
- box-shadow:0 6px 24px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.08);
+ box-shadow:0 8px 28px rgba(0,0,0,.45);
 }
 .continue-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.continue-cover>span svg{width:42%;height:42%;opacity:.9}
+/* 透明 CD 塑料盒：上/左高光描边，下/右低透明度描边 + 盒面反光 */
+.continue-cover:after{
+ content:"";position:absolute;inset:0;z-index:2;
+ border-top:1px solid rgba(255,255,255,.55);
+ border-left:1px solid rgba(255,255,255,.55);
+ border-right:1px solid rgba(255,255,255,.22);
+ border-bottom:1px solid rgba(255,255,255,.22);
+ background:
+  linear-gradient(115deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.04) 30%,rgba(255,255,255,0) 46%,rgba(255,255,255,.12) 58%,rgba(255,255,255,.02) 72%,rgba(255,255,255,0) 100%),
+  linear-gradient(215deg,rgba(255,255,255,.1) 0%,rgba(255,255,255,0) 40%);
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),inset 0 0 12px rgba(255,255,255,.06);
+ pointer-events:none;
+}
 .small-label{font-size:9px;letter-spacing:2px;color:#b7a9e9;margin-bottom:15px}
 .continue-card h2{font-size:clamp(17px,2vw,23px);font-weight:400;margin:0 0 9px}
 .continue-card p{font-size:11px;color:#abb1c8;margin:0 0 19px}
@@ -251,16 +275,22 @@ h1{font-weight:400;font-size:clamp(22px,3vw,39px);letter-spacing:2px;margin:0 0 
 .cat-desc{font-size:9px;color:#828ba8;margin-top:6px}
 .content-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
 .content-card{min-width:0;cursor:pointer;animation:enter .4s both}
+/* CD 盒方向性描边：受光侧（上/左）亮白，背光侧（下/右）低透明度 */
 .cover{
- height:clamp(85px,12vw,145px);border-radius:13px;
+ height:clamp(85px,12vw,145px);
  display:flex;align-items:center;justify-content:center;
  position:relative;overflow:hidden;
  background:radial-gradient(circle at 50% 45%,#73719b66,transparent 55%),linear-gradient(140deg,#293959,#161b37);
- border:1px solid #d2d2ff19;transition:.3s;
+ border-top:1px solid rgba(255,255,255,.55);
+ border-left:1px solid rgba(255,255,255,.55);
+ border-right:1px solid rgba(255,255,255,.22);
+ border-bottom:1px solid rgba(255,255,255,.22);
+ box-shadow:0 4px 18px rgba(0,0,0,.4);
+ transition:.3s;
 }
 .cover:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,transparent 20%,#090d201c)}
 .cover span{font-size:30px;opacity:.85;transition:.3s}
-.content-card:hover .cover{transform:translateY(-3px);border-color:#cdbfff66}
+.content-card:hover .cover{transform:translateY(-3px)}
 .content-card:hover .cover span{transform:scale(1.13)}
 .content-card h3{font-size:11px;font-weight:400;margin:10px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .content-card p{font-size:9px;color:#858da8;margin:0}
@@ -270,29 +300,52 @@ h1{font-weight:400;font-size:clamp(22px,3vw,39px);letter-spacing:2px;margin:0 0 
 .page-heading{font-size:26px;font-weight:400;margin-bottom:8px}
 .page-desc{color:#8c94ae;font-size:11px;margin-bottom:25px}
 .back{border:0;background:none;color:#aaa0d4;font-size:11px;margin-bottom:23px;padding:0}
+/* 分类临时专辑播放 */
+.category-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.album-btn{
+ border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);
+ color:#ffffff;border-radius:30px;padding:9px 16px;font-size:12px;
+ transition:.25s;flex-shrink:0;
+}
+.album-btn:hover{background:rgba(255,255,255,.22)}
+.album-btn.playing{background:#ffffff;color:#25203f;border-color:#ffffff;box-shadow:0 0 14px rgba(255,255,255,.4)}
 .list-row{
- display:flex;align-items:center;gap:12px;
- padding:12px 3px;border-bottom:1px solid var(--line);
+ display:flex;align-items:center;gap:14px;
+ padding:15px 8px;border-bottom:1px solid var(--line);
+ border-radius:12px;
  transition:background .25s,opacity .25s;
  animation:enter .3s both;
 }
-.list-row:hover{background:#ffffff06}
+.list-row:hover{background:#ffffff08}
 .list-cover{
- width:49px;height:49px;flex-shrink:0;border-radius:10px;
+ width:72px;height:72px;flex-shrink:0;
  background:linear-gradient(140deg,#51547c,#1d2c4c);
- display:grid;place-items:center;font-size:20px;
+ display:grid;place-items:center;font-size:28px;
+ border-top:1px solid rgba(255,255,255,.5);
+ border-left:1px solid rgba(255,255,255,.5);
+ border-right:1px solid rgba(255,255,255,.2);
+ border-bottom:1px solid rgba(255,255,255,.2);
 }
+.list-cover svg{width:32%;height:32%;opacity:.9}
 .list-info{min-width:0;flex:1;cursor:pointer}
-.list-name{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.list-meta{font-size:9px;color:#838da8;margin-top:6px}
-.list-actions{display:flex;gap:7px;flex-shrink:0}
+.list-name{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list-meta{font-size:11.5px;color:#838da8;margin-top:8px}
+.list-actions{display:flex;gap:10px;flex-shrink:0}
 .action-btn{
- width:32px;height:32px;border-radius:50%;
- background:#ffffff08;border:1px solid var(--line);
- color:#c6b9eb;font-size:17px;
+ width:44px;height:44px;border-radius:50%;
+ background:#ffffff0d;border:1px solid var(--line);
+ color:#c6b9eb;font-size:21px;
  display:grid;place-items:center;
  transition:.25s;
 }
+/* 骨架屏 */
+.skel-line{
+ height:22px;border-radius:11px;margin:14px 0;
+ background:linear-gradient(90deg,#ffffff08,#ffffff18,#ffffff08);
+ background-size:200% 100%;
+ animation:skel 1.4s ease-in-out infinite;
+}
+@keyframes skel{from{background-position:180% 0}to{background-position:-80% 0}}
 .action-btn:hover{background:#b6a5ed30;transform:scale(1.12)}
 .action-btn.added{color:#9ed6be;border-color:#9ed6be55}
 .empty{text-align:center;color:#8991aa;font-size:11px;padding:40px 10px;line-height:2}
@@ -306,10 +359,15 @@ h1{font-weight:400;font-size:clamp(22px,3vw,39px);letter-spacing:2px;margin:0 0 
  box-shadow:0 10px 40px #0004;
 }
 .mini-cover{
- width:40px;height:40px;flex-shrink:0;border-radius:10px;
+ width:40px;height:40px;flex-shrink:0;
  display:grid;place-items:center;background:linear-gradient(140deg,#56527e,#202d4d);
  margin-right:12px;
+ border-top:1px solid rgba(255,255,255,.5);
+ border-left:1px solid rgba(255,255,255,.5);
+ border-right:1px solid rgba(255,255,255,.2);
+ border-bottom:1px solid rgba(255,255,255,.2);
 }
+.mini-cover svg{width:55%;height:55%;opacity:.9}
 .mini-info{min-width:0}
 .mini-title{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini-author{font-size:9px;color:#858da8;margin-top:5px}
@@ -334,17 +392,19 @@ h1{font-weight:400;font-size:clamp(22px,3vw,39px);letter-spacing:2px;margin:0 0 
  background:radial-gradient(circle at 40% 35%,#8580b5,#353a67 45%,#141c3b 75%);
  box-shadow:0 0 60px rgba(255,255,255,.2),0 0 0 20px rgba(255,255,255,.05);
  display:grid;place-items:center;font-size:52px;
- animation:breathe 7s ease-in-out infinite alternate;
+ /* CD 碟片缓慢旋转：40s/圈；加载态被 .loading 的 2.4s spin 覆盖 */
+ animation:spin 40s linear infinite;
 }
-.player-content h2{font-size:24px;font-weight:400;letter-spacing:2px}
-.player-content p{color:#9da3bd;font-size:11px}
+.player-art svg{width:34%;height:34%;opacity:.9}
+.player-content h2{font-size:24px;font-weight:400;letter-spacing:2px;color:#f5f5f7}
+.player-content p{color:#9ca1ab;font-size:11px}
 .player-bar{height:2px;background:#ffffff24;margin:30px 0 10px}
-.player-time{display:flex;justify-content:space-between;font-size:9px;color:#838ca8}
+.player-time{display:flex;justify-content:space-between;font-size:9px;color:#8a8f98}
 .player-buttons{display:flex;justify-content:center;align-items:center;gap:30px;margin-top:27px}
-.player-buttons button{border:0;background:none;color:#f4f2fb;font-size:20px}
+.player-buttons button{border:0;background:none;color:#f5f5f7;font-size:20px}
 .player-buttons .big{width:54px;height:54px;border-radius:50%;background:#ffffff;color:#25203b;box-shadow:0 0 18px rgba(255,255,255,.45)}
 .player-tools{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:30px}
-.player-tools button{border:1px solid #ffffff20;border-radius:30px;background:#ffffff09;padding:9px 14px;font-size:10px;color:#c5c2dc;transition:.25s}
+.player-tools button{border:1px solid #ffffff20;border-radius:30px;background:#ffffff09;padding:9px 14px;font-size:10px;color:#d9d9de;transition:.25s}
 .player-tools button:hover{background:#ffffff18;transform:translateY(-2px)}
 
 .modal{
@@ -396,64 +456,56 @@ h1{font-weight:400;font-size:clamp(22px,3vw,39px);letter-spacing:2px;margin:0 0 
 .timer-options button.selected{background:#b9a9e8;color:#211c35}
 .toast{
  position:fixed;bottom:100px;left:50%;transform:translate(-50%,15px);
- background:#242b4beF;border:1px solid var(--line);color:#eee9fc;
+ background:#242b4beF;border:1px solid rgba(255,255,255,.25);color:#f0f0f3;
  padding:10px 18px;border-radius:30px;font-size:10px;
  opacity:0;pointer-events:none;transition:.3s;z-index:60;white-space:nowrap;
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:650px){
- .sidebar{padding:20px 9px 25px}
- .brand{gap:5px}
- .brand-symbol{width:29px;height:29px;font-size:17px}
- .brand-name{font-size:9px;letter-spacing:.6px}
- .brand-sub{font-size:7px;margin:7px 0 25px 3px;letter-spacing:.3px}
- .nav-label{font-size:8px;letter-spacing:.5px;margin:19px 0 8px 4px}
- .nav-item{padding:10px 5px;gap:5px;font-size:10px;border-radius:8px}
- .nav-icon{width:15px;font-size:13px}
- .nav-bottom{margin-top:20px;padding-top:13px}
- .avatar{width:27px;height:27px;font-size:10px}
- .user-info{gap:5px}
- .user-name{font-size:9px}
- .user-caption{font-size:8px}
- main{padding:20px 12px 105px}
+ /* 保持左右布局：侧边导航常驻，加大触达与可读性 */
+ .sidebar{padding:22px 14px 30px}
+ .brand{gap:8px}
+ .brand-symbol{width:38px;height:38px;font-size:20px}
+ .brand-name{font-size:13px;letter-spacing:1px}
+ .brand-sub{font-size:9px;margin:9px 0 28px 3px;letter-spacing:.5px}
+ .nav-label{font-size:10px;letter-spacing:1.5px;margin:24px 0 10px 5px}
+ .nav-item{padding:14px 10px;gap:10px;font-size:14px;border-radius:12px}
+ .nav-icon{width:24px;font-size:18px}
+ .nav-bottom{margin-top:24px;padding-top:15px}
+ .avatar{width:34px;height:34px;font-size:13px}
+ .user-info{gap:8px}
+ .user-name{font-size:12px}
+ .user-caption{font-size:9.5px}
+ main{padding:22px 16px 110px}
  .topbar{margin-bottom:30px}
- .breadcrumb{font-size:9px}
- .top-actions{gap:5px}
- .icon-btn{width:30px;height:30px}
- .greeting{margin-bottom:23px}
- .eyebrow{font-size:8px;letter-spacing:1.5px}
- h1{font-size:21px;letter-spacing:0}
- .greeting p{font-size:10px}
+ .breadcrumb{font-size:11px}
+ .top-actions{gap:7px}
+ .icon-btn{width:38px;height:38px}
+ .greeting{margin-bottom:24px}
+ .eyebrow{font-size:9.5px;letter-spacing:2px}
+ h1{font-size:23px;letter-spacing:.5px}
+ .greeting p{font-size:12px}
  .continue-card{padding:18px 14px;min-height:155px;margin-bottom:29px}
  .continue-body{gap:14px;margin-top:11px}
- .continue-cover{width:84px;height:84px;font-size:26px;border-radius:12px}
+ .continue-cover{width:84px;height:84px;font-size:26px}
  .continue-card h2{font-size:17px}
  .continue-card p{font-size:9px}
  .primary-btn{padding:9px 13px;font-size:9px}
- .section-title{font-size:13px}
- .section-sub{font-size:9px}
- .category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:30px}
- .category{min-height:95px;padding:12px 9px}
- .cat-icon{font-size:17px;margin-bottom:8px}
- .cat-name{font-size:10px}
- .cat-desc{font-size:8px}
- .content-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- .cover{height:85px}
- .content-card h3{font-size:10px}
- .content-card p{font-size:8px}
+ .section-title{font-size:14px}
+ .section-sub{font-size:10px}
  .mini-player{left:calc(30% + 7px);right:7px;bottom:8px;padding:8px}
- .mini-cover{width:31px;height:31px;margin-right:7px;font-size:13px}
- .mini-title{font-size:9px}
- .mini-author{font-size:8px}
+ .mini-cover{width:36px;height:36px;margin-right:8px;font-size:14px}
+ .mini-title{font-size:10.5px}
+ .mini-author{font-size:9px}
  .mini-progress{display:none}
- .mini-controls{gap:5px}
- .mini-controls button{font-size:12px;padding:3px}
- .main-play{width:28px;height:28px}
- .list-row{gap:7px;padding:10px 1px}
- .list-cover{width:35px;height:35px;font-size:15px}
- .list-name{font-size:10px}
- .list-meta{font-size:8px}
- .action-btn{width:27px;height:27px;font-size:14px}
+ .mini-controls{gap:7px}
+ .mini-controls button{font-size:14px;padding:3px}
+ .main-play{width:32px;height:32px}
+ .list-row{gap:12px;padding:13px 6px}
+ .list-cover{width:56px;height:56px;font-size:23px}
+ .list-name{font-size:14px}
+ .list-meta{font-size:10.5px;margin-top:6px}
+ .action-btn{width:40px;height:40px;font-size:19px}
  .player-art{width:145px;height:145px;font-size:42px}
  .player-content h2{font-size:19px}
  .player-tools button{font-size:9px;padding:8px 10px}
@@ -472,13 +524,12 @@ h1{font-weight:400;font-size:clamp(22px,3vw,39px);letter-spacing:2px;margin:0 0 
 <aside class="sidebar">
  <div class="brand">
   <div class="brand-symbol">☾</div>
-  <div class="brand-name">NIGHT STUDIO</div>
+  <div class="brand-name">晚安夜曲</div>
  </div>
  <div class="brand-sub">A QUIET PLACE AT NIGHT</div>
 
  <div class="nav-label">DISCOVER</div>
  <div class="nav-item active" data-page="home"><span class="nav-icon">⌂</span>首页</div>
- <div class="nav-item" data-page="all"><span class="nav-icon">◉</span>全部内容</div>
 
  <div class="nav-label">COLLECTIONS</div>
  <div id="categoryNav"></div>
@@ -525,14 +576,16 @@ h1{font-weight:400;font-size:clamp(22px,3vw,39px);letter-spacing:2px;margin:0 0 
 
   <div class="section-head">
    <div><div class="section-title">今晚为你准备</div><div class="section-sub">一些值得慢慢聆听的内容</div></div>
-   <button class="more" onclick="showPage('all')">更多 →</button>
   </div>
   <div class="content-list" id="recommendList"></div>
  </section>
 
  <section class="view" id="categoryView">
   <button class="back" onclick="showPage('home')">← 返回首页</button>
-  <div class="page-heading" id="categoryTitle"></div>
+  <div class="category-head">
+   <div class="page-heading" id="categoryTitle"></div>
+   <button class="album-btn" id="albumBtn" onclick="playAlbum()">▶ 播放专辑</button>
+  </div>
   <div class="page-desc" id="categoryDesc"></div>
   <div id="categoryList"></div>
  </section>
@@ -576,6 +629,7 @@ h1{font-weight:400;font-size:clamp(22px,3vw,39px);letter-spacing:2px;margin:0 0 
 
 <div class="player-overlay" id="playerOverlay">
  <div class="player-bg" id="playerBg"></div>
+ <canvas class="player-waves" id="playerWaves"></canvas>
  <div class="ns-particles" id="nsParticles"></div>
  <button class="icon-btn player-close" onclick="closePlayer()">↓</button>
  <div class="player-content">
@@ -648,6 +702,7 @@ h1{font-weight:400;font-size:clamp(22px,3vw,39px);letter-spacing:2px;margin:0 0 
 =========================== */
 const API_BASE="https://api.peacelove.top";
 let categories=[],contents=[],ambience=[];
+let currentCategory="";
 let playlist=[],favorites=[],history=[];
 let current=null;
 let playing=false;
@@ -655,6 +710,32 @@ let timerId=null;
 let timerEnd=0;
 
 let catalogError="";
+/* 内容目录：sessionStorage 缓存（10 分钟），先渲染缓存再后台刷新，避免白屏等待 */
+const CATALOG_CACHE="ns_catalog_v2",CATALOG_TTL=10*60*1000;
+function applyCatalog(d){
+ catalogError="";
+ categories=(d.categories||[]).map(c=>({
+  id:c._id,name:c.name,icon:c.icon||"☾",desc:c.description||""
+ }));
+ const catIcon=id=>(categories.find(c=>c.id===id)||{}).icon||"☾";
+ contents=(d.contents||[]).map(c=>({
+  id:c._id,title:c.title,author:c.author||"夜曲",
+  category:c.categoryName||"未分类",icon:catIcon(c.categoryId),
+  desc:c.desc||c.textPreview||"",audioUrl:c.audioUrl||"",
+  textUrl:c.textUrl||"",coverUrl:c.coverUrl||"",duration:c.duration||""
+ }));
+ ambience=(d.ambience||[]).filter(a=>a.enabled!==false).map(a=>({
+  id:a._id,name:a.name,icon:a.icon||"♫",volume:35,enabled:false,
+  file:a.url||"",audio:null
+ }));
+}
+function readCatalogCache(){
+ try{
+  const c=JSON.parse(sessionStorage.getItem(CATALOG_CACHE)||"");
+  if(c&&Date.now()-c.t<CATALOG_TTL)return c.d;
+ }catch(e){}
+ return null;
+}
 async function loadCatalog(){
  try{
   const r=await fetch(API_BASE+"/sleep-manage",{
@@ -663,25 +744,10 @@ async function loadCatalog(){
   });
   const j=await r.json();
   if(!j.success)throw new Error(j.message||"加载失败");
-  const d=j.data||{};
-  catalogError="";
-  categories=(d.categories||[]).map(c=>({
-   id:c._id,name:c.name,icon:c.icon||"☾",desc:c.description||""
-  }));
-  const catIcon=id=>(categories.find(c=>c.id===id)||{}).icon||"☾";
-  contents=(d.contents||[]).map(c=>({
-   id:c._id,title:c.title,author:c.author||"夜曲",
-   category:c.categoryName||"未分类",icon:catIcon(c.categoryId),
-   desc:c.desc||c.textPreview||"",audioUrl:c.audioUrl||"",
-   textUrl:c.textUrl||"",coverUrl:c.coverUrl||"",duration:c.duration||""
-  }));
-  ambience=(d.ambience||[]).filter(a=>a.enabled!==false).map(a=>({
-   id:a._id,name:a.name,icon:a.icon||"♫",volume:35,enabled:false,
-   file:a.url||"",audio:null
-  }));
+  applyCatalog(j.data||{});
+  try{sessionStorage.setItem(CATALOG_CACHE,JSON.stringify({t:Date.now(),d:j.data||{}}))}catch(e){}
  }catch(e){
-  catalogError=e.message||"网络错误";
-  categories=[];contents=[];ambience=[];
+  if(!contents.length){catalogError=e.message||"网络错误";categories=[];contents=[];ambience=[]}
  }
 }
 
@@ -711,7 +777,7 @@ function makeStars(){
 /* 导航与分类 */
 function renderNavigation(){
  document.getElementById("categoryNav").innerHTML=categories.map(c=>
- `<div class="nav-item" data-category="${c.name}"><span class="nav-icon">${c.icon}</span>${c.name}</div>`
+ `<div class="nav-item" data-category="${c.name}"><span class="nav-icon">${SVG_DISC}</span>${c.name}</div>`
  ).join("");
  document.querySelectorAll("[data-category]").forEach(el=>{
   el.addEventListener("click",()=>showCategory(el.dataset.category));
@@ -748,10 +814,31 @@ function restoreLocal(){
  }catch(e){}
 }
 /* 封面：有图显示图，无图显示图标（图加载失败自动回退图标） */
+/* 白色线性图标 */
+const SVG_DISC='<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" fill="#ffffff"><path d="M960 917.376h-896a21.333333 21.333333 0 0 1-21.333333-21.333333v-768a21.333333 21.333333 0 0 1 21.333333-21.333334h896a21.333333 21.333333 0 0 1 21.333333 21.333334v768a21.333333 21.333333 0 0 1-21.333333 21.333333z m-874.666667-42.666667h853.333334v-725.333333H85.333333v725.333333z"/><path d="M576 832.042667c-176.469333 0-320-143.530667-320-320s143.530667-320 320-320 320 143.530667 320 320-143.530667 320-320 320z m0-597.333334c-152.917333 0-277.333333 124.416-277.333333 277.333334s124.416 277.333333 277.333333 277.333333 277.333333-124.416 277.333333-277.333333-124.416-277.333333-277.333333-277.333334z"/><path d="M576 746.709333a21.333333 21.333333 0 0 1 0-42.666666c105.856 0 192-86.144 192-192a21.333333 21.333333 0 0 1 42.666667 0c0 129.365333-105.301333 234.666667-234.666667 234.666666zM576 618.709333c-58.837333 0-106.666667-47.872-106.666667-106.666666s47.829333-106.666667 106.666667-106.666667 106.666667 47.872 106.666667 106.666667-47.829333 106.666667-106.666667 106.666666z m0-170.666666c-35.285333 0-64 28.714667-64 64s28.714667 64 64 64 64-28.714667 64-64-28.714667-64-64-64zM192 917.376a21.333333 21.333333 0 0 1-21.333333-21.333333v-768a21.333333 21.333333 0 0 1 42.666666 0v768a21.333333 21.333333 0 0 1-21.333333 21.333333z"/><path d="M576 533.376c-5.546667 0-11.093333-2.133333-14.976-6.4a21.333333 21.333333 0 0 1-0.384-29.866667c8.533333-8.106667 22.613333-8.106667 30.293333 0 4.309333 3.84 6.4 9.386667 6.4 14.933334 0 5.546667-2.133333 11.093333-6.4 14.933333a20.181333 20.181333 0 0 1-14.933333 6.4z"/></svg>';
+const SVG_NOTE='<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" fill="#ffffff"><path d="M891.1 492.4c-23.9-16.1 2.6-49.5-17.3-77.4-16.7-23.5-48.8-28-58.8-28.8-0.4 0-0.7-0.2-1.1-0.2-0.1 0-0.3 0.1-0.4 0.1-1.1-0.1-1.8-0.1-1.8-0.1l0.1 0.5c-6.2 1.2-11 7-11 14.4V608c-14.5-1.6-33.7 2.4-52.1 12.2-30.8 16.4-47.9 42.3-38.1 57.9 9.8 15.6 42.7 15 73.6-1.4 19.1-10.1 32.8-23.9 38.2-36.6 2.8-2.7 4.6-6.6 4.6-11.1V423.4c6.6 4.7 14.1 14.4 11 34.6-5.3 34.4 19.1 62.5 43.8 67.8 50.4 10.8 78.2-12.9 78.2-12.9s-45.1-4.4-68.9-20.5z m-229.8-45.9c0 164.9-133.7 298.7-298.6 298.7-165 0-298.7-133.7-298.7-298.7s133.7-298.7 298.7-298.7c164.9 0.1 298.6 133.8 298.6 298.7z m-298.6-59.7c-33 0-59.8 26.8-59.8 59.8s26.8 59.7 59.8 59.7 59.7-26.8 59.7-59.7c0-33.1-26.7-59.8-59.7-59.8zM198.9 595.4l-30.5 21.4c41.5 47.6 100.9 79.1 167.8 83.9v-37c-54.4-4.6-102.8-30-137.3-68.3z m342-302.6l30.3-21.2c-41.7-54.5-105.3-91-177.8-96.3v37c60 5.2 112.6 35.6 147.5 80.5z m-294 269l-22 15.5c28.6 30.2 67.6 50.6 111.4 55v-27.6c-34.8-4.2-66-19.4-89.4-42.9z m245.9-235.3l22.4-15.7c-29.1-36.9-72.4-62-121.7-67v27.7c40.1 4.8 75.1 25.1 99.3 55z m-38.9 27.2l20.3-14.2c-20-24.1-48.3-40.8-80.8-45.4V319c24.2 4.2 45.2 16.9 60.5 34.7zM287 533.7l-21 14.7c18.9 17.8 43.1 29.7 70.1 33.5v-24.8c-18.6-3.2-35.3-11.6-49.1-23.4z m136.9-161.4l13.1-8.8c-10.9-11.6-25.3-20-41.8-23.5v16c11 3 20.9 8.6 28.7 16.3z m-104.8 139l-14.5 10.1c9.3 6.9 19.9 12.1 31.6 14.7v-17.3c-6.1-1.8-11.9-4.3-17.1-7.5z m291.4 258.2c-16.1-10.9 1.8-33.4-11.7-52.3-11.3-15.9-33-18.9-39.7-19.5-0.2 0-0.5-0.2-0.7-0.2-0.1 0-0.2 0.1-0.3 0.1-0.8 0-1.2-0.1-1.2-0.1v0.3c-4.2 0.8-7.4 4.8-7.4 9.7v140c-9.8-1.1-22.7 1.6-35.2 8.3-20.8 11-32.4 28.6-25.7 39.1 6.6 10.6 28.9 10.1 49.7-1 12.9-6.8 22.2-16.1 25.8-24.7 1.9-1.8 3.1-4.5 3.1-7.5V722.8c4.5 3.2 9.5 9.7 7.4 23.4-3.6 23.2 12.9 42.2 29.6 45.8 34 7.3 52.9-8.7 52.9-8.7s-30.5-2.9-46.6-13.8z m207.6-565.1c-18.6-12.6 2.1-38.5-13.4-60.3-13-18.3-38-21.8-45.8-22.4-0.3 0-0.5-0.2-0.8-0.2-0.1 0-0.2 0.1-0.3 0.1-0.9 0-1.4-0.1-1.4-0.1l0.1 0.4c-4.8 0.9-8.5 5.4-8.5 11.2v161.4c-11.3-1.2-26.2 1.9-40.6 9.5-24 12.8-37.3 32.9-29.7 45.1 7.6 12.1 33.3 11.7 57.3-1.1 14.8-7.9 25.5-18.6 29.8-28.5 2.2-2.1 3.6-5.1 3.6-8.6V150.7c5.2 3.6 11 11.2 8.5 26.9-4.1 26.8 14.9 48.7 34.1 52.8 39.2 8.4 60.9-10.1 60.9-10.1s-35.2-3.3-53.8-15.9z"/></svg>';
+const SVG_ALBUM='<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" fill="#ffffff"><path d="M874.666667 341.333333c56.896 0 85.333333 28.437333 85.333333 85.333334v426.666666c0 56.896-28.437333 85.333333-85.333333 85.333334H149.333333c-56.896 0-85.333333-28.437333-85.333333-85.333334V426.666667c0-56.896 28.437333-85.333333 85.333333-85.333334z m-317.568 128.064L554.666667 469.333333l2.304 0.064a42.666667 42.666667 0 0 1 0.64 0.042667l-0.405334-0.042667h-0.234666a42.666667 42.666667 0 0 0-0.853334-0.042666L554.666667 469.333333a42.666667 42.666667 0 0 0-42.666667 42.666667v85.333333h-66.56c-28.373333 0-52.672 9.664-72.896 28.970667C351.744 646.186667 341.333333 670.293333 341.333333 698.666667v10.709333c0 28.373333 10.410667 52.48 31.210667 72.32C392.746667 801.024 417.066667 810.666667 445.44 810.666667h47.786667c28.373333 0 52.672-9.664 72.896-28.970667C586.922667 761.813333 597.333333 737.706667 597.333333 709.333333V564.053333l55.637334 11.114667a42.666667 42.666667 0 1 0 16.725333-83.669333l-106.666667-21.333334-1.002666-0.213333a34.346667 34.346667 0 0 0-1.621334-0.213333l-0.917333-0.128-2.154667-0.213334h-0.234666zM512 682.666667v26.666666a14.250667 14.250667 0 0 1-4.778667 10.624 19.456 19.456 0 0 1-13.994666 5.376h-47.786667a19.456 19.456 0 0 1-13.994667-5.376 14.250667 14.250667 0 0 1-4.778666-10.602666v-10.709334c0-4.032 1.6-7.552 4.778666-10.602666A19.456 19.456 0 0 1 445.44 682.666667H512z m341.333333-469.333334a42.666667 42.666667 0 0 1 0 85.333334H170.666667a42.666667 42.666667 0 0 1 0-85.333334h682.666666z m-149.333333-128a42.666667 42.666667 0 1 1 0 85.333334H320a42.666667 42.666667 0 0 1 0-85.333334h384z"/></svg>';
+const SVG_PLAYLIST='<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" fill="#ffffff"><path d="M885.333333 426.666667a10.666667 10.666667 0 0 0-10.666666-10.666667H149.333333a10.666667 10.666667 0 0 0-10.666666 10.666667v426.666666a10.666667 10.666667 0 0 0 10.666666 10.666667h725.333334a10.666667 10.666667 0 0 0 10.666666-10.666667V426.666667z m64 426.666666a74.666667 74.666667 0 0 1-74.666666 74.666667H149.333333A74.666667 74.666667 0 0 1 74.666667 853.333333V426.666667A74.666667 74.666667 0 0 1 149.333333 352h725.333334a74.666667 74.666667 0 0 1 74.666666 74.666667v426.666666zM853.333333 224a32 32 0 0 1 0 64H170.666667a32 32 0 0 1 0-64h682.666666zM704 96a32 32 0 0 1 0 64H320a32 32 0 0 1 0-64h384z"/><path d="M522.666667 640v-128a32 32 0 0 1 64 0v128a32 32 0 0 1-64 0z"/><path d="M352 709.354667v-10.709334c0-51.456 43.242667-90.645333 93.44-90.645333H554.666667a32 32 0 0 1 32 32v69.354667c0 51.456-43.242667 90.645333-93.44 90.645333h-47.786667c-50.197333 0-93.44-39.189333-93.44-90.645333z m64 0c0 13.333333 11.754667 26.645333 29.44 26.645333h47.786667c17.685333 0 29.44-13.312 29.44-26.645333V672h-77.226667c-17.685333 0-29.44 13.312-29.44 26.645333v10.709334zM523.306667 505.728a32 32 0 0 1 37.632-25.109333l106.666666 21.333333a32 32 0 0 1-12.544 62.762667l-106.666666-21.333334a32 32 0 0 1-25.109334-37.653333z"/></svg>';
+const SVG_HEART='<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" fill="#ffffff"><path d="M396.005 288.43c-56.195-57.392-143.478-56.372-198.572 3.448-57.716 62.667-57.716 165.429 0 228.096l256.373 278.365c32.514 35.303 83.874 35.303 116.388 0L826.386 520.17l3.359-3.754c54.563-62.981 53.411-163.094-3.178-224.538-56.112-60.926-145.734-60.926-201.846 0l-71.214 77.324c-22.55 24.483-60.464 24.483-83.013 0l-71.034-77.127-3.455-3.645z m-253.099-46.822c83.911-91.108 220.424-92.846 306.328-4.822l0.188 0.192 4.203 4.434L512 304.795l58.194-63.187c85.479-92.811 225.421-92.811 310.9 0 82.416 89.487 83.802 232.364 4.437 323.677l-0.176 0.201-4.08 4.561-256.554 278.562c-61.88 67.188-163.562 67.188-225.442 0L142.906 570.243c-83.875-91.07-83.875-237.564 0-328.635z"/></svg>';
+const SVG_HEADSET='<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" fill="#ffffff"><path d="M313.856 884.736H189.952c-22.016 0-40.448-17.92-40.448-40.448V599.04c0-22.016 17.92-40.448 40.448-40.448h123.904c22.016 0 40.448 17.92 40.448 40.448v245.248c0 22.528-17.92 40.448-40.448 40.448z m-111.616-52.224H302.08v-220.672H202.24v220.672zM822.272 884.736h-123.904c-22.016 0-40.448-17.92-40.448-40.448V599.04c0-22.016 17.92-40.448 40.448-40.448h123.904c22.016 0 40.448 17.92 40.448 40.448v245.248c0 22.528-17.92 40.448-40.448 40.448z m-111.616-52.224h99.84v-220.672h-99.84v220.672z"/><path d="M862.72 751.616h-52.224V497.152c0-167.424-136.192-304.128-304.128-304.128S202.24 329.728 202.24 497.152v254.464H150.016V497.152c0-196.608 159.744-356.352 356.352-356.352s356.352 159.744 356.352 356.352v254.464z"/></svg>';
+/* 页面导航图标：各页独立 */
+const NAV_ICONS={home:SVG_NOTE,playlist:SVG_PLAYLIST,favorites:SVG_HEART,history:SVG_HEADSET};
+document.querySelectorAll("[data-page]").forEach(el=>{
+ const ic=NAV_ICONS[el.dataset.page];
+ if(ic)el.querySelector(".nav-icon").innerHTML=ic;
+});
+/* 播放页关闭按钮 */
+const closeBtn=document.querySelector(".player-close");
+if(closeBtn)closeBtn.innerHTML=SVG_ALBUM;
+const SVG_RECORD='<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" fill="#ffffff"><path d="M874.011376 149.935899A509.080657 509.080657 0 0 0 511.844895 0.001536a509.029467 509.029467 0 0 0-362.064101 149.934363c-199.690663 199.639473-199.690663 524.488729 0 724.077012A509.029467 509.029467 0 0 0 511.896085 1023.947275a509.080657 509.080657 0 0 0 362.16648-149.934364c199.690663-199.588284 199.690663-524.437539 0-724.077012zM524.181591 336.061316l96.134085 364.316443c3.378514 7.8832 5.630857 16.124727 6.50108 24.673392 7.934389 68.082179-63.475115 132.376328-159.302061 143.433283-95.826947 11.108145-179.880284-35.218451-187.814674-103.249441-7.8832-68.082179 63.475115-132.376328 159.302062-143.433283a228.254464 228.254464 0 0 1 94.0865 8.446286L442.687734 288.3526a34.245848 34.245848 0 0 1-0.819033-13.05335l-0.307138-0.204758s0.665465-4.146358 3.992789-10.289111a19.042534 19.042534 0 0 1 1.586878-2.764239c10.749818-18.069932 42.231427-49.295593 132.478707-55.796674 144.917782-7.473683 159.865147-52.418159 159.865148-52.418159 40.951687 211.87379-175.017271 188.428949-215.303494 182.235007z"/></svg>';
+/* 无封面回退图标统一使用唱片符号 */
+const miniCover0=document.getElementById("miniCover");
+if(miniCover0)miniCover0.innerHTML='<span>'+SVG_RECORD+'</span>';
+const contCover0=document.getElementById("contCover");
+if(contCover0)contCover0.innerHTML='<span>'+SVG_RECORD+'</span>';
 function coverHTML(item){
- const icon=item&&item.icon?item.icon:"☾";
- if(item&&item.coverUrl)return `<img src="${item.coverUrl}" alt="" referrerpolicy="no-referrer" onerror="this.remove()"><span>${icon}</span>`;
- return `<span>${icon}</span>`;
+ if(item&&item.coverUrl)return `<img src="${item.coverUrl}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`;
+ return `<span>${SVG_RECORD}</span>`;
 }
 
 /* 列表及加入/移除 */
@@ -832,6 +919,7 @@ function showPage(page){
  window.scrollTo({top:0,behavior:"smooth"});
 }
 function showCategory(name){
+ currentCategory=name;
  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
  document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
  document.getElementById("categoryView").classList.add("active");
@@ -842,6 +930,7 @@ function showCategory(name){
  const cat=categories.find(c=>c.name===name);
  document.getElementById("categoryDesc").textContent=cat?.desc||"探索更多声音内容";
  renderRows(contents.filter(c=>c.category===name),"categoryList");
+ markAlbumBtn();
  window.scrollTo({top:0,behavior:"smooth"});
 }
 document.querySelectorAll("[data-page]").forEach(el=>el.addEventListener("click",()=>showPage(el.dataset.page)));
@@ -889,16 +978,18 @@ function renderHomeHero(){
   b.style.display="";
   b.onclick=()=>playItem(c);
  }else{
-  document.getElementById("contCover").innerHTML='<span>☾</span>';
+  document.getElementById("contCover").innerHTML='<span>'+SVG_RECORD+'</span>';
   t.textContent="今晚的旅程还没有开始";
   p.textContent="发布内容后，这里会为你准备第一批声音";
   b.style.display="none";
  }
 }
 function playItemById(id){const item=contents.find(x=>x.id===id);if(item)playItem(item)}
-function playItem(item){
+function playItem(item,fromAlbum){
  if(!item)return;
  current=item;
+ /* 单曲播放脱离专辑模式（专辑内部切歌/上一首/下一首除外） */
+ if(!fromAlbum&&albumQueue.length)clearAlbum();
  document.getElementById("miniCover").innerHTML=coverHTML(item);
  document.getElementById("playerArt").innerHTML=coverHTML(item);
  const pbg=document.getElementById("playerBg");
@@ -928,6 +1019,91 @@ function playItem(item){
   setAudioStatus("该内容暂无音频，敬请期待");
  }
 }
+/* 详情页声浪：AnalyserNode 读频谱驱动波浪；快攻慢放+瞬态增强，让紧凑鼓点立刻弹起 */
+let actx=null,waveEnergy=0,waveSlow=0,waveData=null;
+function attachAnalyser(aud){
+ try{
+  if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();
+  if(actx.state==="suspended")actx.resume().catch(()=>{});
+  const src=actx.createMediaElementSource(aud);
+  const an=actx.createAnalyser();
+  an.fftSize=256;
+  an.smoothingTimeConstant=.55;
+  src.connect(an);
+  an.connect(actx.destination);
+  return an;
+ }catch(e){return null}
+}
+function drawWaves(){
+ requestAnimationFrame(drawWaves);
+ const cv=document.getElementById("playerWaves");
+ if(!cv)return;
+ const overlay=document.getElementById("playerOverlay");
+ if(!overlay.classList.contains("open"))return;
+ /* 尺寸取 overlay 实际渲染区域，与 canvas 属性解耦，避免反馈膨胀 */
+ const rect=overlay.getBoundingClientRect();
+ const titleRect=document.getElementById("playerTitle").getBoundingClientRect();
+ const W=Math.round(rect.width),H=Math.round(rect.height);
+ if(!W||!H||W>4096||H>4096)return;
+ const dpr=Math.min(2,window.devicePixelRatio||1);
+ if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+ const ctx=cv.getContext("2d");
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.clearRect(0,0,W,H);
+ /* 波浪基线 = 歌曲标题水平中线 */
+ const base=titleRect.height?titleRect.top-rect.top+titleRect.height/2:H*.72;
+ /* 目标能量：宽频段(1~48bin)瞬时能量 + 瞬态增强；快攻慢放贴合节奏 */
+ let target=0;
+ const an=audioMode==="audio"&&audio&&audio.analyser;
+ if(an&&playing&&!audio.paused){
+  if(!waveData||waveData.length!==an.frequencyBinCount)waveData=new Uint8Array(an.frequencyBinCount);
+  an.getByteFrequencyData(waveData);
+  let sum=0;
+  for(let i=1;i<48;i++)sum+=waveData[i];
+  target=Math.min(1,(sum/47)/200);
+  /* 瞬态（鼓点/打击）：显著高于慢均值时增强 */
+  if(target>waveSlow*1.22)target=Math.min(1,target*1.4);
+  waveSlow+=(target-waveSlow)*.04;
+ }else if(playing){
+  const t=Date.now();
+  target=.3+.14*Math.sin(t/900)+.08*Math.sin(t/337);
+ }
+ /* 上升快(0.42)瞬间弹起、下降慢(0.09)缓缓回落 */
+ waveEnergy+=(target-waveEnergy)*(target>waveEnergy?.42:.09);
+ const t=Date.now()/1000,amp=10+waveEnergy*60;
+ const layers=[
+  {y:base,alpha:.10,mult:1.05,sp:.55,f:.012,fill:1},
+  {y:base+20,alpha:.07,mult:.72,sp:-.4,f:.009,fill:1},
+  {y:base-20,alpha:0,mult:1.3,sp:.85,f:.016,fill:0}
+ ];
+ layers.forEach(L=>{
+  ctx.beginPath();
+  ctx.moveTo(-12,H+12);
+  for(let x=-12;x<=W+12;x+=8){
+   const y=L.y
+    +Math.sin(x*L.f+t*L.sp)*amp*L.mult
+    +Math.sin(x*L.f*2.7-t*L.sp*1.6)*amp*.45*L.mult
+    +Math.sin(x*.003+t*.25)*6;
+   ctx.lineTo(x,y);
+  }
+  ctx.lineTo(W+12,H+12);
+  ctx.closePath();
+  if(L.fill){
+   /* 垂直渐变：波峰处透明度最高，向下渐隐至 0% */
+   const grad=ctx.createLinearGradient(0,L.y-amp*L.mult-30,0,H);
+   grad.addColorStop(0,"rgba(255,255,255,"+L.alpha+")");
+   grad.addColorStop(1,"rgba(255,255,255,0)");
+   ctx.fillStyle=grad;
+   ctx.fill();
+  }else{
+   ctx.strokeStyle="rgba(255,255,255,.24)";
+   ctx.lineWidth=1;
+   ctx.stroke();
+  }
+ });
+}
+requestAnimationFrame(drawWaves);
+
 function startAudio(item){
  destroyAudio();
  audioMode="audio";
@@ -936,7 +1112,10 @@ function startAudio(item){
  document.getElementById("playerArt").classList.add("loading");
  audio=new Audio();
  audio.preload="auto";
+ /* 声浪：R2 全域 ACAO:*，crossOrigin 后可接入 AnalyserNode 读频谱 */
+ audio.crossOrigin="anonymous";
  audio.src=item.audioUrl;
+ audio.analyser=attachAnalyser(audio);
  // 大陆访问 R2 可能慢：20s 仍无法播放则提示重试
  loadTimer=setTimeout(()=>{
   if(audioMode==="audio"&&audio&&audio.paused&&!audio.duration){
@@ -1086,12 +1265,46 @@ function togglePlay(){
   showToast(current&&current.textUrl?"这是一篇文字内容":(current&&current.audioUrl?"":"该内容暂无音频"));
  }
 }
+/* 分类临时专辑队列：仅会话内有效，与收藏播放列表完全隔离 */
+let albumQueue=[],albumName="";
+function playAlbum(){
+ if(!currentCategory)return;
+ const tracks=contents.filter(c=>c.category===currentCategory);
+ if(!tracks.length){showToast("该分类还没有可播放的内容");return}
+ albumQueue=tracks.slice();
+ albumName=currentCategory;
+ showToast("已切换到「"+albumName+"」· 共 "+tracks.length+" 首");
+ playItem(tracks[0],true);
+ markAlbumBtn();
+}
+function clearAlbum(){
+ albumQueue=[];albumName="";
+ markAlbumBtn();
+}
+function markAlbumBtn(){
+ const b=document.getElementById("albumBtn");
+ if(!b)return;
+ /* 只有「正在播放的专辑」对应的分类页才显示播放中，其他分类页显示可点击的播放专辑 */
+ const on=!!albumQueue.length&&!!current&&albumName===currentCategory&&current.category===albumName;
+ b.classList.toggle("playing",on);
+ b.textContent=on?"♪ 专辑播放中":"▶ 播放专辑";
+}
 function nextTrack(){
+ if(albumQueue.length){
+  const i=albumQueue.findIndex(c=>c.id===current?.id);
+  playItem(albumQueue[(i+1+albumQueue.length)%albumQueue.length],true);
+  return;
+ }
  if(!contents.length)return;
  const i=contents.findIndex(c=>c.id===current?.id);
  playItem(contents[(i+1+contents.length)%contents.length]);
 }
 function previousTrack(){
+ if(albumQueue.length){
+  const i=albumQueue.findIndex(c=>c.id===current?.id);
+  playItem(albumQueue[(i-1+albumQueue.length)%albumQueue.length],true);
+  return;
+ }
  if(!contents.length)return;
  const i=contents.findIndex(c=>c.id===current?.id);
  playItem(contents[(i-1+contents.length)%contents.length]);
@@ -1202,20 +1415,36 @@ function showToast(msg){
  toastTimer=setTimeout(()=>el.classList.remove("show"),1800);
 }
 
-/* 初始化 */
+/* 禁止手势缩放：双指捏合（iOS Safari 忽略 user-scalable=no，需事件拦截）+ 双击缩放 */
+document.addEventListener("gesturestart",e=>e.preventDefault());
+document.addEventListener("gesturechange",e=>e.preventDefault());
+document.addEventListener("dblclick",e=>e.preventDefault(),{passive:false});
+
+/* 初始化：先渲染星空与骨架，缓存/网络数据到达后再填充，首屏不等待接口 */
 (async function init(){
  makeStars();
- renderAmbience();
- await loadCatalog();
+ const cached=readCatalogCache();
+ if(cached){
+  applyCatalog(cached);
+  renderAll();
+ }else{
+  renderSkeleton();
+  loadCatalog().then(renderAll);
+ }
+ updatePlayButtons();
+})();
+function renderAll(){
  restoreLocal();
  renderNavigation();
- renderCards(contents.slice(0,3),"recommendList");
  renderRows(playlist,"modalPlaylist","remove");
  renderAmbience();
  renderHomeHero();
- updatePlayButtons();
- if(catalogError)showToast("内容加载失败，请刷新重试");
-})();
+ renderCards(contents.slice(0,3),"recommendList");
+}
+function renderSkeleton(){
+ const rl=document.getElementById("recommendList");
+ if(rl)rl.innerHTML='<div class="skel-line" style="width:88%"></div><div class="skel-line" style="width:76%"></div><div class="skel-line" style="width:82%"></div><div class="skel-line" style="width:64%"></div>';
+}
 </script>
 </body>
 </html>
