@@ -105,6 +105,13 @@
       icon: 'moon',
       href: 'sleep-admin.html',
       description: '夜曲助眠内容分类、内容、环境音与素材管理'
+    },
+    {
+      id: 'useai-admin',
+      name: 'AI口令库',
+      icon: 'chat',
+      href: 'useai-admin.html',
+      description: 'AI 口令分类与口令内容管理（生图口令 / 对话指令）'
     }
   ];
 

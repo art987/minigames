@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>AI 口令助手</title>
+<style>
+:root{
+  /* 马卡龙渐变色系（高饱和炫彩版） */
+  --grad: linear-gradient(120deg, #ff3931 0%, #c30404 52%, #af0000 100%);
+  --grad-soft:linear-gradient(120deg,rgba(143,122,230,.18),rgba(232,115,180,.18));
+  --blue: #ca0000;
+  --blue-light:#ece5fb;
+  --blue-line:#d6c9f5;
+  --ink:#3a3550;
+  --muted:#9a94ad;
+  --line:#f0ecf5;
+  --bg:#fbfaff;
+  --star:#f7b500;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  color: #000;
+  font-size:14px;
+  background:
+    radial-gradient(1100px 560px at 0% 0%,#ffd9ec 0%,transparent 58%),
+    radial-gradient(900px 520px at 100% 0%,#d9e6ff 0%,transparent 58%),
+    radial-gradient(1000px 560px at 50% 100%,#ccf4e4 0%,transparent 60%),
+    #fcfbff;
+  background-attachment:fixed;
+}
+button,input,textarea{font:inherit}
+button{cursor:pointer;color:inherit}
+.app{
+  display:grid;
+  grid-template-columns:30% 70%;
+  min-height:100vh;
+  max-width:1200px;margin:0 auto;
+  background:rgba(255,255,255,.68);
+  backdrop-filter:blur(10px);
+  box-shadow:0 0 70px rgba(160,130,220,.18);
+}
+
+/* ===== 左侧 30% ===== */
+.sidebar{
+  position:sticky;top:0;height:100vh;overflow-y:auto;
+  border-right:1px solid var(--line);
+  padding:24px 18px 30px;
+  background:rgba(253,251,255,.55);
+  scrollbar-width:thin;
+}
+.brand{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;letter-spacing:-.5px;margin-bottom:20px}
+.brand-icon{
+  width:32px;height:32px;flex-shrink:0;border-radius:10px;display:grid;place-items:center;
+  color:white;background:var(--grad);font-size:14px;font-weight:800;
+  box-shadow:0 4px 14px rgba(150,110,210,.45);
+}
+.modebar{
+  position:sticky;top:0;z-index:5;
+  display:flex;gap:10px;
+  margin:-26px -30px 16px;padding:14px 30px 12px;
+  background:linear-gradient(180deg,rgba(253,251,255,.96),rgba(253,251,255,.78));
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.mode-btn{
+  border: 1px solid #eabbbb;
+  background:rgba(255,255,255,.9);
+  padding:10px 18px;
+  border-radius:12px;
+  color: #af0000;
+  font-weight:600;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  justify-content:space-between;
+  font-size:13.5px;
+  transition:.2s;
+}
+.mode-btn:hover{border-color:#c9b8ee;color:#6f57c9;box-shadow:0 3px 10px rgba(150,110,210,.15)}
+.mode-btn .n{display: none;font-size:11px;font-weight:600;color:#8f7ae6;background:#ece5fb;border-radius:20px;padding:2px 9px}
+.mode-btn.active{
+  color:white;
+  background: #000;
+  border-color:transparent;
+  box-shadow:0 5px 16px rgba(150,110,210,.42);
+}
+.mode-btn.active .n{color:white;background:rgba(255,255,255,.3)}
+.side-label{font-size:11px;color:#a49dc0;padding:0 6px 10px;letter-spacing:1px}
+.category{
+  width:100%;
+  border:0;
+  background:transparent;
+  color: #383838;
+  text-align:left;
+  padding:11px 12px;
+  border-radius:10px;
+  margin-bottom:2px;
+  font-size:13.5px;
+}
+.category:hover{background:rgba(176,161,230,.09);color:#7d6fc0}
+.category.active{
+  /* background:var(--grad-soft); */
+  color: #c80c0c;
+  font-weight: bold;
+  /* box-shadow:inset 0 0 0 1px rgba(143,122,230,.3); */
+}
+.category .star-dot{color:var(--star)}
+
+/* ===== 右侧 70% ===== */
+.main{min-width:0;padding:26px 30px 70px}
+.main-head{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:6px}
+h1{
+  font-size:21px;
+  margin:0 0 6px;
+  /* letter-spacing:-.5px; */
+  /* -webkit-background-clip:text; */
+  background-clip:text;
+  color: #000000;
+  display: none;
+}
+.sub{color:var(--muted);font-size:12px;display: none;}
+.search-wrap{position:relative;width:250px;flex-shrink:0}
+.search-wrap input{
+  width:100%;height:38px;border:1px solid var(--line);border-radius:10px;
+  padding:0 12px 0 34px;outline:none;background:rgba(255,255,255,.8);transition:.2s;
+}
+.search-wrap input:focus{border-color:#cfc3f0;background:white;box-shadow:0 0 0 3px rgba(176,161,230,.12)}
+.search-icon{position:absolute;left:11px;top:9px;color:#a49dc0;font-size:15px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;color:#a49dc0;font-size:12px;display: none;margin:16px 0 10px}
+.prompt-list{display:flex;flex-direction:column;gap:10px}
+.prompt{
+  border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.9);
+  overflow:hidden;transition:border-color .18s,box-shadow .25s,transform .25s;
+  box-shadow:0 2px 12px rgba(150,120,210,.1);
+}
+.prompt:hover{box-shadow:0 6px 22px rgba(150,120,210,.2);transform:translateY(-1px)}
+.prompt.open{border-color:#d6c9f5;box-shadow:0 8px 28px rgba(150,120,210,.22)}
+.prompt-head{padding:14px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none}
+.prompt-head:hover{background:rgba(176,161,230,.06)}
+.prompt-number{
+  width:27px;height:27px;border-radius:9px;background:#f3effb;color:#a49dc0;
+  display:grid;place-items:center;flex-shrink:0;font-size:11px;font-weight:600;
+}
+.prompt.open .prompt-number{color:var(--blue);background:var(--blue-light)}
+.prompt-info{flex:1;min-width:0}
+.prompt-title{font-weight:600;font-size:14px;margin-bottom:4px;display:flex;align-items:center;gap:7px}
+.filled-tag{
+  font-size:10px;font-weight:600;color:#1fa67f;background:#d2f3e8;
+  border-radius:20px;padding:2px 8px;flex-shrink:0;
+}
+.prompt-desc{color:#a49dc0;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.star-btn{
+  border:0;background:transparent;font-size:17px;color:#d3cbe4;padding:4px;flex-shrink:0;
+  transition:transform .15s;
+}
+.star-btn:hover{transform:scale(1.15)}
+.star-btn.on{color:var(--star)}
+.expand-icon{color:#c5bcd9;font-size:17px;transition:transform .2s;flex-shrink:0}
+.prompt.open .expand-icon{transform:rotate(180deg)}
+/* 展开区：grid 0fr→1fr 高度过渡，收起/展开都有平滑动画 */
+.expanded{
+  display:grid;grid-template-rows:0fr;
+  transition:grid-template-rows .5s cubic-bezier(.45,0,.2,1);
+}
+.expanded-inner{
+  overflow:hidden;
+  min-height:0;
+  opacity:0;
+  transition:opacity .4s ease .1s, padding .5s cubic-bezier(.45,0,.2,1);
+  padding: 0 10px;
+}
+.prompt.open .expanded{grid-template-rows:1fr}
+.prompt.open .expanded-inner{
+  opacity:1;
+  /* padding-top:16px; */
+  padding-bottom:18px;
+}
+.expanded-inner:before{
+  content:"";display:block;height:1px;background:var(--line);
+  margin:0 -18px 16px;
+}
+.full-prompt{
+  line-height:2;
+  font-size:14px;
+  color: #fbfbfb;
+  background: #161616;
+  line-height: 2;
+  border:1px solid #f0ebf7;
+  border-radius:11px;
+  padding:14px 16px;
+  white-space:pre-wrap;
+  word-break:break-word;
+}
+.variable{
+  display:inline;
+  border:0;
+  border-radius:6px;
+  padding: 0px 4px;
+  margin: 3px 6px;
+  background: #ea010105;
+  color: #ff2525;
+  border: 1px solid #78787882;
+  font-weight:600;
+  cursor:pointer;
+  line-height: 1.8;
+}
+.variable:hover{background:#e6dcf8}
+.variable.filled{background:#d2f3e8;color:#1fa67f}
+.variable.filled:hover{background:#bfeedd}
+.prompt-actions{display:flex;align-items:center;gap:9px;margin-top:14px;flex-wrap:wrap}
+.action-btn{
+  border:1px solid #e6def4;
+  background:rgba(255,255,255,.9);
+  color: #272727;
+  padding:9px 15px;
+  border-radius:9px;
+  font-size:12px;
+  font-weight:500;
+  transition:.15s;
+}
+.action-btn:hover{background:#ece5fb}
+.action-btn.primary{
+  background:var(--grad);border-color:transparent;color:white;
+  box-shadow:0 4px 14px rgba(150,110,210,.42);
+}
+.action-btn.primary:hover{filter:brightness(1.08)}
+.empty{display:none;text-align:center;padding:60px 20px;color:#a49dc0}
+.empty strong{display:block;color:#7d768f;font-size:15px;margin-bottom:8px}
+
+/* ===== 弹窗 ===== */
+.overlay{
+  display:none;position:fixed;inset:0;z-index:20;background:rgba(58,53,80,.32);
+  align-items:center;justify-content:center;padding:20px;
+}
+.overlay.show{display:flex}
+.dialog{
+  width:100%;
+  max-width:430px;
+  background:white;
+  border: 2px solid #000000c9;
+  border-radius:17px;
+  padding:22px;
+  box-shadow:0 18px 60px rgba(160,140,200,.25);
+  animation:appear .18s ease;
+}
+@keyframes appear{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.dialog-title{font-size:16px;font-weight:700;margin-bottom:6px}
+.dialog-desc{color:#a49dc0;font-size:12px;margin-bottom:14px}
+.dialog-textarea{
+  width:100%;border:1px solid #eae5f2;border-radius:10px;padding:12px;outline:none;
+  resize:vertical;color:var(--ink);min-height:100px;line-height:1.7;background:#faf8fd;
+}
+.dialog-textarea:focus{border-color:#cfc3f0;background:white}
+.recent-label{font-size:11px;color:#a49dc0;margin:12px 0 7px}
+.recent-list{display:flex;flex-wrap:wrap;gap:7px}
+.recent-chip{
+  border:1px solid #eae5f2;
+  background:#faf8fd;
+  color: #0b0b0b;
+  padding:7px 13px;
+  border-radius:20px;
+  font-size:12.5px;
+  letter-spacing: 1px;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  transition:.12s;
+}
+.recent-chip:hover{border-color:#c3b5ec;color: #c80000;background:var(--blue-light)}
+.recent-chip.active{border-color:#a99ae0;color:#7d6fc0;background:var(--blue-light);font-weight:600}
+.opt-label{font-size:11px;color:#a49dc0;margin:0 0 8px}
+.swatch-grid{display:grid;grid-template-columns:repeat(auto-fill,34px);gap:9px;margin-bottom:12px}
+.swatch{
+  width:34px;height:34px;border-radius:50%;border:2px solid rgba(0,0,0,.06);
+  cursor:pointer;transition:.12s;padding:0;
+}
+.swatch:hover{transform:scale(1.12)}
+.swatch.active{
+  border-color:white;transform:scale(1.14);
+  box-shadow:0 0 0 2px #a99ae0;
+}
+.dialog-footer{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+
+/* ===== Toast ===== */
+.toast{
+  position:fixed;z-index:50;left:50%;bottom:35px;transform:translate(-50%,15px);
+  background:#3a3550;color:white;padding:11px 19px;border-radius:10px;font-size:13px;
+  opacity:0;pointer-events:none;transition:.2s;max-width:86vw;text-align:center;
+  box-shadow:0 8px 24px rgba(58,53,80,.3);
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ===== 移动端仅微调字号，保持 30/70 布局与居中弹窗 ===== */
+@media(max-width:720px){
+  .sidebar{padding:16px 10px 30px}
+  .brand{font-size:15px;margin-bottom:14px}
+  .category{padding: 16px 8px;font-size: 15px;}
+  .modebar{margin:-16px -12px 12px;padding:10px 12px}
+  .mode-btn{padding: 11px 18px;font-size:12px}
+  .main{padding:16px 12px 50px}
+  h1{font-size:17px}
+  .search-wrap{width:100%;margin-top:10px}
+  .main-head{display:block}
+  .prompt-head{padding:11px 9px;gap:8px}
+  .prompt-title{font-size: 14.5px;}
+  .prompt-desc{font-size:11px;display: none;}
+  .full-prompt{padding:11px;font-size:12.5px}
+  .action-btn{padding:8px 11px}
+  .dialog{width:92%}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- 左侧 30%：模式 + 分类 -->
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-icon">AI</div>AI 口令助手</div>
+
+    <div class="side-label">口令分类</div>
+    <div id="categories"></div>
+  </aside>
+
+  <!-- 右侧 70%：模式切换固定顶部 + 内容 -->
+  <main class="main">
+    <div class="modebar">
+      <button class="mode-btn active" data-mode="image">🖼 生图口令 <span class="n" id="nImage"></span></button>
+      <button class="mode-btn" data-mode="chat">💬 对话指令 <span class="n" id="nChat"></span></button>
+    </div>
+
+    <div class="main-head">
+      <div>
+        <h1 id="categoryTitle">全部口令</h1>
+        <div class="sub" id="categorySub">挑选口令，点击占位符填写内容，即可复制使用</div>
+      </div>
+      <div class="search-wrap">
+        <span class="search-icon">⌕</span>
+        <input id="search" type="search" placeholder="搜索口令关键词...">
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <span id="count">0 条口令</span>
+      <span id="tipText">点击卡片查看完整内容</span>
+    </div>
+
+    <div class="prompt-list" id="promptList"></div>
+    <div class="empty" id="empty">
+      <strong>没有找到相关口令</strong>
+      换个关键词试试看
+    </div>
+  </main>
+</div>
+
+<div class="overlay" id="editorOverlay">
+  <div class="dialog">
+    <div class="dialog-title" id="editorTitle">填写内容</div>
+    <div class="dialog-desc" id="editorDesc">点选下面的选项，或自己输入</div>
+    <textarea class="dialog-textarea" id="customValue" rows="3"></textarea>
+    <div id="optWrap" style="display:none">
+      <div class="opt-label" id="optLabel"></div>
+      <div id="optList"></div>
+    </div>
+    <div id="recentWrap" style="display:none">
+      <div class="recent-label">最近用过</div>
+      <div class="recent-list" id="recentList"></div>
+    </div>
+    <div class="dialog-footer">
+      <button class="action-btn" id="clearEdit">清空</button>
+      <button class="action-btn" id="cancelEdit">取消</button>
+      <button class="action-btn primary" id="saveEdit">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">复制成功</div>
+
+<script>
+/* 数据来源：云端数据库（通过 useai-manage 云函数读取，sam 管理后台可维护） */
+const API_BASE = 'https://api.peacelove.top';
+let data = { image: [], chat: [] };
+
+/* ===== 本地存储 ===== */
+const store = {
+  get(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+    catch (e) { return fallback; }
+  },
+  set(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+};
+let values = store.get("useai_values", {});   // { "mode|id": { 变量名: 填写值 } }
+let favs = store.get("useai_favs", []);       // ["mode|id", ...]
+
+const pk = (mode, id) => mode + "|" + id;
+const $ = s => document.querySelector(s);
+
+let mode = "image";
+let active = data.image[0] ? data.image[0].id : null;   // 默认选中第一个分类（头像）
+let editing = null;
+let toastTimer = null;
+let openKey = null;   // 当前展开的口令 key（永远只有一个展开，默认第一个）
+
+/* ===== 占位符解析 ===== */
+function parsePrompt(text) {
+  const parts = [];
+  const regex = /【([^】]+)】/g;
+  let last = 0, match;
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > last) parts.push({ type: "text", value: text.slice(last, match.index) });
+    parts.push({ type: "variable", name: match[1], raw: match[0] });
+    last = regex.lastIndex;
+  }
+  if (last < text.length) parts.push({ type: "text", value: text.slice(last) });
+  return parts;
+}
+
+function escapeHTML(str) {
+  return String(str).replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[ch]));
+}
+
+function getValues(prompt) {
+  return values[pk(mode, prompt.id)] || {};
+}
+
+/* 组装最终口令：已填写的替换，未填写的保留【占位符】 */
+function buildText(prompt) {
+  const vals = getValues(prompt);
+  return parsePrompt(prompt.text)
+    .map(p => p.type === "text" ? p.value : (vals[p.name] || `【${p.name}】`))
+    .join("");
+}
+
+function filledCount(prompt) {
+  const vals = getValues(prompt);
+  return parsePrompt(prompt.text).filter(p => p.type === "variable" && vals[p.name]).length;
+}
+
+function totalCount(prompt) {
+  return parsePrompt(prompt.text).filter(p => p.type === "variable").length;
+}
+
+function renderPrompt(prompt) {
+  const vals = getValues(prompt);
+  return parsePrompt(prompt.text).map(part => {
+    if (part.type === "text") return escapeHTML(part.value);
+    const filled = !!vals[part.name];
+    const display = filled ? vals[part.name] : part.name;
+    return `<button class="variable ${filled ? "filled" : ""}"
+      data-variable="${escapeHTML(part.name)}"
+      title="${filled ? "点击修改" : "点击填写"}">${filled ? escapeHTML(display) : "【" + escapeHTML(part.name) + "】"}</button>`;
+  }).join("");
+}
+
+/* ===== 分类 ===== */
+function allCategories() {
+  return data[mode].map(c => ({ id: c.id, name: c.name, n: c.items.length }));
+}
+
+function catList() {
+  return [
+    { id: "__fav", name: "收藏", n: favs.filter(f => f.startsWith(mode + "|")).length, star: true },
+    ...allCategories()
+  ];
+}
+
+function renderCategories() {
+  const cats = catList();
+  $("#categories").innerHTML = cats.map(cat => `
+    <button class="category ${cat.id === active ? "active" : ""}" data-category="${cat.id}">
+      <span>${cat.star ? '<span class="star-dot">★</span> ' : ""}${escapeHTML(cat.name)}</span>
+    </button>`).join("");
+
+  document.querySelectorAll("[data-category]").forEach(btn => {
+    btn.onclick = () => {
+      active = btn.dataset.category;
+      $("#search").value = "";
+      render(true);
+    };
+  });
+}
+
+function currentItems() {
+  let items = [];
+  if (active === "__fav") {
+    data[mode].forEach(c => items = items.concat(c.items.filter(p => favs.includes(pk(mode, p.id)))));
+  } else {
+    const cat = data[mode].find(c => c.id === active) || data[mode][0];
+    items = cat ? cat.items.slice() : [];
+  }
+  const keyword = $("#search").value.trim().toLowerCase();
+  if (keyword) {
+    items = items.filter(p =>
+      (p.title + " " + p.desc + " " + p.text).toLowerCase().includes(keyword));
+  }
+  return items;
+}
+
+/* ===== 主渲染 ===== */
+function render(scrollTop) {
+  renderCategories();
+
+  const fixed = { "__fav": "★ 收藏" };
+  const cat = data[mode].find(c => c.id === active) || data[mode][0];
+  $("#categoryTitle").textContent = cat ? cat.name : (fixed[active] || "口令");
+  $("#categorySub").textContent = cat ? cat.name + " · " + cat.items.length + " 条，点击占位符填写内容" : "挑选口令，点击占位符填写内容，即可复制使用";
+
+  const items = currentItems();
+  // 手风琴：当前展开项不在列表中时，默认展开第一个
+  if (!items.length) openKey = null;
+  else if (!items.some(p => pk(mode, p.id) === openKey)) openKey = pk(mode, items[0].id);
+  $("#count").textContent = items.length + " 条口令";
+  $("#empty").style.display = items.length ? "none" : "block";
+  $("#tipText").textContent = "点击卡片查看完整内容";
+
+  $("#promptList").innerHTML = items.map((p, index) => {
+    const key = pk(mode, p.id);
+    const filled = filledCount(p);
+    const total = totalCount(p);
+    const isFav = favs.includes(key);
+    return `
+    <article class="prompt ${key === openKey ? "open" : ""}" data-prompt-id="${escapeHTML(p.id)}">
+      <div class="prompt-head">
+        <div class="prompt-number">${String(index + 1).padStart(2, "0")}</div>
+        <div class="prompt-info">
+          <div class="prompt-title">${escapeHTML(p.title)}
+            ${total > 0 && filled > 0 ? `<span class="filled-tag">已填 ${filled}/${total}</span>` : ""}
+          </div>
+          <div class="prompt-desc">${escapeHTML(p.desc)}</div>
+        </div>
+        <button class="star-btn ${isFav ? "on" : ""}" data-star="${escapeHTML(p.id)}" title="收藏">${isFav ? "★" : "☆"}</button>
+        <div class="expand-icon">⌄</div>
+      </div>
+      <div class="expanded">
+        <div class="expanded-inner">
+          <div class="full-prompt">${renderPrompt(p)}</div>
+          <div class="prompt-actions">
+            <button class="action-btn primary copy-btn">复制完整口令</button>
+            ${filled > 0 ? '<button class="action-btn reset-btn">清空填写</button>' : ""}
+          </div>
+        </div>
+      </div>
+    </article>`;
+  }).join("");
+
+  bindCards(items);
+  if (scrollTop) $(".main").scrollIntoView({ block: "start" });
+}
+
+function bindCards(items) {
+  document.querySelectorAll("#promptList .prompt").forEach(card => {
+    const prompt = items.find(p => p.id === card.dataset.promptId);
+    if (!prompt) return;
+    const key = pk(mode, prompt.id);
+
+    card.querySelector(".prompt-head").onclick = () => {
+      // 手风琴：点谁展开谁，其他全部收起
+      openKey = key;
+      document.querySelectorAll("#promptList .prompt").forEach(c =>
+        c.classList.toggle("open", c.dataset.promptId === prompt.id));
+    };
+
+    card.querySelector(".star-btn").onclick = e => {
+      e.stopPropagation();
+      toggleFav(prompt);
+    };
+
+    card.querySelectorAll(".variable").forEach(btn => {
+      btn.onclick = e => {
+        e.stopPropagation();
+        openEditor(prompt, btn.dataset.variable);
+      };
+    });
+
+    card.querySelector(".copy-btn").onclick = () => {
+      const unfilled = totalCount(prompt) - filledCount(prompt);
+      copyText(buildText(prompt),
+        unfilled > 0 ? `已复制（${unfilled} 个占位符未填写）` : "口令已复制，去粘贴给 AI 吧");
+    };
+
+    const resetBtn = card.querySelector(".reset-btn");
+    if (resetBtn) resetBtn.onclick = () => {
+      delete values[key];
+      store.set("useai_values", values);
+      render();
+      const nc = document.querySelector(`#promptList .prompt[data-prompt-id="${CSS.escape(prompt.id)}"]`);
+      if (nc) nc.classList.add("open");
+      showToast("已清空填写内容");
+    };
+  });
+}
+
+function toggleFav(prompt) {
+  const key = pk(mode, prompt.id);
+  const idx = favs.indexOf(key);
+  if (idx >= 0) { favs.splice(idx, 1); showToast("已取消收藏"); }
+  else { favs.push(key); showToast("已加入收藏"); }
+  store.set("useai_favs", favs);
+  if (active === "__fav" && idx >= 0) { render(); return; }
+  render();
+}
+
+/* ===== 变量选项库：能让用户选的就不让用户打字 ===== */
+const COLOR_PALETTE = [
+  ["中国红","#d43030"],["朱红","#e34234"],["粉色","#f7a8c4"],["橙色","#f28c28"],
+  ["黄色","#f5c518"],["奶油色","#f5eeda"],["金色","#d4a017"],["绿色","#4caf50"],
+  ["浅绿","#a8d8b0"],["薄荷绿","#7fd8be"],["蓝色","#3978ed"],["浅蓝","#a8c8f0"],
+  ["深蓝","#1e3a8a"],["紫色","#8b5cf6"],["淡紫","#c4b0f0"],["品红","#e070c8"],
+  ["棕色","#8b5a2b"],["米色","#efe6d8"],["浅灰","#d9dce1"],["深灰","#4a4f57"],
+  ["黑色","#1a1a1a"],["白色","#ffffff"],["灰白渐变","#b8bdc7"],["青绿","#39c5b3"]
+];
+const OPTION_GROUPS = [
+  { match: /颜色|配色|色调|主色|底色/, type: "color", options: COLOR_PALETTE },
+  { match: /风格|画风/, options: ["卡通","3D 渲染","像素风","古风","韩系清新","日系动漫","油画厚涂","水彩","扁平插画","国潮","极简主义","写实摄影","赛博朋克","黏土风","手绘线稿"] },
+  { match: /背景|场景/, options: ["纯色浅灰背景","纯色奶油色背景","室内客厅","户外自然场景","摄影棚纯色背景","城市街景","森林","海边","雪山","星空夜景","咖啡厅","办公室"] },
+  { match: /光线|光影/, options: ["自然柔光","柔和窗边光","电影感侧逆光","金色黄昏光","明亮均匀光","戏剧性明暗"] },
+  { match: /季节/, options: ["春季","夏季","秋季","冬季"] },
+  { match: /时间/, options: ["清晨","中午","午后","黄昏","夜晚"] },
+  { match: /节日/, options: ["春节","元宵节","情人节","劳动节","端午节","中秋节","国庆节","圣诞节","元旦"] },
+  { match: /数量|条数|个数|题数/, options: ["3 个","5 个","8 个","10 个","15 个","20 个"] },
+  { match: /年龄/, options: ["3 岁","5 岁","6 岁","8 岁","10 岁","12 岁"] },
+  { match: /篇幅|字数/, options: ["300 字","500 字","800 字","1200 字","1500 字","2000 字"] },
+  { match: /平台/, options: ["抖音","小红书","视频号","微信公众号","B 站","快手"] },
+  { match: /语气/, options: ["通俗易懂","专业严谨","轻松幽默","温暖治愈","简洁干练","亲切口语"] },
+  { match: /难度/, options: ["简单","由浅入深","中等","进阶"] },
+  { match: /用途/, options: ["公众号文章","朋友圈文案","小红书笔记","演讲稿","工作报告","教案"] },
+  { match: /时长|周期|天数/, options: ["7 天","14 天","21 天","30 天","60 天","90 天"] },
+  { match: /受众|读者|用户|人群/, options: ["普通大众","年轻上班族","学生党","宝爸宝妈","中老年人","创业者"] }
+];
+
+function getOptions(name) {
+  for (const g of OPTION_GROUPS) {
+    if (g.match.test(name)) {
+      if (g.type === "color") {
+        return { type: "color", options: g.options.map(c => c[0]), colors: g.options };
+      }
+      return { type: "chips", options: g.options };
+    }
+  }
+  return null;
+}
+
+/* ===== 变量填写弹窗 ===== */
+function openEditor(prompt, name) {
+  editing = { prompt, name };
+  const vals = getValues(prompt);
+  const current = vals[name] || "";
+
+  $("#editorTitle").textContent = "选择「" + name + "」";
+  $("#editorDesc").textContent = "点选即可填入，也可以自己输入";
+  $("#customValue").value = current;
+
+  // 预设选项：颜色给色板，其他给常用标签
+  const opts = getOptions(name);
+  const optWrap = $("#optWrap");
+  const optList = $("#optList");
+  if (opts) {
+    optWrap.style.display = "block";
+    $("#optLabel").textContent = opts.type === "color" ? "点色块直接选" : "常用选项，点一下就填上";
+    if (opts.type === "color") {
+      optList.className = "swatch-grid";
+      optList.innerHTML = opts.colors.map(([n, hex]) =>
+        `<button class="swatch ${current === n ? "active" : ""}" data-v="${escapeHTML(n)}"
+          title="${escapeHTML(n)}" style="background:${hex}"></button>`).join("");
+    } else {
+      optList.className = "recent-list";
+      optList.innerHTML = opts.options.map(v =>
+        `<button class="recent-chip ${current === v ? "active" : ""}" data-v="${escapeHTML(v)}">${escapeHTML(v)}</button>`).join("");
+    }
+    optList.querySelectorAll("[data-v]").forEach(btn => {
+      btn.onclick = () => {
+        $("#customValue").value = btn.dataset.v;
+        optList.querySelectorAll(".active").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        $("#customValue").focus();
+      };
+    });
+  } else {
+    optWrap.style.display = "none";
+  }
+
+  // 同名变量的历史填写记录（跨口令共享）
+  const recents = store.get("useai_var_history", {})[name] || [];
+  if (recents.length) {
+    $("#recentWrap").style.display = "block";
+    $("#recentList").innerHTML = recents.map(v =>
+      `<button class="recent-chip" data-v="${escapeHTML(v)}">${escapeHTML(v)}</button>`).join("");
+    $("#recentList").querySelectorAll(".recent-chip").forEach(chip => {
+      chip.onclick = () => { $("#customValue").value = chip.dataset.v; $("#customValue").focus(); };
+    });
+  } else {
+    $("#recentWrap").style.display = "none";
+  }
+
+  $("#editorOverlay").classList.add("show");
+  setTimeout(() => { $("#customValue").focus(); $("#customValue").selectionStart = $("#customValue").value.length; }, 80);
+}
+
+function closeEditor() {
+  $("#editorOverlay").classList.remove("show");
+  editing = null;
+}
+
+function pushHistory(name, value) {
+  const hist = store.get("useai_var_history", {});
+  const list = (hist[name] || []).filter(v => v !== value);
+  list.unshift(value);
+  hist[name] = list.slice(0, 6);
+  store.set("useai_var_history", hist);
+}
+
+$("#cancelEdit").onclick = closeEditor;
+$("#clearEdit").onclick = () => { $("#customValue").value = ""; $("#customValue").focus(); };
+
+// 手动输入时同步高亮对应选项
+$("#customValue").addEventListener("input", () => {
+  const v = $("#customValue").value;
+  document.querySelectorAll("#optList [data-v]").forEach(b =>
+    b.classList.toggle("active", b.dataset.v === v));
+});
+
+$("#saveEdit").onclick = () => {
+  if (!editing) return;
+  const value = $("#customValue").value.trim();
+  const { prompt, name } = editing;
+  const key = pk(mode, prompt.id);
+  if (!value) {
+    delete (values[key] = values[key] || {})[name];
+  } else {
+    (values[key] = values[key] || {})[name] = value;
+    pushHistory(name, value);
+  }
+  store.set("useai_values", values);
+  const id = prompt.id;
+  closeEditor();
+  render();
+  const card = document.querySelector(`#promptList .prompt[data-prompt-id="${CSS.escape(id)}"]`);
+  if (card) card.classList.add("open");
+  showToast(value ? "内容已填写" : "已清除该项填写");
+};
+
+$("#editorOverlay").addEventListener("click", e => {
+  if (e.target === $("#editorOverlay")) closeEditor();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeEditor();
+});
+
+/* ===== 复制 ===== */
+function copyText(text, msg) {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text)
+      .then(() => showToast(msg || "口令已复制"))
+      .catch(() => fallbackCopy(text, msg));
+  } else {
+    fallbackCopy(text, msg);
+  }
+}
+
+function fallbackCopy(text, msg) {
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  try {
+    document.execCommand("copy");
+    showToast(msg || "口令已复制");
+  } catch (e) {
+    showToast("复制失败，请手动复制");
+  }
+  area.remove();
+}
+
+function showToast(message) {
+  const toast = $("#toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 2000);
+}
+
+/* ===== 模式切换 / 搜索 ===== */
+function switchMode(m) {
+  mode = m;
+  active = data[m][0] ? data[m][0].id : null;   // 切模式后默认选中该模式第一个分类
+  openKey = null;
+  document.querySelectorAll(".mode-btn,.m-mode").forEach(b =>
+    b.classList.toggle("active", b.dataset.mode === m));
+  $("#search").value = "";
+  render(true);
+}
+
+document.querySelectorAll(".mode-btn").forEach(btn => {
+  btn.onclick = () => switchMode(btn.dataset.mode);
+});
+
+$("#search").addEventListener("input", () => render(false));
+
+/* ===== 初始化：云端拉取口令数据 ===== */
+async function loadData() {
+  try {
+    const r = await fetch(API_BASE + '/useai-manage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'catalog' })
+    });
+    const j = await r.json();
+    if (j && j.success && j.data) data = j.data;
+  } catch (e) {
+    console.error('[useai] 加载数据失败', e);
+  }
+}
+
+loadData().then(() => {
+  $("#nImage").textContent = data.image.reduce((s, c) => s + c.items.length, 0);
+  $("#nChat").textContent = data.chat.reduce((s, c) => s + c.items.length, 0);
+  render(false);
+  if (!data.image.length && !data.chat.length) showToast('数据加载失败，请检查网络后刷新重试');
+});
+</script>
+</body>
+</html>

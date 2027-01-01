@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>AI 口令库管理</title>
+<!-- 统一后台认证与导航 -->
+<link rel="stylesheet" href="../admin.css">
+<script src="../admin-auth.js"></script>
+<script src="../admin-nav.js"></script>
+<style>
+:root{
+  --primary:#8f7ae6;
+  --primary-deep:#7c66dd;
+  --ink:#3a3550;
+  --muted:#9a94ad;
+  --line:#eee9f5;
+  --bg:#faf9fd;
+  --green:#1fa67f;
+  --red:#e36d79;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.ua-wrap{max-width:1180px;margin:0 auto;padding:20px 16px 80px}
+.ua-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.ua-toolbar h2{margin:0;font-size:20px}
+.ua-tabs{display:flex;gap:8px}
+.ua-tab{border:1px solid var(--line);background:#fff;color:#73798c;border-radius:20px;padding:8px 18px;font-size:13px;transition:.2s}
+.ua-tab:hover{border-color:#c9b8ee;color:var(--primary)}
+.ua-tab.active{background:linear-gradient(120deg,#8f7ae6,#e873b4);border-color:transparent;color:#fff}
+.btn{border:1px solid var(--line);background:#fff;color:#656b7c;padding:8px 15px;border-radius:8px;font-size:12px;transition:.2s}
+.btn:hover{border-color:#c9b8ee;color:var(--primary)}
+.btn-primary{background:linear-gradient(120deg,#8f7ae6,#e873b4);border-color:transparent;color:#fff;box-shadow:0 3px 10px rgba(143,122,230,.25)}
+.btn-primary:hover{filter:brightness(1.06);color:#fff}
+.btn-danger{color:var(--red)}
+.btn-small{padding:5px 10px;font-size:11px;border-radius:6px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:11px;box-shadow:0 6px 20px rgba(120,100,180,.06);margin-bottom:18px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:8px}
+.panel-head h3{margin:0;font-size:15px}
+.panel-body{padding:16px 18px}
+.section-sub{font-size:11px;color:var(--muted);margin-top:4px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.toolbar input[type=search],.toolbar select{height:32px;border:1px solid var(--line);border-radius:7px;padding:0 10px;outline:none;font-size:12px;background:#fff}
+.toolbar input[type=search]{width:200px}
+.cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.cat-card{border:1px solid var(--line);border-radius:10px;padding:14px;transition:.2s}
+.cat-card:hover{border-color:#c9b8ee;box-shadow:0 4px 14px rgba(143,122,230,.12)}
+.cat-card.off{opacity:.55}
+.cat-name{font-size:14px;font-weight:650;display:flex;align-items:center;gap:8px}
+.cat-name .off-tag{font-size:10px;color:#b1a0a0;background:#f4f0f6;border-radius:4px;padding:2px 6px}
+.cat-meta{font-size:11px;color:var(--muted);margin-top:6px}
+.cat-actions{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:760px}
+th{text-align:left;padding:11px 14px;background:#faf8fd;font-size:11px;font-weight:500;color:var(--muted);white-space:nowrap}
+td{padding:11px 14px;border-top:1px solid #f4f1f9;font-size:12px;color:#53596b}
+tbody tr:hover{background:#fcfbfe}
+.t-title{font-weight:600;color:#3a3550}
+.t-desc{color:var(--muted);font-size:11px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t-text{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#7d768f;font-size:11px}
+.actions{display:flex;gap:5px;flex-wrap:wrap}
+.empty-tip{padding:30px;text-align:center;color:var(--muted);font-size:12px}
+/* 弹窗 */
+.overlay{display:none;position:fixed;inset:0;z-index:100;background:rgba(58,53,80,.35);align-items:center;justify-content:center;padding:20px}
+.overlay.show{display:flex}
+.modal{width:100%;max-width:480px;background:#fff;border-radius:14px;padding:20px;box-shadow:0 18px 50px rgba(120,100,180,.3);max-height:88vh;overflow-y:auto}
+.modal h3{margin:0 0 4px;font-size:16px}
+.modal .sub{font-size:11px;color:var(--muted);margin-bottom:14px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:#666;margin-bottom:5px}
+.field input[type=text],.field input[type=number],.field select,.field textarea{
+  width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 11px;outline:none;font-size:13px;background:#faf8fd}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:#c9b8ee;background:#fff}
+.field textarea{min-height:120px;resize:vertical;line-height:1.7}
+.field .hint{font-size:10px;color:var(--muted);margin-top:4px}
+.field-row{display:flex;gap:10px}
+.field-row .field{flex:1}
+.checkline{display:flex;align-items:center;gap:8px;font-size:12px;color:#666}
+.modal-foot{display:flex;justify-content:flex-end;gap:9px;margin-top:16px}
+.toast{position:fixed;z-index:200;left:50%;bottom:32px;transform:translate(-50%,15px);background:#3a3550;color:#fff;
+  padding:10px 18px;border-radius:9px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;max-width:86vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="manage-content">
+<div class="ua-wrap">
+  <div class="ua-toolbar">
+    <h2>AI 口令库</h2>
+    <div style="display:flex;gap:10px;align-items:center">
+      <div class="ua-tabs">
+        <button class="ua-tab active" data-mode="image">🖼 生图口令</button>
+        <button class="ua-tab" data-mode="chat">💬 对话指令</button>
+      </div>
+      <button class="btn" id="btnRefresh">刷新</button>
+    </div>
+  </div>
+
+  <!-- 分类管理 -->
+  <div class="panel">
+    <div class="panel-head">
+      <div><h3>分类管理</h3><div class="section-sub">拖动排序暂不支持，用「顺序」数字控制前后（小在前）</div></div>
+      <button class="btn btn-primary" id="btnAddCat">＋ 新建分类</button>
+    </div>
+    <div class="panel-body">
+      <div class="cat-grid" id="catGrid"></div>
+      <div class="empty-tip" id="catEmpty" style="display:none">该模式下还没有分类，点右上角「新建分类」创建</div>
+    </div>
+  </div>
+
+  <!-- 口令管理 -->
+  <div class="panel">
+    <div class="toolbar">
+      <div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap">
+        <select id="filterCat"><option value="">全部分类</option></select>
+        <input type="search" id="searchInput" placeholder="搜索标题 / 内容">
+      </div>
+      <button class="btn btn-primary" id="btnAddPrompt">＋ 新建口令</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th style="width:60px">顺序</th><th>标题</th><th>描述</th><th>口令内容</th><th>占位符</th><th>所属分类</th><th style="width:150px">操作</th></tr></thead>
+        <tbody id="promptRows"></tbody>
+      </table>
+    </div>
+    <div class="empty-tip" id="promptEmpty" style="display:none">没有匹配的口令</div>
+  </div>
+
+  <!-- 全量导入 -->
+  <div class="panel">
+    <div class="panel-head">
+      <div><h3>全量导入（覆盖现有数据）</h3><div class="section-sub">粘贴与原始格式一致的 JSON：{ "image":[{id,name,items:[…]}], "chat":[…] }，导入会先清空现有分类和口令</div></div>
+      <button class="btn btn-danger" id="btnImport">导入 JSON</button>
+    </div>
+    <div class="panel-body">
+      <textarea id="importText" style="width:100%;min-height:120px;border:1px solid var(--line);border-radius:8px;padding:10px;outline:none;font-size:11px;font-family:Consolas,monospace" placeholder='{"image":[...],"chat":[...]}  留空则恢复内置种子数据'></textarea>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- 分类弹窗 -->
+<div class="overlay" id="catOverlay">
+  <div class="modal">
+    <h3 id="catModalTitle">新建分类</h3>
+    <div class="sub">分类会显示在口令工具左侧导航</div>
+    <div class="field"><label>分类名称 *</label><input type="text" id="fCatName" placeholder="如：头像、海报"></div>
+    <div class="field-row">
+      <div class="field"><label>顺序（小在前）</label><input type="number" id="fCatSort" value="0"></div>
+      <div class="field"><label>&nbsp;</label>
+        <div class="checkline"><input type="checkbox" id="fCatEnabled" checked> 启用</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="catCancel">取消</button>
+      <button class="btn btn-primary" id="catSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 口令弹窗 -->
+<div class="overlay" id="promptOverlay">
+  <div class="modal">
+    <h3 id="promptModalTitle">新建口令</h3>
+    <div class="sub">口令内容中可用【占位符】让用户填写，如【人物描述】</div>
+    <div class="field"><label>标题 *</label><input type="text" id="fPTitle" placeholder="如：卡通头像"></div>
+    <div class="field"><label>描述（列表里的一句说明）</label><input type="text" id="fPDesc" placeholder="如：想要卡通头像"></div>
+    <div class="field"><label>所属分类 *</label><select id="fPCat"></select></div>
+    <div class="field"><label>口令内容 *</label><textarea id="fPText" placeholder="画一个卡通画风的头像，人物是【人物描述】..."></textarea></div>
+    <div class="field"><label>顺序（小在前）</label><input type="number" id="fPSort" value="0"></div>
+    <div class="modal-foot">
+      <button class="btn" id="promptCancel">取消</button>
+      <button class="btn btn-primary" id="promptSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================== 基础 ================== */
+const API_BASE = 'https://api.peacelove.top';
+const $ = s => document.querySelector(s);
+function getAdminCreds(){
+  try{ return { adminUserId: localStorage.getItem('postdiy_admin_user_id')||'',
+    adminPassword: localStorage.getItem('postdiy_admin_password')||'' }; }
+  catch(e){ return { adminUserId:'', adminPassword:'' }; }
+}
+function apiPost(data){
+  return fetch(API_BASE + '/useai-manage', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(Object.assign({}, getAdminCreds(), data))
+  }).then(r=>r.json()).then(j=>{
+    if(!j || !j.success) throw new Error(j && j.message || '请求失败');
+    return j.data;
+  });
+}
+function toast(msg){
+  const el=$("#toast");el.textContent=msg;
+  el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2400);
+}
+function esc(v){
+  return String(v==null?"":v).replace(/[&<>"']/g,s=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[s]));
+}
+function placeholders(text){
+  const m = String(text||'').match(/【[^】]+】/g);
+  return m ? m.length : 0;
+}
+
+/* ================== 状态 ================== */
+let mode = 'image';
+let cats = [];      // 全部分类
+let prompts = [];   // 全部口令
+let editCatId = null;    // null=新建
+let editPromptId = null;
+
+const MODE_CATS = () => cats.filter(c => c.mode === mode).sort((a,b)=>(a.sort||0)-(b.sort||0));
+const MODE_PROMPTS = () => prompts.filter(p => p.mode === mode);
+
+/* ================== 数据加载与渲染 ================== */
+async function load(){
+  try{
+    const d = await apiPost({ action:'list' });
+    cats = d.categories || [];
+    prompts = d.prompts || [];
+    renderCats();
+    renderFilter();
+    renderPrompts();
+  }catch(e){
+    toast('加载失败：' + e.message);
+  }
+}
+
+function renderCats(){
+  const list = MODE_CATS();
+  const counts = {};
+  MODE_PROMPTS().forEach(p => counts[p.categoryId] = (counts[p.categoryId]||0)+1);
+  $("#catGrid").innerHTML = list.map(c => `
+    <div class="cat-card ${c.enabled===false?'off':''}">
+      <div class="cat-name">${esc(c.name)}${c.enabled===false?'<span class="off-tag">已停用</span>':''}</div>
+      <div class="cat-meta">${counts[c.id]||0} 条口令 · 顺序 ${c.sort||0} · ${esc(c.id)}</div>
+      <div class="cat-actions">
+        <button class="btn btn-small" data-cat-edit="${esc(c.id)}">编辑</button>
+        <button class="btn btn-small" data-cat-toggle="${esc(c.id)}">${c.enabled===false?'启用':'停用'}</button>
+        <button class="btn btn-small btn-danger" data-cat-del="${esc(c.id)}">删除</button>
+      </div>
+    </div>`).join('');
+  $("#catEmpty").style.display = list.length ? 'none' : 'block';
+
+  $("#catGrid").querySelectorAll('[data-cat-edit]').forEach(b => b.onclick = () => openCatModal(b.dataset.catEdit));
+  $("#catGrid").querySelectorAll('[data-cat-toggle]').forEach(b => b.onclick = async () => {
+    try{ await apiPost({ action:'toggle', id: b.dataset.catToggle }); toast('已更新'); load(); }
+    catch(e){ toast(e.message); }
+  });
+  $("#catGrid").querySelectorAll('[data-cat-del]').forEach(b => b.onclick = async () => {
+    if(!confirm('确定删除该分类？')) return;
+    try{ await apiPost({ action:'del', type:'categories', id: b.dataset.catDel }); toast('已删除'); load(); }
+    catch(e){ toast(e.message); }
+  });
+}
+
+function renderFilter(){
+  const list = MODE_CATS();
+  const cur = $("#filterCat").value;
+  $("#filterCat").innerHTML = '<option value="">全部分类</option>' +
+    list.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  $("#filterCat").value = list.some(c=>c.id===cur) ? cur : '';
+}
+
+function renderPrompts(){
+  const kw = $("#searchInput").value.trim().toLowerCase();
+  const catId = $("#filterCat").value;
+  let list = MODE_PROMPTS();
+  if(catId) list = list.filter(p => p.categoryId === catId);
+  if(kw) list = list.filter(p => (p.title+' '+(p.desc||'')+' '+(p.text||'')).toLowerCase().includes(kw));
+  list = list.sort((a,b)=>(a.sort||0)-(b.sort||0));
+
+  const catName = {};
+  cats.forEach(c => catName[c.id] = c.name);
+  $("#promptRows").innerHTML = list.map(p => `
+    <tr>
+      <td>${p.sort||0}</td>
+      <td class="t-title">${esc(p.title)}</td>
+      <td class="t-desc">${esc(p.desc)}</td>
+      <td class="t-text">${esc(p.text)}</td>
+      <td>${placeholders(p.text) || '—'}</td>
+      <td>${esc(catName[p.categoryId] || p.categoryId)}</td>
+      <td class="actions">
+        <button class="btn btn-small" data-p-edit="${esc(p.id)}">编辑</button>
+        <button class="btn btn-small btn-danger" data-p-del="${esc(p.id)}">删除</button>
+      </td>
+    </tr>`).join('');
+  $("#promptEmpty").style.display = list.length ? 'none' : 'block';
+
+  $("#promptRows").querySelectorAll('[data-p-edit]').forEach(b => b.onclick = () => openPromptModal(b.dataset.pEdit));
+  $("#promptRows").querySelectorAll('[data-p-del]').forEach(b => b.onclick = async () => {
+    if(!confirm('确定删除该口令？')) return;
+    try{ await apiPost({ action:'del', type:'prompts', id: b.dataset.pDel }); toast('已删除'); load(); }
+    catch(e){ toast(e.message); }
+  });
+}
+
+/* ================== 分类弹窗 ================== */
+function openCatModal(id){
+  editCatId = id || null;
+  const c = id ? cats.find(x => x.id === id) : null;
+  $("#catModalTitle").textContent = c ? '编辑分类' : '新建分类';
+  $("#fCatName").value = c ? c.name : '';
+  $("#fCatSort").value = c ? (c.sort||0) : (MODE_CATS().length ? Math.max(...MODE_CATS().map(x=>x.sort||0))+1 : 0);
+  $("#fCatEnabled").checked = c ? c.enabled !== false : true;
+  $("#catOverlay").classList.add('show');
+  setTimeout(()=>$("#fCatName").focus(), 60);
+}
+$("#btnAddCat").onclick = () => openCatModal(null);
+$("#catCancel").onclick = () => $("#catOverlay").classList.remove('show');
+$("#catOverlay").addEventListener('click', e => { if(e.target === $("#catOverlay")) $("#catOverlay").classList.remove('show'); });
+$("#catSave").onclick = async () => {
+  const item = {
+    name: $("#fCatName").value.trim(),
+    mode,
+    sort: Number($("#fCatSort").value)||0,
+    enabled: $("#fCatEnabled").checked
+  };
+  if(!item.name) return toast('分类名称不能为空');
+  if(editCatId) item.id = editCatId;
+  try{
+    await apiPost({ action:'save', type:'categories', item });
+    $("#catOverlay").classList.remove('show');
+    toast('已保存'); load();
+  }catch(e){ toast(e.message); }
+};
+
+/* ================== 口令弹窗 ================== */
+function fillCatSelect(selected){
+  $("#fPCat").innerHTML = MODE_CATS().map(c =>
+    `<option value="${esc(c.id)}" ${c.id===selected?'selected':''}>${esc(c.name)}</option>`).join('');
+}
+function openPromptModal(id){
+  editPromptId = id || null;
+  const p = id ? prompts.find(x => x.id === id) : null;
+  const catList = MODE_CATS();
+  if(!catList.length) return toast('请先创建分类');
+  $("#promptModalTitle").textContent = p ? '编辑口令' : '新建口令';
+  $("#fPTitle").value = p ? p.title : '';
+  $("#fPDesc").value = p ? (p.desc||'') : '';
+  $("#fPText").value = p ? p.text : '';
+  $("#fPSort").value = p ? (p.sort||0) : 0;
+  fillCatSelect(p ? p.categoryId : (catList[0].id));
+  $("#promptOverlay").classList.add('show');
+  setTimeout(()=>$("#fPTitle").focus(), 60);
+}
+$("#btnAddPrompt").onclick = () => openPromptModal(null);
+$("#promptCancel").onclick = () => $("#promptOverlay").classList.remove('show');
+$("#promptOverlay").addEventListener('click', e => { if(e.target === $("#promptOverlay")) $("#promptOverlay").classList.remove('show'); });
+$("#promptSave").onclick = async () => {
+  const item = {
+    title: $("#fPTitle").value.trim(),
+    desc: $("#fPDesc").value.trim(),
+    text: $("#fPText").value,
+    categoryId: $("#fPCat").value,
+    mode,
+    sort: Number($("#fPSort").value)||0
+  };
+  if(!item.title) return toast('标题不能为空');
+  if(!item.text.trim()) return toast('口令内容不能为空');
+  if(editPromptId) item.id = editPromptId;
+  try{
+    await apiPost({ action:'save', type:'prompts', item });
+    $("#promptOverlay").classList.remove('show');
+    toast('已保存'); load();
+  }catch(e){ toast(e.message); }
+};
+
+/* ================== 导入 ================== */
+$("#btnImport").onclick = async () => {
+  const txt = $("#importText").value.trim();
+  if(!confirm('导入会先清空现有全部分类与口令，确定继续？')) return;
+  let data;
+  if(txt){
+    try{ data = JSON.parse(txt); }
+    catch(e){ return toast('JSON 格式错误：' + e.message); }
+  }
+  try{
+    const r = await apiPost(Object.assign({ action:'import' }, data ? { data } : {}));
+    toast(`导入完成：${r.categories} 个分类 / ${r.prompts} 条口令`);
+    $("#importText").value = '';
+    load();
+  }catch(e){ toast(e.message); }
+};
+
+/* ================== 模式切换 / 搜索 / 刷新 ================== */
+document.querySelectorAll('.ua-tab').forEach(b => {
+  b.onclick = () => {
+    mode = b.dataset.mode;
+    document.querySelectorAll('.ua-tab').forEach(x => x.classList.toggle('active', x === b));
+    $("#searchInput").value = '';
+    renderCats();
+    renderFilter();
+    renderPrompts();
+  };
+});
+$("#searchInput").addEventListener('input', renderPrompts);
+$("#filterCat").addEventListener('change', renderPrompts);
+$("#btnRefresh").onclick = () => { load(); toast('已刷新'); };
+
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape'){
+    $("#catOverlay").classList.remove('show');
+    $("#promptOverlay").classList.remove('show');
+  }
+});
+
+load();
+</script>
+</body>
+</html>

@@ -29,37 +29,13 @@ button:disabled{opacity:.4;cursor:not-allowed}
  linear-gradient(145deg,#0b1229,#15152e 55%,#090e20);
 }
 #stars{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden}
-.star,.firefly{position:absolute;border-radius:50%;pointer-events:none}
+.star{position:absolute;border-radius:50%;pointer-events:none}
 .star{
  width:2px;height:2px;background:#fff;
  box-shadow:0 0 8px 2px rgba(196,190,255,.55);
  animation:twinkle var(--duration) ease-in-out infinite alternate;
 }
-.firefly{
- width:4px;height:4px;background:#e2d9a9;
- box-shadow:0 0 12px 3px rgba(226,217,169,.4);
- animation:float var(--duration) ease-in-out infinite alternate;
-}
 @keyframes twinkle{from{opacity:.12;transform:scale(.7)}to{opacity:.9;transform:scale(1.5)}}
-/* 详情页浮游生物星点：大幅游动 + 明暗呼吸 */
-.plankton{
- position:absolute;width:3px;height:3px;border-radius:50%;pointer-events:none;
- background:#fff;box-shadow:0 0 10px 3px rgba(255,255,255,.6);
- animation:plankton var(--duration) ease-in-out infinite;
-}
-@keyframes plankton{
- 0%{transform:translate(0,0) scale(1);opacity:.2}
- 18%{transform:translate(calc(var(--dx)*.45),calc(var(--dy)*-.7)) scale(1.4);opacity:.95}
- 40%{transform:translate(var(--dx),calc(var(--dy)*.35)) scale(.75);opacity:.4}
- 62%{transform:translate(calc(var(--dx)*-.55),var(--dy)) scale(1.25);opacity:.85}
- 82%{transform:translate(calc(var(--dx)*-.2),calc(var(--dy)*-.45)) scale(.9);opacity:.5}
- 100%{transform:translate(0,0) scale(1);opacity:.2}
-}
-@keyframes float{
- 0%{transform:translate(0,0);opacity:.15}
- 50%{opacity:.85}
- 100%{transform:translate(var(--x),var(--y));opacity:.3}
-}
 @keyframes enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @keyframes pop{0%{transform:scale(.94);opacity:0}100%{transform:scale(1);opacity:1}}
 @keyframes remove{to{opacity:0;transform:translateX(22px) scale(.96);max-height:0;padding-top:0;padding-bottom:0}}
@@ -127,12 +103,6 @@ button:disabled{opacity:.4;cursor:not-allowed}
 /* 详情页声浪：随音频起伏的半透明波浪 */
 .player-waves{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
 .player-overlay.open .player-waves{opacity:.8}
-/* 详情页顶部 40% 星点（多数分布在顶部 25% 区域） */
-.player-stars{position:absolute;left:0;right:0;top:0;height:40%;pointer-events:none;z-index:1;overflow:hidden;opacity:0;transition:opacity 1.2s ease}
-.player-overlay.open .player-stars{opacity:1}
-.player-stars .star{box-shadow:0 0 8px 2px rgba(255,255,255,.6)}
-.player-stars .plankton{box-shadow:0 0 12px 3px rgba(255,255,255,.7)}
-.player-stars .firefly{box-shadow:0 0 12px 3px rgba(255,255,255,.35)}
 /* 封面与关闭按钮始终在波浪之上 */
 .player-content{z-index:2}
 .player-close{z-index:2}
@@ -549,9 +519,6 @@ h1{font-weight:400;font-size:clamp(22px,3vw,39px);letter-spacing:2px;margin:0 0 
  </div>
  <div class="brand-sub">A QUIET PLACE AT NIGHT</div>
 
- <div class="nav-label">DISCOVER</div>
- <div class="nav-item active" data-page="home"><span class="nav-icon">⌂</span>首页</div>
-
  <div class="nav-label">COLLECTIONS</div>
  <div id="categoryNav"></div>
 
@@ -651,7 +618,6 @@ h1{font-weight:400;font-size:clamp(22px,3vw,39px);letter-spacing:2px;margin:0 0 
 <div class="player-overlay" id="playerOverlay">
  <div class="player-bg" id="playerBg"></div>
  <canvas class="player-waves" id="playerWaves"></canvas>
- <div class="player-stars" id="playerStars"></div>
  <div class="ns-particles" id="nsParticles"></div>
  <button class="icon-btn player-close" onclick="closePlayer()">↓</button>
  <div class="player-content">
@@ -733,7 +699,7 @@ let timerEnd=0;
 
 let catalogError="";
 /* 内容目录：sessionStorage 缓存（10 分钟），先渲染缓存再后台刷新，避免白屏等待 */
-const CATALOG_CACHE="ns_catalog_v2",CATALOG_TTL=10*60*1000;
+const CATALOG_CACHE="ns_catalog_v2";
 function applyCatalog(d){
  catalogError="";
  categories=(d.categories||[]).map(c=>({
@@ -752,9 +718,11 @@ function applyCatalog(d){
  }));
 }
 function readCatalogCache(){
+ /* localStorage 持久缓存（无 TTL）：打开即渲染，后台静默刷新；sessionStorage 仅同会话兜底 */
  try{
-  const c=JSON.parse(sessionStorage.getItem(CATALOG_CACHE)||"");
-  if(c&&Date.now()-c.t<CATALOG_TTL)return c.d;
+  const raw=localStorage.getItem(CATALOG_CACHE)||sessionStorage.getItem(CATALOG_CACHE);
+  const c=JSON.parse(raw||"");
+  if(c&&c.d)return c.d;
  }catch(e){}
  return null;
 }
@@ -766,14 +734,20 @@ async function loadCatalog(){
   });
   const j=await r.json();
   if(!j.success)throw new Error(j.message||"加载失败");
+  const before=contents.map(c=>c.id+(c.title||"")).join("|");
   applyCatalog(j.data||{});
-  try{sessionStorage.setItem(CATALOG_CACHE,JSON.stringify({t:Date.now(),d:j.data||{}}))}catch(e){}
+  const payload=JSON.stringify({t:Date.now(),d:j.data||{}});
+  try{localStorage.setItem(CATALOG_CACHE,payload);sessionStorage.setItem(CATALOG_CACHE,payload)}catch(e){}
+  /* 数据有变化时刷新界面（后台静默更新） */
+  const after=contents.map(c=>c.id+(c.title||"")).join("|");
+  return before!==after;
  }catch(e){
   if(!contents.length){catalogError=e.message||"网络错误";categories=[];contents=[];ambience=[]}
+  return false;
  }
 }
 
-/* 星光 */
+/* 星光（仅首页背景） */
 function makeStars(){
  const root=document.getElementById("stars");
  for(let i=0;i<100;i++){
@@ -783,53 +757,6 @@ function makeStars(){
   s.style.setProperty("--duration",(3+Math.random()*7)+"s");
   s.style.animationDelay=(-Math.random()*8)+"s";
   root.appendChild(s);
- }
- /* 详情页底部 40% 星点：密度更低，70% 集中在容器下半（≈屏幕底部 25%） */
- const ps=document.getElementById("playerStars");
- const starTop=()=>Math.random()<.7?40+Math.random()*60:Math.random()*40;
- if(ps){
-  for(let i=0;i<32;i++){
-   const s=document.createElement("i");s.className="star";
-   s.style.left=Math.random()*100+"%";
-   s.style.top=starTop()+"%";
-   s.style.setProperty("--duration",(3+Math.random()*7)+"s");
-   s.style.animationDelay=(-Math.random()*8)+"s";
-   if(Math.random()<.35){const sc=.6+Math.random()*.8;s.style.transform=`scale(${sc})`}
-   ps.appendChild(s);
-  }
-  /* 浮游生物：10 颗大幅游动、轨迹各异 */
-  for(let i=0;i<10;i++){
-   const s=document.createElement("i");s.className="plankton";
-   s.style.left=Math.random()*100+"%";
-   s.style.top=starTop()+"%";
-   s.style.setProperty("--duration",(9+Math.random()*14)+"s");
-   s.style.setProperty("--dx",(Math.random()*150-75)+"px");
-   s.style.setProperty("--dy",(Math.random()*90-45)+"px");
-   s.style.animationDelay=(-Math.random()*22)+"s";
-   const size=(2+Math.random()*2.4).toFixed(1);
-   s.style.width=size+"px";s.style.height=size+"px";
-   ps.appendChild(s);
-  }
-  for(let i=0;i<4;i++){
-   const f=document.createElement("i");f.className="firefly";
-   f.style.left=Math.random()*100+"%";
-   f.style.top=starTop()+"%";
-   f.style.setProperty("--duration",(12+Math.random()*18)+"s");
-   f.style.setProperty("--x",(Math.random()*130-65)+"px");
-   f.style.setProperty("--y",(Math.random()*110-55)+"px");
-   f.style.animationDelay=(-Math.random()*20)+"s";
-   ps.appendChild(f);
-  }
- }
- for(let i=0;i<16;i++){
-  const f=document.createElement("i");f.className="firefly";
-  f.style.left=Math.random()*100+"%";
-  f.style.top=Math.random()*100+"%";
-  f.style.setProperty("--duration",(12+Math.random()*18)+"s");
-  f.style.setProperty("--x",(Math.random()*130-65)+"px");
-  f.style.setProperty("--y",(Math.random()*110-55)+"px");
-  f.style.animationDelay=(-Math.random()*20)+"s";
-  root.appendChild(f);
  }
 }
 
@@ -1484,8 +1411,10 @@ document.addEventListener("dblclick",e=>e.preventDefault(),{passive:false});
  makeStars();
  const cached=readCatalogCache();
  if(cached){
+  /* 命中缓存：立即渲染，后台静默刷新（数据变化时重绘） */
   applyCatalog(cached);
   renderAll();
+  loadCatalog().then(changed=>{if(changed)renderAll()});
  }else{
   renderSkeleton();
   loadCatalog().then(renderAll);

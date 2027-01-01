@@ -1,0 +1,7 @@
+{
+  "name": "useai-manage",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.2"
+  }
+}

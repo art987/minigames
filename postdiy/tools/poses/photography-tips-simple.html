@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>手机拍照小技巧</title>
+        <style>
+            :root {
+                --bg: #f7f8f6;
+                --paper: #fff;
+                --ink: #252b27;
+                --muted: #818a83;
+                --line: #e9ece8;
+                --green: #557b63;
+                --soft: #edf3ee
+            }
+
+            * {
+                box-sizing: border-box
+            }
+
+            html,body {
+                height: 100%;
+                margin: 0
+            }
+
+            body {
+                background: var(--bg);
+                color: var(--ink);
+                font-family: -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+                overflow: hidden
+            }
+
+            .app {
+                height: 100vh;
+                display: grid;
+                grid-template-columns: 30% 70%;
+                max-width: 1440px;
+                margin: 0 auto;
+                background: var(--bg)
+            }
+
+            .sidebar {
+                height: 100vh;
+                background: #fff;
+                border-right: 1px solid var(--line);
+                padding: 34px 26px;
+                display: flex;
+                flex-direction: column;
+                min-width: 0
+            }
+
+            .brand {
+                font-size: 19px;
+                font-weight: 750;
+                letter-spacing: -.5px
+            }
+
+            .brand small {
+                display: block;
+                font-size: 9px;
+                letter-spacing: 2px;
+                color: #9aa39b;
+                font-weight: 500;
+                margin-top: 5px
+            }
+
+            .side-note {
+                font-size: 12px;
+                color: var(--muted);
+                line-height: 1.7;
+                margin: 24px 0 20px
+            }
+
+            .search {
+                width: 100%;
+                height: 40px;
+                border: 1px solid var(--line);
+                border-radius: 8px;
+                padding: 0 12px;
+                outline: none;
+                background: #fafbfa;
+                font-size: 12px;
+                margin-bottom: 24px
+            }
+
+            .search:focus {
+                border-color: #9bb2a1;
+                background: #fff
+            }
+
+            .nav-label {
+                font-size: 10px;
+                color: #a0a9a1;
+                letter-spacing: 1.5px;
+                margin: 0 0 10px 8px
+            }
+
+            .categories {
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+                overflow: auto
+            }
+
+            .cat {
+                width: 100%;
+                text-align: left;
+                border: 0;
+                background: transparent;
+                color: #000000;
+                padding: 12px 12px;
+                border-radius: 8px;
+                font-size: 17px;
+                cursor: pointer;
+                display: flex;
+                justify-content: space-between;
+                align-items: center
+            }
+
+            .cat:hover {
+                background: #f6f8f6
+            }
+
+            .cat.active {
+                /* background: var(--soft); */
+                color: #005820;
+                font-weight: 650;
+                font-size: 15px;
+            }
+
+            .cat-count {
+                font-size: 10px;
+                color: #aab2ab;
+                font-weight: 400
+            }
+
+            .content {
+                height: 100vh;
+                overflow: auto;
+                padding: 42px clamp(22px,4vw,58px) 50px;
+                min-width: 0
+            }
+
+            .content-head {
+                display: flex;
+                align-items: end;
+                justify-content: space-between;
+                gap: 20px;
+                margin-bottom: 25px
+            }
+
+            .eyebrow {
+                font-size: 10px;
+                letter-spacing: 1.7px;
+                color: var(--green);
+                font-weight: 700
+            }
+
+            .content h1 {
+                font-size: 27px;
+                letter-spacing: -1px;
+                margin: 8px 0 6px
+            }
+
+            .intro {
+                font-size: 12px;
+                color: var(--muted);
+                margin: 0;
+                line-height: 1.7
+            }
+
+            .count {
+                font-size: 11px;
+                color: #929c94;
+                white-space: nowrap;
+                padding-bottom: 3px
+            }
+
+            .grid {
+                display: grid;
+                grid-template-columns: repeat(2,minmax(0,1fr));
+                gap: 13px
+            }
+
+            .card {
+                background: #fff;
+                border: 1px solid var(--line);
+                border-radius: 11px;
+                padding: 18px 19px 16px;
+                min-width: 0
+            }
+
+            .card-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-bottom: 12px
+            }
+
+            .category {
+                font-size: 10px;
+                color: var(--green);
+                background: var(--soft);
+                padding: 5px 8px;
+                border-radius: 5px
+            }
+
+            .index {
+                font-size: 10px;
+                color: #b4bcb5
+            }
+
+            .card h2 {
+                font-size: 16px;
+                margin: 0 0 7px;
+                letter-spacing: -.3px
+            }
+
+            .desc {
+                font-size: 12px;
+                line-height: 1.7;
+                color: #78827a;
+                margin: 0 0 13px
+            }
+
+            .steps {
+                list-style: none;
+                padding: 0;
+                margin: 0;
+                display: grid;
+                gap: 8px
+            }
+
+            .steps li {
+                display: flex;
+                gap: 9px;
+                align-items: flex-start;
+                font-size: 12px;
+                line-height: 1.65;
+                color: #3e3e3e;
+            }
+
+            .n {
+                width: 19px;
+                height: 19px;
+                flex: 0 0 19px;
+                border-radius: 50%;
+                background: #eff4f0;
+                color: var(--green);
+                display: grid;
+                place-items: center;
+                font-size: 10px;
+                font-weight: 700
+            }
+
+            .scene {
+                border-top: 1px solid #f0f2ef;
+                margin-top: 13px;
+                padding-top: 10px;
+                font-size: 10px;
+                color: #497e58;
+            }
+
+            .scene b {
+                color: #6f7b72;
+                font-weight: 600
+            }
+
+            .empty {
+                background: #fff;
+                border: 1px solid var(--line);
+                border-radius: 10px;
+                padding: 45px;
+                text-align: center;
+                color: var(--muted);
+                font-size: 13px;
+                grid-column: 1/-1
+            }
+
+            @media(max-width: 760px) {
+                .app {
+                    grid-template-columns:30% 70%
+                }
+
+                .sidebar {
+                    padding: 22px 12px
+                }
+
+                .brand {
+                    font-size: 15px
+                }
+
+                .brand small {
+                    font-size: 8px;
+                    letter-spacing: 1px
+                }
+
+                .side-note {
+                    font-size: 10px;
+                    margin: 16px 0
+                }
+
+                .search {
+                    height: 36px;
+                    padding: 0 8px;
+                    font-size: 10px;
+                    margin-bottom: 17px
+                }
+
+                .cat {
+                    font-size: 13px;
+                    padding: 10px 8px
+                }
+
+                .cat-count {
+                    font-size: 9px
+                }
+
+                .content {
+                    padding: 25px 13px 35px
+                }
+
+                .content-head {
+                    display: block;
+                    margin-bottom: 16px
+                }
+
+                .content h1 {
+                    font-size: 16px;
+                    display: none;
+                }
+
+                .intro {
+                    font-size: 10px;
+                    display: none;
+                }
+
+                .count {
+                    margin-top: 10px;
+                    display: none;
+                }
+
+                .grid {
+                    grid-template-columns: 1fr;
+                    gap: 30px
+                }
+
+                .card {
+                    padding: 14px
+                }
+
+                .card h2 {
+                    font-size: 15px;
+                    color: #00521a;
+                }
+
+                .desc,.steps li {
+                    font-size: 12px;
+                }
+            }
+
+            @media(max-width: 380px) {
+                .sidebar {
+                    padding:18px 9px
+                }
+
+                .content {
+                    padding: 20px 10px
+                }
+
+                .brand {
+                    font-size: 13px
+                }
+
+                .cat {
+                    font-size: 13px;
+                    padding: 17px 6px;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="app">
+            <aside class="sidebar">
+                <div class="brand">
+                    手机拍照小技巧<small>PHOTO TIPS · EASY TO TRY</small>
+                </div>
+               
+                <input id="search" class="search" placeholder="搜索：显腿长、花海、逆光…">
+               
+                <nav class="categories" id="categories"></nav>
+            </aside>
+            <main class="content">
+                <div class="content-head">
+                    <div>
+                        <div class="eyebrow">QUICK PHOTO TIPS</div>
+                        <h1 id="sectionTitle">全部拍照技巧</h1>
+                        <p class="intro">选一个分类，照着简单几步拍就好。</p>
+                    </div>
+                    <div class="count" id="count"></div>
+                </div>
+                <section class="grid" id="grid"></section>
+            </main>
+        </div>
+        <script>
+            const data = [['显高显瘦', '显腿长，记住这 3 步', '全身照别从太高的位置往下拍。', ['手机放在胸口附近，或稍微低一点。', '人站远一点，尽量拍到完整的脚。', '脚靠近画面底部，头顶不要留太多空白。'], '街拍 · 旅行 · 穿搭'], ['显高显瘦', '拍照显脸小', '不用刻意嘟嘴，调整角度就好。', ['身体稍微侧一点，不要正对镜头。', '脸轻轻转向镜头，下巴微微向前。', '手机略高于眼睛，避免贴脸近拍。'], '自拍 · 半身照 · 头像'], ['显高显瘦', '全身照别把腿拍短了', '拍全身时，手机位置和脚的位置很重要。', ['拍摄者往后退，不要贴近人物。', '手机放在胸口或腰部附近试拍。', '让脚完整入镜，画面底部少留空。'], '日常 · 街拍 · 旅行'], ['站姿动作', '手不知道放哪里？', '给双手安排一点小动作，照片就自然了。', ['一只手拿包、咖啡或手机。', '另一只手轻轻碰头发或衣角。', '身体稍微侧转，不要两只手紧贴身体。'], '街拍 · 穿搭 · 咖啡馆'], ['站姿动作', '站着拍别像证件照', '不要直挺挺地站在镜头正前方。', ['身体侧转一点，重心放在一条腿上。', '另一条腿自然向前或向旁边伸。', '眼睛看镜头，也可以自然看向一侧。'], '街拍 · 景区 · 日常'], ['站姿动作', '边走边拍更自然', '适合不擅长摆姿势的人。', ['沿着道路慢慢走，不用刻意迈大步。', '看前方或低头整理衣服。', '让拍摄者连续拍几张，挑自然的一张。'], '街道 · 海边 · 旅行'], ['坐姿动作', '楼梯坐姿这样拍', '利用台阶，让腿部线条自然延伸。', ['坐在台阶一侧，不要正对镜头。', '双腿向画面斜前方自然摆放。', '手机稍微抬高，拍进台阶线条。'], '楼梯 · 商场 · 景区'], ['坐姿动作', '坐着拍别缩成一团', '身体舒展开，画面会更轻松。', ['坐在椅子前半段，不要整个陷进去。', '背部自然挺起，肩膀放松。', '一条腿稍微向前伸，双手轻放。'], '咖啡馆 · 公园 · 室内'], ['坐姿动作', '草地坐姿怎么拍', '不需要复杂动作，简单就很好看。', ['侧坐在草地上，双腿自然弯曲。', '一只手轻轻撑地，另一只手放松。', '手机从斜前方拍，带一点草地前景。'], '草地 · 公园 · 野餐'], ['背影侧影', '不看镜头也好看', '背影照重点是动作和环境。', ['背对镜头，身体不要绷得太直。', '轻轻回头，或抬手整理头发。', '让道路、海面或建筑留在画面里。'], '旅行 · 海边 · 街道'], ['背影侧影', '侧脸拍出氛围感', '找到柔和的光，侧脸就很有感觉。', ['身体转向侧面，不必完全转过去。', '眼睛看远处，不要刻意抬下巴。', '选择干净背景，让脸部轮廓清楚。'], '窗边 · 黄昏 · 户外'], ['背影侧影', '走路回头抓拍', '比站着摆拍更轻松。', ['人物慢慢向前走。', '听到提示后自然回头，不要猛转。', '拍摄者连拍，选表情最放松的一张。'], '街道 · 林荫道 · 旅行'], ['花草自然', '花海人像这样拍', '别只站在花前面，可以让花进入画面。', ['找一片花比较密、背景干净的位置。', '手机靠近前面的花，让少量花朵当前景。', '人物站在花后面，脸不要被挡住。'], '花海 · 花园 · 春日'], ['花草自然', '低头闻花怎么拍', '一个简单动作就能避免僵硬看镜头。', ['靠近花朵，身体微微侧向镜头。', '低头轻轻靠近花，不要真的压到花。', '拍摄者从斜前方拍，保留一些花枝。'], '花园 · 公园 · 花店'], ['花草自然', '树下拍照避开大花脸', '树荫下光线柔和，但要避开脸上的碎光。', ['站在整片树荫里，不要一半脸亮一半脸暗。', '找背景比较整齐的位置。', '让人物面向明亮的空地或天空方向。'], '树林 · 公园 · 街边'], ['花草自然', '草地拍照有层次', '前面有草、后面有人，画面更丰富。', ['手机靠近低矮的草叶。', '让人物坐在稍远的位置。', '调整角度，别让草挡住脸。'], '草地 · 郊游 · 公园'], ['旅行场景', '景区拍照避开路人', '换个角度，往往比等人更快。', ['先找台阶、墙边或建筑侧面。', '手机稍微降低，避开远处人群。', '用 2x 左右取景，减少杂乱背景。'], '古建筑 · 景区 · 街区'], ['旅行场景', '建筑前拍出大场景', '别只拍人，把建筑也拍进去。', ['手机切到 0.5x 或 1x。', '人物站在画面中间附近，不要贴边。', '向后退一点，让建筑线条完整出现。'], '古建筑 · 教堂 · 商场'], ['旅行场景', '海边照片别拍歪', '海平线是最容易检查的地方。', ['打开相机网格线。', '让海平线尽量保持水平。', '人物站在画面一侧，留出海面和天空。'], '海边 · 日落 · 沙滩'], ['旅行场景', '一个人旅行怎么拍', '用手机倒计时，也能拍出别人帮拍的感觉。', ['把手机放在稳固、安全的支撑物上。', '打开倒计时，先试拍检查画面。', '走进画面，做一个自然动作，不必一直看镜头。'], '旅行 · 景区 · 城市'], ['光线小招', '逆光拍出发丝光', '让阳光从身后照过来，头发会有轮廓。', ['让太阳在人物身后或斜后方。', '点击人物脸部对焦。', '脸太暗就稍微调亮，避免太阳直射镜头。'], '傍晚 · 树边 · 户外'], ['光线小招', '正午太阳太强怎么办', '别硬扛阳光，先找阴影。', ['找建筑阴影或整片树荫。', '让人物整张脸都处在阴影里。', '避开脸上斑驳的树叶光点。'], '夏天 · 景区 · 户外'], ['光线小招', '窗边拍照更柔和', '窗户是很容易找到的自然光。', ['让人物站在窗边一侧，不要背对房间暗处。', '脸朝向窗户，稍微侧一点。', '背景尽量简单，手机点击脸部对焦。'], '家里 · 民宿 · 咖啡馆'], ['光线小招', '夜景人像找哪里拍', '人脸有光，夜景才不会只剩黑影。', ['找路灯、橱窗或店铺门口的光。', '让人物靠近光源，但不要直盯强光。', '手机尽量拿稳，避免边走边拍。'], '夜市 · 街道 · 灯会'], ['手机怎么拿', '0.5x 怎么拍不变形', '超广角适合拍环境，不要贴着人拍。', ['打开 0.5x，先往后退几步。', '人物尽量放在画面中间。', '不要把脸、手脚放在画面最边缘。'], '楼梯 · 建筑 · 大场景'], ['手机怎么拿', '拍半身照试试 2x', '背景更干净，也不容易贴脸拍。', ['切换到手机原生支持的 2x。', '拍摄者往后退一点。', '点击眼睛或脸部对焦再拍。'], '半身照 · 人像 · 穿搭'], ['手机怎么拿', '拍照前先做这件事', '镜头干净，照片马上清楚不少。', ['用干净的眼镜布擦一下镜头。', '检查镜头有没有指纹和水渍。', '逆光拍摄前再看一眼镜头。'], '所有场景 · 每次拍照前']];
+            const cats = ['全部技巧', ...new Set(data.map(x => x[0]))];
+            let active = '全部技巧';
+            const nav = document.getElementById('categories')
+              , grid = document.getElementById('grid')
+              , search = document.getElementById('search')
+              , count = document.getElementById('count');
+            function render() {
+                nav.innerHTML = cats.map(c => `<button class="cat ${c === active ? 'active' : ''}" data-cat="${c}"><span>${c}</span><span class="cat-count">${c === '全部技巧' ? data.length : data.filter(x => x[0] === c).length}</span></button>`).join('');
+                nav.querySelectorAll('button').forEach(b => b.onclick = () => {
+                    active = b.dataset.cat;
+                    render()
+                }
+                );
+                document.getElementById('sectionTitle').textContent = active === '全部技巧' ? '全部拍照技巧' : active;
+                let q = search.value.trim().toLowerCase();
+                let list = data.filter(x => (active === '全部技巧' || x[0] === active) && (!q || x.join(' ').toLowerCase().includes(q)));
+                count.textContent = `找到 ${list.length} 个小技巧`;
+                grid.innerHTML = list.length ? list.map( (x, i) => `<article class="card"><div class="card-head"><span class="category">${x[0]}</span><span class="index">TIP ${String(data.indexOf(x) + 1).padStart(2, '0')}</span></div><h2>${x[1]}</h2><p class="desc">${x[2]}</p><ol class="steps">${x[3].map( (s, j) => `<li><span class="n">${j + 1}</span><span>${s}</span></li>`).join('')}</ol><div class="scene"><b>适合：</b>${x[4]}</div></article>`).join('') : '<div class="empty">没有找到相关技巧，换个关键词试试。</div>'
+            }
+            search.addEventListener('input', render);
+            render();
+        </script>
+    </body>
+</html>

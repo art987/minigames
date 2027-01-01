@@ -372,6 +372,38 @@
       "vpc": {},
       "installDependency": true,
       "deployMethod": "cos"
+    },
+    {
+      "name": "useai-manage",
+      "runtime": "Nodejs18.15",
+      "handler": "index.main",
+      "timeout": 120,
+      "memorySize": 256,
+      "environment": {},
+      "vpc": {},
+      "installDependency": true,
+      "deployMethod": "cos"
+    },
+    {
+      "name": "cert-renew",
+      "runtime": "Nodejs18.15",
+      "handler": "index.main",
+      "timeout": 300,
+      "memorySize": 256,
+      "envVariables": {
+        "DNSPOD_ID": "661829",
+        "DNSPOD_TOKEN": "76c6e906e567aa69179dc8eb8f855ed8"
+      },
+      "vpc": {},
+      "installDependency": true,
+      "deployMethod": "cos",
+      "triggers": [
+        {
+          "name": "monthly-cert-renew",
+          "type": "timer",
+          "config": "0 30 3 1 * * *"
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,11 @@
+{
+  "timeout": 300,
+  "memorySize": 256,
+  "triggers": [
+    {
+      "name": "monthly-cert-renew",
+      "type": "timer",
+      "config": "0 30 3 1 * * *"
+    }
+  ]
+}
