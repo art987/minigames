@@ -148,7 +148,7 @@ h1{
 .prompt-info{flex:1;min-width:0}
 .prompt-title{font-weight:600;font-size:14px;margin-bottom:4px;display:flex;align-items:center;gap:7px}
 .filled-tag{
-  font-size:10px;font-weight:600;color:#1fa67f;background:#d2f3e8;
+  font-size:10px;font-weight:600;color:#ca0000;background:#fdeaea;
   border-radius:20px;padding:2px 8px;flex-shrink:0;
 }
 .prompt-desc{color:#a49dc0;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -194,22 +194,6 @@ h1{
   white-space:pre-wrap;
   word-break:break-word;
 }
-.variable{
-  display:inline;
-  border:0;
-  border-radius:6px;
-  padding: 0px 4px;
-  margin: 3px 6px;
-  background: #ea010105;
-  color: #ff2525;
-  border: 1px solid #78787882;
-  font-weight:600;
-  cursor:pointer;
-  line-height: 1.8;
-}
-.variable:hover{background:#e6dcf8}
-.variable.filled{background:#d2f3e8;color:#1fa67f}
-.variable.filled:hover{background:#bfeedd}
 .prompt-actions{display:flex;align-items:center;gap:9px;margin-top:14px;flex-wrap:wrap}
 .action-btn{
   border:1px solid #e6def4;
@@ -230,36 +214,49 @@ h1{
 .empty{display:none;text-align:center;padding:60px 20px;color:#a49dc0}
 .empty strong{display:block;color:#7d768f;font-size:15px;margin-bottom:8px}
 
-/* ===== 弹窗 ===== */
-.overlay{
-  display:none;position:fixed;inset:0;z-index:20;background:rgba(58,53,80,.32);
-  align-items:center;justify-content:center;padding:20px;
+/* ===== 占位符原位编辑（替代弹窗）：所有变量统一为普通输入框形态 =====
+   - 展示态是 contenteditable=false 的输入框（没填显示灰色提示字「输入xx」，填了显示正常文字）
+   - 点击原位进入编辑；长文本自动换行，永不被截断；全程不替换节点，滚动位置稳定 */
+/* ===== 变量输入框：与正文无缝衔接（同字号同行高，宽度跟随文字，超行宽整块换行） ===== */
+.variable-wrap{display:inline;position:relative;vertical-align:baseline}
+.variable-input{
+  display:inline-block;min-width:9ch;max-width:100%;padding:0 3px;margin:0 1px;
+  border:none;border-bottom:1px solid rgba(255,255,255,.28);border-radius:3px 3px 0 0;
+  background:rgba(255,255,255,.07);
+  color:inherit;font-size:inherit;line-height:inherit;font-family:inherit;outline:none;
+  cursor:text;text-align:left;vertical-align:baseline;
 }
-.overlay.show{display:flex}
-.dialog{
-  width:100%;
-  max-width:430px;
-  background:white;
-  border: 2px solid #000000c9;
-  border-radius:17px;
-  padding:22px;
-  box-shadow:0 18px 60px rgba(160,140,200,.25);
-  animation:appear .18s ease;
+.variable-input:focus{background:rgba(255,255,255,.13);border-bottom-color:rgba(255,255,255,.55)}
+/* 提示字：原生 placeholder（中性淡灰） */
+.variable-input::placeholder{color:#8f8f8f}
+/* 宽度测量镜：与输入框同字体，隐藏在原位（宽度自动跟随文字长短） */
+.input-mirror{position:absolute;left:0;top:0;visibility:hidden;white-space:pre;pointer-events:none}
+/* 编辑态：右上角 ✓ 确认按钮 */
+.variable-wrap.editing .confirm-btn{display:block}
+.confirm-btn{
+  display:none;position:absolute;top:-10px;right:-7px;width:22px;height:22px;border-radius:50%;
+  border:none;background:#fff;color:#3a3550;font-size:13px;line-height:22px;text-align:center;
+  box-shadow:0 2px 8px rgba(30,30,50,.3);cursor:pointer;padding:0;z-index:5;font-family:inherit;
 }
-@keyframes appear{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
-.dialog-title{font-size:16px;font-weight:700;margin-bottom:6px}
-.dialog-desc{color:#a49dc0;font-size:12px;margin-bottom:14px}
-.dialog-textarea{
-  width:100%;border:1px solid #eae5f2;border-radius:10px;padding:12px;outline:none;
-  resize:vertical;color:var(--ink);min-height:100px;line-height:1.7;background:#faf8fd;
+.confirm-btn:hover{transform:scale(1.12)}
+.inline-pop{
+  position:fixed;z-index:60;background:#161616;border:1px solid rgba(255,255,255,.28);border-radius:10px;
+  box-shadow:0 10px 34px rgba(0,0,0,.45);padding:8px;display:flex;flex-wrap:wrap;gap:6px;
+  align-items:center;max-width:340px;animation:appear .15s ease;
+  /* 容器不拦截点击：浮层空白区的点击穿透到下面的输入框/内容，
+     避免「浮层挡住其他输入框导致点不聚焦」 */
+  pointer-events:none;
 }
-.dialog-textarea:focus{border-color:#cfc3f0;background:white}
+/* 只有可选项本身接收点击 */
+.inline-pop .swatch,.inline-pop .recent-chip{pointer-events:auto}
+.inline-pop .swatch{width:24px;height:24px}
+.inline-pop .recent-chip{font-size:11px;padding:4px 10px;letter-spacing:0}
 .recent-label{font-size:11px;color:#a49dc0;margin:12px 0 7px}
 .recent-list{display:flex;flex-wrap:wrap;gap:7px}
 .recent-chip{
-  border:1px solid #eae5f2;
-  background:#faf8fd;
-  color: #0b0b0b;
+  border:1px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.08);
+  color: #f5f3f8;
   padding:7px 13px;
   border-radius:20px;
   font-size:12.5px;
@@ -270,20 +267,14 @@ h1{
   white-space:nowrap;
   transition:.12s;
 }
-.recent-chip:hover{border-color:#c3b5ec;color: #c80000;background:var(--blue-light)}
+.recent-chip:hover{border-color:#c80000;color:#fff;background:rgba(200,0,0,.18)}
 .recent-chip.active{border-color:#a99ae0;color:#7d6fc0;background:var(--blue-light);font-weight:600}
 .opt-label{font-size:11px;color:#a49dc0;margin:0 0 8px}
-.swatch-grid{display:grid;grid-template-columns:repeat(auto-fill,34px);gap:9px;margin-bottom:12px}
 .swatch{
   width:34px;height:34px;border-radius:50%;border:2px solid rgba(0,0,0,.06);
   cursor:pointer;transition:.12s;padding:0;
 }
 .swatch:hover{transform:scale(1.12)}
-.swatch.active{
-  border-color:white;transform:scale(1.14);
-  box-shadow:0 0 0 2px #a99ae0;
-}
-.dialog-footer{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
 
 /* ===== Toast ===== */
 .toast{
@@ -308,9 +299,8 @@ h1{
   .prompt-head{padding:11px 9px;gap:8px}
   .prompt-title{font-size: 14.5px;}
   .prompt-desc{font-size:11px;display: none;}
-  .full-prompt{padding:11px;font-size:12.5px}
+  .full-prompt{padding:11px;font-size:16px}   /* 正文整体 ≥16px：防 iOS 聚焦缩放，且输入框继承同字号保持无缝 */
   .action-btn{padding:8px 11px}
-  .dialog{width:92%}
 }
 </style>
 </head>
@@ -355,27 +345,6 @@ h1{
   </main>
 </div>
 
-<div class="overlay" id="editorOverlay">
-  <div class="dialog">
-    <div class="dialog-title" id="editorTitle">填写内容</div>
-    <div class="dialog-desc" id="editorDesc">点选下面的选项，或自己输入</div>
-    <textarea class="dialog-textarea" id="customValue" rows="3"></textarea>
-    <div id="optWrap" style="display:none">
-      <div class="opt-label" id="optLabel"></div>
-      <div id="optList"></div>
-    </div>
-    <div id="recentWrap" style="display:none">
-      <div class="recent-label">最近用过</div>
-      <div class="recent-list" id="recentList"></div>
-    </div>
-    <div class="dialog-footer">
-      <button class="action-btn" id="clearEdit">清空</button>
-      <button class="action-btn" id="cancelEdit">取消</button>
-      <button class="action-btn primary" id="saveEdit">确定</button>
-    </div>
-  </div>
-</div>
-
 <div class="toast" id="toast">复制成功</div>
 
 <script>
@@ -399,7 +368,6 @@ const $ = s => document.querySelector(s);
 
 let mode = "image";
 let active = data.image[0] ? data.image[0].id : null;   // 默认选中第一个分类（头像）
-let editing = null;
 let toastTimer = null;
 let openKey = null;   // 当前展开的口令 key（永远只有一个展开，默认第一个）
 
@@ -448,11 +416,12 @@ function renderPrompt(prompt) {
   const vals = getValues(prompt);
   return parsePrompt(prompt.text).map(part => {
     if (part.type === "text") return escapeHTML(part.value);
+    // 统一用真实 <input>：键盘/输入法/移动端全部走最稳的原生通道。
+    // 宽度由 JS 用镜像节点精确测量（CSS 只定最小宽度），字号行高继承正文保证阅读连贯
     const filled = !!vals[part.name];
-    const display = filled ? vals[part.name] : part.name;
-    return `<button class="variable ${filled ? "filled" : ""}"
-      data-variable="${escapeHTML(part.name)}"
-      title="${filled ? "点击修改" : "点击填写"}">${filled ? escapeHTML(display) : "【" + escapeHTML(part.name) + "】"}</button>`;
+    const v = filled ? vals[part.name] : "";
+    return `<span class="variable-wrap"><input type="text" class="variable-input" data-variable="${escapeHTML(part.name)}"
+      placeholder="输入${escapeHTML(part.name)}" value="${filled ? escapeHTML(v) : ""}" spellcheck="false"><span class="input-mirror" aria-hidden="true"></span></span>`;
   }).join("");
 }
 
@@ -502,6 +471,7 @@ function currentItems() {
 
 /* ===== 主渲染 ===== */
 function render(scrollTop) {
+  if (inlineEdit) { if (inlineEdit.pop) inlineEdit.pop.remove(); inlineEdit = null; }
   renderCategories();
 
   const fixed = { "__fav": "★ 收藏" };
@@ -569,11 +539,33 @@ function bindCards(items) {
       toggleFav(prompt);
     };
 
-    card.querySelectorAll(".variable").forEach(btn => {
-      btn.onclick = e => {
-        e.stopPropagation();
-        openEditor(prompt, btn.dataset.variable);
+    card.querySelectorAll(".variable-input").forEach(inp => {
+      // 宽度精确跟随文字：镜像节点同字体渲染内容 → 像素级测宽；CSS min-width 保底四五个字
+      const mirror = inp.closest(".variable-wrap").querySelector(".input-mirror");
+      const autosize = () => {
+        if (!mirror) return;
+        mirror.textContent = inp.value || inp.placeholder || "";
+        inp.style.width = mirror.offsetWidth + 8 + "px";
       };
+      autosize();
+      const beginEdit = () => {
+        dbg("beginEdit [" + inp.dataset.variable + "] 当前会话=" + (inlineEdit ? (inlineEdit.input === inp ? "本框" : "其他框") : "无"));
+        if (inlineEdit && inlineEdit.input === inp) return;
+        startInlineEdit(prompt, inp.dataset.variable, inp);
+      };
+      inp.addEventListener("pointerdown", beginEdit);
+      inp.addEventListener("mousedown", beginEdit);
+      inp.addEventListener("focus", beginEdit);   // 原生聚焦即建立会话（含 Tab 等非鼠标路径）
+      inp.addEventListener("input", autosize);
+      inp.addEventListener("keydown", e => {
+        if (inlineEdit && inlineEdit.input !== inp) return;
+        if (e.key === "Enter") { e.preventDefault(); closeInline(true); }
+        else if (e.key === "Escape") { e.preventDefault(); closeInline(false); }
+      });
+      // 失焦提交：只有失焦的仍是当前会话时才提交，旧会话迟到的 blur 不许误伤新会话
+      inp.addEventListener("blur", () => {
+        if (inlineEdit && inlineEdit.input === inp) closeInline(true);
+      });
     });
 
     card.querySelector(".copy-btn").onclick = () => {
@@ -583,15 +575,56 @@ function bindCards(items) {
     };
 
     const resetBtn = card.querySelector(".reset-btn");
-    if (resetBtn) resetBtn.onclick = () => {
-      delete values[key];
-      store.set("useai_values", values);
-      render();
-      const nc = document.querySelector(`#promptList .prompt[data-prompt-id="${CSS.escape(prompt.id)}"]`);
-      if (nc) nc.classList.add("open");
-      showToast("已清空填写内容");
-    };
+    if (resetBtn) resetBtn.onclick = () => resetCardFill(prompt);
   });
+}
+
+/* 原地刷新单张卡片：保存/清空填写后只更新该卡的占位符与标记，
+   不重建列表（重建会让浏览器滚动位置跳回顶部，正在编辑的口令突然消失） */
+function refreshCardMeta(prompt) {
+  const card = document.querySelector(`#promptList .prompt[data-prompt-id="${CSS.escape(prompt.id)}"]`);
+  if (!card) return render();
+  const filled = filledCount(prompt);
+  const total = totalCount(prompt);
+  // 已填标记
+  const title = card.querySelector(".prompt-title");
+  let tag = title.querySelector(".filled-tag");
+  if (filled > 0) {
+    if (!tag) { tag = document.createElement("span"); tag.className = "filled-tag"; title.appendChild(tag); }
+    tag.textContent = "已填 " + filled + "/" + total;
+  } else if (tag) tag.remove();
+  // 清空按钮显隐
+  const actions = card.querySelector(".prompt-actions");
+  let resetBtn = actions.querySelector(".reset-btn");
+  if (filled > 0 && !resetBtn) {
+    resetBtn = document.createElement("button");
+    resetBtn.className = "action-btn reset-btn";
+    resetBtn.textContent = "清空填写";
+    resetBtn.onclick = () => resetCardFill(prompt);
+    actions.appendChild(resetBtn);
+  } else if (filled === 0 && resetBtn) resetBtn.remove();
+}
+
+/* 清空整卡填写：所有输入框原地恢复展示态（提示字） */
+function resetCardFill(prompt) {
+  const key = pk(mode, prompt.id);
+  delete values[key];
+  store.set("useai_values", values);
+  const card = document.querySelector(`#promptList .prompt[data-prompt-id="${CSS.escape(prompt.id)}"]`);
+  if (card) {
+    card.querySelectorAll(".variable-wrap").forEach(w => w.classList.remove("editing"));
+    card.querySelectorAll(".confirm-btn").forEach(b => b.remove());
+    card.querySelectorAll(".variable-input").forEach(inp => {
+      inp.value = "";
+      const mirror = inp.closest(".variable-wrap") && inp.closest(".variable-wrap").querySelector(".input-mirror");
+      if (mirror) {
+        mirror.textContent = inp.placeholder || "";
+        inp.style.width = mirror.offsetWidth + 8 + "px";
+      }
+    });
+  }
+  refreshCardMeta(prompt);
+  showToast("已清空填写内容");
 }
 
 function toggleFav(prompt) {
@@ -600,8 +633,146 @@ function toggleFav(prompt) {
   if (idx >= 0) { favs.splice(idx, 1); showToast("已取消收藏"); }
   else { favs.push(key); showToast("已加入收藏"); }
   store.set("useai_favs", favs);
-  if (active === "__fav" && idx >= 0) { render(); return; }
-  render();
+  // 原地更新星标，不重建列表（避免滚动跳顶）
+  const card = document.querySelector(`#promptList .prompt[data-prompt-id="${CSS.escape(prompt.id)}"]`);
+  if (card) {
+    const btn = card.querySelector(".star-btn");
+    const on = favs.includes(key);
+    btn.classList.toggle("on", on);
+    btn.textContent = on ? "★" : "☆";
+    btn.title = on ? "取消收藏" : "收藏";
+  } else {
+    render();  // 收藏视图里被取消收藏时，该卡片需要从列表移除
+  }
+}
+
+/* ===== 占位符原位编辑（无弹窗）：变量统一为普通输入框，点击原位编辑 =====
+   - 有可选值时（颜色/风格/历史记录），白色浮层显示在输入框上方，按下（pointerdown）立即置入
+   - 回车或点击其他区域即提交；Esc 取消；清空内容提交 = 清除该项填写
+   - 展示/编辑切换的是同一个节点的 contenteditable 属性，不替换不移除任何节点 */
+let inlineEdit = null;   // { prompt, name, input, pop, origValue }
+
+function pushHistory(name, value) {
+  const hist = store.get("useai_var_history", {});
+  const list = (hist[name] || []).filter(v => v !== value);
+  list.unshift(value);
+  hist[name] = list.slice(0, 6);
+  store.set("useai_var_history", hist);
+}
+
+function closeInline(commit, overrideValue) {
+  if (!inlineEdit) { dbg("closeInline 跳过：无进行中的会话"); return; }
+  const { prompt, name, input, pop, origValue, cleanup } = inlineEdit;
+  dbg("closeInline commit=" + commit + " [" + name + "]" + (overrideValue !== undefined ? " 置入值=" + overrideValue : ""));
+  inlineEdit = null;
+  if (pop) pop.remove();
+  if (cleanup) cleanup();
+  // 确认按钮挂在 wrapper 上，先摘掉
+  const wrap = input.closest(".variable-wrap");
+  const btn = wrap ? wrap.querySelector(".confirm-btn") : null;
+  if (btn) btn.remove();
+  if (wrap) wrap.classList.remove("editing");
+  if (document.activeElement === input) input.blur();
+  // 提交取当前内容，取消恢复原值；同一个节点原地更新
+  const value = (commit ? (overrideValue !== undefined ? overrideValue : input.value) : origValue).trim();
+  input.value = value;
+  const mirror = input.closest(".variable-wrap") && input.closest(".variable-wrap").querySelector(".input-mirror");
+  if (mirror) {
+    mirror.textContent = value || input.placeholder || "";
+    input.style.width = mirror.offsetWidth + 8 + "px";
+  }
+  const key = pk(mode, prompt.id);
+  if (commit && value) {
+    (values[key] = values[key] || {})[name] = value;
+    pushHistory(name, value);
+    store.set("useai_values", values);
+    showToast("内容已填写");
+  } else if (commit) {
+    delete (values[key] = values[key] || {})[name];
+    store.set("useai_values", values);
+    showToast("已清除该项填写");
+  }
+  refreshCardMeta(prompt);
+}
+
+function positionPop(pop, input) {
+  const r = input.getBoundingClientRect();
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  const left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+  let top = r.top - h - 8;               // 默认浮在输入框上方
+  if (top < 8) top = r.bottom + 8;       // 顶部空间不够时放到下方
+  pop.style.left = left + "px";
+  pop.style.top = top + "px";
+}
+
+function startInlineEdit(prompt, name, input) {
+  dbg("startInlineEdit [" + name + "] 开始");
+  if (inlineEdit) closeInline(true);
+  const key = pk(mode, prompt.id);
+  inlineEdit = { prompt, name, input, pop: null, origValue: (values[key] || {})[name] || "", cleanup: null };
+  // 输入框为真实 <input>：不做任何属性切换、绝不程序化聚焦，聚焦交给浏览器原生行为
+  const wrap = input.closest(".variable-wrap");
+  if (wrap) wrap.classList.add("editing");
+  const confirmBtn = document.createElement("button");
+  confirmBtn.className = "confirm-btn";
+  confirmBtn.textContent = "✓";
+  confirmBtn.title = "确认输入";
+  confirmBtn.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    e.stopPropagation();
+    closeInline(true);
+  });
+  (wrap || input).appendChild(confirmBtn);
+
+  // 快捷选项浮层：浮在输入框上方（颜色给色板，其他给常用标签；不显示历史记录）
+  const opts = getOptions(name);
+  const suggItems = [];
+  if (opts) {
+    if (opts.type === "color") opts.colors.forEach(([n, hex]) => suggItems.push({ v: n, hex }));
+    else opts.options.forEach(v => suggItems.push({ v }));
+  }
+
+  if (suggItems.length) {
+    const pop = document.createElement("div");
+    pop.className = "inline-pop";
+    suggItems.forEach(item => {
+      const b = document.createElement("button");
+      if (item.hex) {
+        b.className = "swatch";
+        b.title = item.v;
+        b.style.background = item.hex;
+      } else {
+        b.className = "recent-chip";
+        b.textContent = item.v;
+      }
+      // 按下立即置入：不依赖 click 事件，也不给失焦提交抢跑的机会
+      b.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        closeInline(true, item.v);
+      });
+      pop.appendChild(b);
+    });
+    document.body.appendChild(pop);
+    inlineEdit.pop = pop;
+    positionPop(pop, input);
+    // 每帧跟随输入框重算位置：滚动/缩放/键盘顶起都能跟上，不提交不打断
+    let rafId = 0;
+    const tick = () => {
+      if (!inlineEdit || inlineEdit.pop !== pop) return;   // 已关闭，停止循环
+      positionPop(pop, input);
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    inlineEdit.cleanup = () => cancelAnimationFrame(rafId);
+    // 开始打字 = 放弃快捷选项，收起浮层，不再遮挡相邻内容
+    input.addEventListener("input", () => {
+      if (inlineEdit && inlineEdit.pop === pop) {
+        inlineEdit.pop = null;
+        pop.remove();
+        cancelAnimationFrame(rafId);
+      }
+    }, { once: true });
+  }
 }
 
 /* ===== 变量选项库：能让用户选的就不让用户打字 ===== */
@@ -643,112 +814,6 @@ function getOptions(name) {
   }
   return null;
 }
-
-/* ===== 变量填写弹窗 ===== */
-function openEditor(prompt, name) {
-  editing = { prompt, name };
-  const vals = getValues(prompt);
-  const current = vals[name] || "";
-
-  $("#editorTitle").textContent = "选择「" + name + "」";
-  $("#editorDesc").textContent = "点选即可填入，也可以自己输入";
-  $("#customValue").value = current;
-
-  // 预设选项：颜色给色板，其他给常用标签
-  const opts = getOptions(name);
-  const optWrap = $("#optWrap");
-  const optList = $("#optList");
-  if (opts) {
-    optWrap.style.display = "block";
-    $("#optLabel").textContent = opts.type === "color" ? "点色块直接选" : "常用选项，点一下就填上";
-    if (opts.type === "color") {
-      optList.className = "swatch-grid";
-      optList.innerHTML = opts.colors.map(([n, hex]) =>
-        `<button class="swatch ${current === n ? "active" : ""}" data-v="${escapeHTML(n)}"
-          title="${escapeHTML(n)}" style="background:${hex}"></button>`).join("");
-    } else {
-      optList.className = "recent-list";
-      optList.innerHTML = opts.options.map(v =>
-        `<button class="recent-chip ${current === v ? "active" : ""}" data-v="${escapeHTML(v)}">${escapeHTML(v)}</button>`).join("");
-    }
-    optList.querySelectorAll("[data-v]").forEach(btn => {
-      btn.onclick = () => {
-        $("#customValue").value = btn.dataset.v;
-        optList.querySelectorAll(".active").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        $("#customValue").focus();
-      };
-    });
-  } else {
-    optWrap.style.display = "none";
-  }
-
-  // 同名变量的历史填写记录（跨口令共享）
-  const recents = store.get("useai_var_history", {})[name] || [];
-  if (recents.length) {
-    $("#recentWrap").style.display = "block";
-    $("#recentList").innerHTML = recents.map(v =>
-      `<button class="recent-chip" data-v="${escapeHTML(v)}">${escapeHTML(v)}</button>`).join("");
-    $("#recentList").querySelectorAll(".recent-chip").forEach(chip => {
-      chip.onclick = () => { $("#customValue").value = chip.dataset.v; $("#customValue").focus(); };
-    });
-  } else {
-    $("#recentWrap").style.display = "none";
-  }
-
-  $("#editorOverlay").classList.add("show");
-  setTimeout(() => { $("#customValue").focus(); $("#customValue").selectionStart = $("#customValue").value.length; }, 80);
-}
-
-function closeEditor() {
-  $("#editorOverlay").classList.remove("show");
-  editing = null;
-}
-
-function pushHistory(name, value) {
-  const hist = store.get("useai_var_history", {});
-  const list = (hist[name] || []).filter(v => v !== value);
-  list.unshift(value);
-  hist[name] = list.slice(0, 6);
-  store.set("useai_var_history", hist);
-}
-
-$("#cancelEdit").onclick = closeEditor;
-$("#clearEdit").onclick = () => { $("#customValue").value = ""; $("#customValue").focus(); };
-
-// 手动输入时同步高亮对应选项
-$("#customValue").addEventListener("input", () => {
-  const v = $("#customValue").value;
-  document.querySelectorAll("#optList [data-v]").forEach(b =>
-    b.classList.toggle("active", b.dataset.v === v));
-});
-
-$("#saveEdit").onclick = () => {
-  if (!editing) return;
-  const value = $("#customValue").value.trim();
-  const { prompt, name } = editing;
-  const key = pk(mode, prompt.id);
-  if (!value) {
-    delete (values[key] = values[key] || {})[name];
-  } else {
-    (values[key] = values[key] || {})[name] = value;
-    pushHistory(name, value);
-  }
-  store.set("useai_values", values);
-  const id = prompt.id;
-  closeEditor();
-  render();
-  const card = document.querySelector(`#promptList .prompt[data-prompt-id="${CSS.escape(id)}"]`);
-  if (card) card.classList.add("open");
-  showToast(value ? "内容已填写" : "已清除该项填写");
-};
-
-$("#editorOverlay").addEventListener("click", e => {
-  if (e.target === $("#editorOverlay")) closeEditor();
-});
-document.addEventListener("keydown", e => {
-  if (e.key === "Escape") closeEditor();
-});
 
 /* ===== 复制 ===== */
 function copyText(text, msg) {
@@ -823,6 +888,9 @@ loadData().then(() => {
   render(false);
   if (!data.image.length && !data.chat.length) showToast('数据加载失败，请检查网络后刷新重试');
 });
+
+/* 调试日志面板已移除；dbg 保留为空函数，历史调用点无需改动 */
+function dbg() {}
 </script>
 </body>
 </html>

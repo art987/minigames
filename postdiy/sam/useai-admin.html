@@ -64,10 +64,10 @@ tbody tr:hover{background:#fcfbfe}
 .t-text{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#7d768f;font-size:11px}
 .actions{display:flex;gap:5px;flex-wrap:wrap}
 .empty-tip{padding:30px;text-align:center;color:var(--muted);font-size:12px}
-/* 弹窗 */
+/* 弹窗（类名加 ua- 前缀：admin.css 全局定义了 .modal{display:none}，不能撞名） */
 .overlay{display:none;position:fixed;inset:0;z-index:100;background:rgba(58,53,80,.35);align-items:center;justify-content:center;padding:20px}
 .overlay.show{display:flex}
-.modal{width:100%;max-width:480px;background:#fff;border-radius:14px;padding:20px;box-shadow:0 18px 50px rgba(120,100,180,.3);max-height:88vh;overflow-y:auto}
+.ua-modal{width:100%;max-width:480px;background:#fff;border-radius:14px;padding:20px;box-shadow:0 18px 50px rgba(120,100,180,.3);max-height:88vh;overflow-y:auto}
 .modal h3{margin:0 0 4px;font-size:16px}
 .modal .sub{font-size:11px;color:var(--muted);margin-bottom:14px}
 .field{margin-bottom:12px}
@@ -145,7 +145,7 @@ tbody tr:hover{background:#fcfbfe}
 
 <!-- 分类弹窗 -->
 <div class="overlay" id="catOverlay">
-  <div class="modal">
+  <div class="ua-modal">
     <h3 id="catModalTitle">新建分类</h3>
     <div class="sub">分类会显示在口令工具左侧导航</div>
     <div class="field"><label>分类名称 *</label><input type="text" id="fCatName" placeholder="如：头像、海报"></div>
@@ -164,7 +164,7 @@ tbody tr:hover{background:#fcfbfe}
 
 <!-- 口令弹窗 -->
 <div class="overlay" id="promptOverlay">
-  <div class="modal">
+  <div class="ua-modal">
     <h3 id="promptModalTitle">新建口令</h3>
     <div class="sub">口令内容中可用【占位符】让用户填写，如【人物描述】</div>
     <div class="field"><label>标题 *</label><input type="text" id="fPTitle" placeholder="如：卡通头像"></div>
